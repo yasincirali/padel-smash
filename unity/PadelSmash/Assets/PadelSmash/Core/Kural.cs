@@ -23,6 +23,8 @@ namespace PadelSmash.Core
 
         public void ServisBasla(int taraf, bool sagdan) { vuran = taraf; servis = true; servisSagdan = sagdan; Sifir(); canli = true; }
 
+        public void Kopyala(Kural h) { h.vuran = vuran; h.servis = servis; h.servisSagdan = servisSagdan; h.sek = sek; h.fileDegdi = fileDegdi; h.gecti = gecti; h.duvarSonrasi = duvarSonrasi; h.kazanan = kazanan; h.neden = neden; h.canli = canli; }
+
         void Sifir() { sek = 0; fileDegdi = false; gecti = false; duvarSonrasi = false; kazanan = -1; neden = Neden.Yok; }
 
         // Raket teması. vole = top bu tarafta henüz sekmedi.

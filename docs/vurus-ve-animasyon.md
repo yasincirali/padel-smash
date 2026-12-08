@@ -14,6 +14,14 @@ Tarih: 2026-12-08 · Dil: Türkçe · Kapsam: kural motoru, vuruş sözlüğü, 
 
 ---
 
+> **Çekirdekte uygulanan kural yorumu (8 Ara 2026, `Core/Kural.cs`, `Core/Kort.cs`):** top önce rakip zemine sekmeli;
+> sekmeden cama ya da tele değen top aut. Sektikten sonra cam ve tel oyunda. Kendi camından karşıya geçirmek serbest,
+> kendi teline değdirmek kayıp. Servis: çapraz kutuya sekmeli, sekip cama değebilir, tele değerse hata; fileye değip
+> kutuya düşerse tekrar; servis volesi yok; iki hak. Sekip duvarların üstünden çıkan top vuranın sayısı (kort dışı oyun
+> yok). Duvar: arka 3 m cam + 1 m tel; yan duvar köşeden 2 m boyunca 3 m cam + 1 m tel, sonraki 2 m'de 2 m cam + 1 m
+> tel, fileye kadar 3 m tel. Altın puan varsayılan açık (ayar). Aşağıda "doğrulanmadı" işaretli maddeler resmi FIP
+> metniyle karşılaştırılana kadar bu yorum geçerlidir.
+
 ## 1. Kural özeti (FIP)
 
 ### 1.1 Saha ve file

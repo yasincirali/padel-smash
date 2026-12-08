@@ -26,6 +26,7 @@ namespace PadelSmash.Core
 
         public float x, y, z, vx, vy, vz, wx, wy, wz;            // w: açısal hız, rad/sn
         public bool disarda;                                      // duvarların üstünden kort dışına çıktı
+        public bool yuvar;                                        // zeminde yuvarlanmaya geçti
         public bool durdu;                                        // zeminde yuvarlanıyor (sekme bitti)
         public uint tohum = 2463534242u;                          // tel sekmesi için belirlenimci sözde rastgele
 
@@ -36,10 +37,10 @@ namespace PadelSmash.Core
         public void Kopyala(Top h)
         {
             h.x = x; h.y = y; h.z = z; h.vx = vx; h.vy = vy; h.vz = vz; h.wx = wx; h.wy = wy; h.wz = wz;
-            h.disarda = disarda; h.durdu = durdu; h.tohum = tohum; h.temasN = 0;
+            h.disarda = disarda; h.durdu = durdu; h.yuvar = yuvar; h.tohum = tohum; h.temasN = 0;
         }
 
-        public void Koy(float px, float py, float pz) { x = px; y = py; z = pz; vx = vy = vz = wx = wy = wz = 0; disarda = false; durdu = false; temasN = 0; }
+        public void Koy(float px, float py, float pz) { x = px; y = py; z = pz; vx = vy = vz = wx = wy = wz = 0; disarda = false; durdu = false; yuvar = false; temasN = 0; }
         public float Hiz() { return (float)Math.Sqrt(vx * vx + vy * vy + vz * vz); }
 
         void Ekle(Yuzey s) { if (temasN < temas.Length) { temas[temasN].yuzey = s; temas[temasN].x = x; temas[temasN].y = y; temas[temasN].z = z; temas[temasN].hiz = Hiz(); temasN++; } }
@@ -137,6 +138,8 @@ namespace PadelSmash.Core
                 {   // Sekme sönümlendi: yuvarlanmaya geç (sonsuz mikro sekme hem hakemi hem sesi bozar).
                     vz = 0; if (vx * vx + vy * vy < .04f) { vx = vy = 0; durdu = true; }
                     vx *= .985f; vy *= .985f;
+                    // Yuvarlanmaya geçiş hakem için bir sekmedir (yoksa alçak ikinci sekme sayılmaz, ralli bitmez); bir kez bildirilir.
+                    if (!yuvar) { yuvar = true; Ekle(Yuzey.Zemin); }
                 }
                 else Ekle(Yuzey.Zemin);
             }
