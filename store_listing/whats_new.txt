@@ -1,0 +1,8 @@
+İlk deneme sürümü. Bu sürümde menü yok, oyun açılınca doğrudan bir maç başlar.
+
+Ne denemeli:
+1. Açılış: gece kortu görünür, top sekerek gelir ve her sekmede bir projektör yanar. Dört lamba yanınca maç başlar. Takılma var mı bak.
+2. Servis: sıra sendeyken ekranı yukarı doğru kaydır.
+3. Vuruş: top sana gelirken oyun kısa süre yavaşlar. O anda parmağını topu göndermek istediğin yöne kaydır. Hızlı kaydırma sert vuruş, yavaş kaydırma yumuşak vuruş, yalnız dokunmak güvenli vuruş.
+4. Cam: top arkandaki camdan dönünce de vurabilirsin. Dönüşü doğal mı bak.
+5. Genel: oyun akıcı mı, takılıyor mu, telefon ısınıyor mu. Sporcuların hareketi şimdilik geçici, padele özel hareketler sonraki sürümde.

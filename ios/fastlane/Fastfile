@@ -1,0 +1,177 @@
+require "shellwords"
+require "fileutils"
+require "json"
+
+default_platform(:ios)
+
+# Birdie Smash `ios/fastlane/Fastfile` `beta_unity` lane'inden türetildi (2026-12-09, yasin: "Tf de göreyim oyunu").
+# Bilerek YOK: Flutter yolu, CocoaPods (reklam paketi yok), Game Center / iCloud yetkileri, App Store sürüm lane'i.
+# Gerekince Birdie'den aynı bloklar taşınır. Kimlik tek kaynaktan: ios/kimlik.env.
+
+KIMLIK = File.readlines(File.expand_path("../kimlik.env", __dir__)).map(&:strip).reject { |l| l.empty? || l.start_with?("#") }.to_h { |l| l.split("=", 2) }
+BUNDLE_ID = KIMLIK.fetch("PADEL_BUNDLE_ID")
+URUN_ADI = KIMLIK.fetch("PADEL_URUN_ADI")
+SURUM = KIMLIK.fetch("PADEL_SURUM")
+CHANGELOG_LIMIT = 4000
+
+def asc_api_key
+  app_store_connect_api_key(
+    key_id: ENV["ASC_KEY_ID"],
+    issuer_id: ENV["ASC_ISSUER_ID"],
+    key_content: ENV["ASC_KEY_CONTENT"],
+    is_key_content_base64: false,
+    in_house: false
+  )
+end
+
+# App Store Connect "What to Test" bazı simgeleri reddediyor (Birdie 2026-11-07, TF #86): harf, rakam ve yaygın
+# noktalama kalır; simge ve emoji düşer.
+def apple_metni(metin)
+  metin = metin.gsub("›", ">").gsub("→", ">").gsub("✓", "")
+  metin.gsub(/[^\p{L}\p{M}\p{N}\p{Zs}\n.,;:!?'"()\[\]\-\/%+&#@*=_·—–…’‘“”×°₺$€<>]/, "").gsub(/[ \t]+\n/, "\n")
+end
+
+def testflight_changelog(build_number)
+  notes = File.read("../../store_listing/whats_new.txt", encoding: "UTF-8").scrub("").strip
+  sha = begin sh("git rev-parse --short HEAD", log: false).to_s.strip rescue "" end
+  full = apple_metni("Build #{build_number} · #{sha}\n———\n\n#{notes}")
+  full.length > CHANGELOG_LIMIT ? full[0, CHANGELOG_LIMIT] : full
+end
+
+# Headless runner'da izole, kilidi açık keychain + match (readonly). Birdie ci_imza_hazirla ile aynı.
+def ci_imza_hazirla(api_key)
+  keychain_path = File.expand_path("~/Library/Keychains/padel_ci-db")
+  if is_ci
+    create_keychain(
+      name: "padel_ci",
+      password: ENV["MATCH_PASSWORD"],
+      default_keychain: true,
+      unlock: true,
+      timeout: 3600,
+      lock_when_sleeps: false,
+      require_create: false
+    )
+    existing = sh("security list-keychains -d user", log: false)
+                 .lines.map { |l| l.strip.delete('"') }.reject(&:empty?)
+    sh("security list-keychains -d user -s #{([keychain_path] + existing).uniq.shelljoin}")
+    # `log: false` ŞART: depo herkese açık, parola günlüğe sızmasın.
+    sh("security unlock-keychain -p #{ENV['MATCH_PASSWORD'].to_s.shellescape} #{keychain_path.shellescape}", log: false)
+  end
+
+  match(
+    type: "appstore",
+    readonly: true,
+    api_key: api_key,
+    keychain_name: is_ci ? "padel_ci" : nil,
+    keychain_password: is_ci ? ENV["MATCH_PASSWORD"] : nil
+  )
+
+  if is_ci
+    identities = sh("security find-identity -v -p codesigning #{keychain_path.shellescape} || true", log: false)
+    unless identities.include?("Apple Distribution")
+      UI.user_error!("Keychain'de 'Apple Distribution' kimliği yok: MATCH_PASSWORD yanlış ya da profil üretilmemiş (Setup Match iş akışı çalıştırıldı mı?).")
+    end
+  end
+end
+
+def sonraki_build_numarasi(api_key)
+  (latest_testflight_build_number(app_identifier: BUNDLE_ID, api_key: api_key, initial_build_number: 0) || 0) + 1
+end
+
+platform :ios do
+  desc "İlk kurulum: Match ile bu bundle id için App Store profili üret (tek seferlik; ortak dala yalnız profil ekler)"
+  lane :setup_match_certificates do
+    api_key = asc_api_key
+    match(type: "appstore", readonly: false, force: ENV["MATCH_FORCE"] == "true", force_for_new_devices: false, api_key: api_key)
+    UI.success("Match tamam: #{BUNDLE_ID} profili yazıldı")
+  end
+
+  desc "Unity'nin ürettiği Xcode projesini imzala, derle, TestFlight'a yükle"
+  lane :beta_unity do
+    dir = ENV["UNITY_XCODE_DIR"].to_s
+    UI.user_error!("UNITY_XCODE_DIR yok ya da Unity-iPhone.xcodeproj içermiyor: #{dir}") unless File.directory?(File.join(dir, "Unity-iPhone.xcodeproj"))
+    xcodeproj = File.join(dir, "Unity-iPhone.xcodeproj")
+    plist = File.join(dir, "Info.plist")
+    profile = "match AppStore #{BUNDLE_ID}"
+
+    api_key = asc_api_key
+    ci_imza_hazirla(api_key)
+
+    # Uygulama hedefi match profiliyle elle imzalanır. UnityFramework bir framework: profil almaz, yalnız kimlik + takım.
+    update_code_signing_settings(
+      use_automatic_signing: false,
+      path: xcodeproj,
+      team_id: ENV["APPLE_TEAM_ID"],
+      code_sign_identity: "Apple Distribution",
+      bundle_identifier: BUNDLE_ID,
+      profile_name: profile,
+      targets: ["Unity-iPhone"],
+      build_configurations: ["Release"]
+    )
+    update_code_signing_settings(
+      use_automatic_signing: false,
+      path: xcodeproj,
+      team_id: ENV["APPLE_TEAM_ID"],
+      code_sign_identity: "Apple Distribution",
+      targets: ["UnityFramework"],
+      build_configurations: ["Release"]
+    )
+
+    # Unity, profilde olmayan bir yetkiye işaret eden CODE_SIGN_ENTITLEMENTS yazdıysa arşiv kırılır (Birdie koşu 40393369125);
+    # bu uygulamada yetki yok, ayar temizlenir.
+    begin
+      require "xcodeproj"
+      proj = Xcodeproj::Project.open(xcodeproj)
+      hedef = proj.targets.find { |t| t.name == "Unity-iPhone" }
+      hedef.build_configurations.each { |c| c.build_settings.delete("CODE_SIGN_ENTITLEMENTS") }
+      proj.save
+    rescue => e
+      UI.important("Yetki ayarı temizlenemedi: #{e.message}")
+    end
+
+    # İkon: Unity'nin varsayılan ikonu alfa kanalı taşır, App Store Connect yüklemeyi reddeder. Tek 1024 px'lik
+    # (alfasız) görselden "tek boyut" ikon seti yazılır (Xcode 14+). GEÇİCİ ikon: yasin'in iki logo adayından düz olanı;
+    # logo seçimi kesinleşince ios/ikon/ikon_1024.png değişir.
+    ikon_kaynak = File.expand_path("../ikon/ikon_1024.png", __dir__)
+    unity_ikon = Dir.glob(File.join(dir, "**", "AppIcon.appiconset")).first
+    if unity_ikon && File.exist?(ikon_kaynak)
+      FileUtils.rm_rf(Dir.glob(File.join(unity_ikon, "*")))
+      FileUtils.cp(ikon_kaynak, File.join(unity_ikon, "ikon_1024.png"))
+      File.write(File.join(unity_ikon, "Contents.json"), JSON.pretty_generate(
+        "images" => [{ "filename" => "ikon_1024.png", "idiom" => "universal", "platform" => "ios", "size" => "1024x1024" }],
+        "info" => { "author" => "xcode", "version" => 1 }
+      ))
+      UI.message("İkon seti yazıldı: #{unity_ikon}")
+    else
+      UI.important("AppIcon.appiconset bulunamadı; Unity'nin ikonu kalıyor (yükleme reddedilebilir)")
+    end
+
+    next_build_number = sonraki_build_numarasi(api_key)
+    UI.message("Sürüm #{SURUM}, build #{next_build_number}")
+    set_info_plist_value(path: plist, key: "CFBundleShortVersionString", value: SURUM)
+    set_info_plist_value(path: plist, key: "CFBundleVersion", value: next_build_number.to_s)
+    set_info_plist_value(path: plist, key: "ITSAppUsesNonExemptEncryption", value: false)
+    set_info_plist_value(path: plist, key: "CFBundleDisplayName", value: URUN_ADI)
+    set_info_plist_value(path: plist, key: "UISupportedInterfaceOrientations", value: ["UIInterfaceOrientationPortrait"])
+    set_info_plist_value(path: plist, key: "UISupportedInterfaceOrientations~ipad", value: ["UIInterfaceOrientationPortrait"])
+    set_info_plist_value(path: plist, key: "UIRequiresFullScreen", value: true)
+
+    build_app(
+      project: xcodeproj,
+      scheme: "Unity-iPhone",
+      configuration: "Release",
+      export_method: "app-store",
+      clean: false,
+      output_directory: "./build",
+      output_name: "padel-unity.ipa",
+      export_options: { provisioningProfiles: { BUNDLE_ID => profile } }
+    )
+
+    upload_to_testflight(
+      api_key: api_key,
+      skip_waiting_for_build_processing: true,
+      changelog: testflight_changelog(next_build_number)
+    )
+    UI.success("TestFlight'a yüklendi: #{SURUM} (#{next_build_number})")
+  end
+end

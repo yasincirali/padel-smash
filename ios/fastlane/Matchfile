@@ -1,0 +1,13 @@
+# Sertifika deposu Birdie Smash ve Harçlıklarım ile AYNI dal (`harcliklarim`) ve AYNI parola (Birdie Matchfile,
+# yasin kararı 2026-10-19): Apple takım başına 3 dağıtım sertifikasına izin veriyor ve sınır dolu; ayrı dal yeni
+# sertifika üretmeye çalışıp "maximum number of Distribution certificates" ile düşüyor. Ortak dalda sertifika
+# paylaşılır, yalnız bu bundle için profil EKLENİR (var olan profillere dokunulmaz).
+kimlik = File.readlines(File.expand_path("../kimlik.env", __dir__)).map(&:strip).reject { |l| l.empty? || l.start_with?("#") }.to_h { |l| l.split("=", 2) }
+git_url(ENV["MATCH_GIT_URL"])
+git_branch("harcliklarim")
+storage_mode("git")
+type("appstore")
+app_identifier([kimlik["PADEL_BUNDLE_ID"]])
+username(ENV["APPLE_ID"])
+git_basic_authorization(ENV["MATCH_GIT_BASIC_AUTH"])
+readonly(ENV["MATCH_READONLY"] == "true")

@@ -15,8 +15,11 @@ Birdie'nin skill, MCP ve stüdyo ajanı seti burada da kullanılır (`birdie-uni
   Tek test: `-- botmac`. Ayrıntılı döküm: `BOTMAC_AYRINTI=1`. Hızlı deneme: `BOTMAC_HIZLI=1`.
   Game derlemesi: `bash tool/unity_derleme/derle.sh` (Unity 2021.3 modül DLL'leriyle Roslyn; Editor klasörü derlenmez).
   Bulutta Unity yok: Game ve Editor kodu gerçek Unity'de henüz HİÇ derlenmedi/çalışmadı (ilk CI derlemesinde bakılır).
-- **Mağaza kimliği sabit değil:** `Editor/CiBuild.cs` bundle id ve ürün adını argümanla ister; yasin karar verince
-  hat (GameCI + fastlane, Birdie `ios-testflight.yml` kalıbı, AYRI match dalı) kurulur.
+- **Mağaza kimliği tek dosyada:** `ios/kimlik.env` (bundle id, ad, sürüm; yasin'in kararı, bundle id ASC kaydından sonra
+  değişmez). TestFlight hattı `ios-testflight.yml` (GameCI Xcode projesi → macOS fastlane `beta_unity`), tek seferlik
+  profil `setup-match.yml`. Match dalı Birdie/Harçlıklarım ile ORTAK (`harcliklarim`, aynı `MATCH_PASSWORD`): Apple'ın 3
+  dağıtım sertifikası sınırı dolu, ayrı dal kırılır. Test notu `store_listing/whats_new.txt` (sade testçi dili, simge yok).
+  `ios/ikon/ikon_1024.png` GEÇİCİ ikon (logo seçimi bekliyor).
 - **Eksenler Birdie ile aynı:** x enine, y boyuna (file y = 0), z yukarı. Taraf 0 (oyuncu + ortak) y < 0.
 - **Dosyalar:** `Kort` (ölçü, duvar düzeni, servis kutusu), `Top` (uçuş + cam/tel/file), `Kural` (ralli hakemi),
   `Skor` (tenisle ortak; kopyası `/mnt/project-files/raket-ortak/`), `Atis` (vuruş sözlüğü + çözücü),
