@@ -9,9 +9,14 @@ Birdie'nin skill, MCP ve stüdyo ajanı seti burada da kullanılır (`birdie-uni
 
 - **Core saf C#** (`unity/PadelSmash/Assets/PadelSmash/Core`, namespace `PadelSmash.Core`): UnityEngine yok,
   240 Hz sabit adım, karede tahsisat yok. Yeni kural/denge = Core değişikliği + `tool/core_test` ölçüm satırı.
-  `Game/` (henüz yok) yalnız görünüm ve girdi olacak; sahne Birdie gibi koddan kurulur.
+  `Game/` yalnız görünüm ve girdi (`GameRoot`, `KortView`, `TopView`, `SporcuView`, `Sfx`, `Kit`); sahne Birdie gibi
+  koddan kurulur, built-in render hattı, eski Input. `SporcuView` ve IMGUI skor yazısı YER TUTUCUDUR.
 - **Doğrulama:** `dotnet run --project tool/core_test` (skor, fizik, kural, botmac; ~1,5 dk).
   Tek test: `-- botmac`. Ayrıntılı döküm: `BOTMAC_AYRINTI=1`. Hızlı deneme: `BOTMAC_HIZLI=1`.
+  Game derlemesi: `bash tool/unity_derleme/derle.sh` (Unity 2021.3 modül DLL'leriyle Roslyn; Editor klasörü derlenmez).
+  Bulutta Unity yok: Game ve Editor kodu gerçek Unity'de henüz HİÇ derlenmedi/çalışmadı (ilk CI derlemesinde bakılır).
+- **Mağaza kimliği sabit değil:** `Editor/CiBuild.cs` bundle id ve ürün adını argümanla ister; yasin karar verince
+  hat (GameCI + fastlane, Birdie `ios-testflight.yml` kalıbı, AYRI match dalı) kurulur.
 - **Eksenler Birdie ile aynı:** x enine, y boyuna (file y = 0), z yukarı. Taraf 0 (oyuncu + ortak) y < 0.
 - **Dosyalar:** `Kort` (ölçü, duvar düzeni, servis kutusu), `Top` (uçuş + cam/tel/file), `Kural` (ralli hakemi),
   `Skor` (tenisle ortak; kopyası `/mnt/project-files/raket-ortak/`), `Atis` (vuruş sözlüğü + çözücü),

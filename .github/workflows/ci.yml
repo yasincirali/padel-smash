@@ -1,0 +1,20 @@
+name: ci
+# Unity'siz doğrulama: Core testleri (skor, fizik, kural, bot maçları) ve Core + Game derleme kapısı.
+# Gerçek Unity derlemesi (ekran turu, TestFlight) repo ve mağaza kimliği kararından sonra eklenecek.
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Core testleri
+        run: dotnet run -c Release --project tool/core_test
+      - name: Unity'siz derleme kapısı
+        run: bash tool/unity_derleme/derle.sh
