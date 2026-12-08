@@ -21,7 +21,7 @@ namespace PadelSmash.Game
         {
             Application.targetFrameRate = 60; Screen.sleepTimeout = SleepTimeout.NeverSleep;
             var cg = new GameObject("kamera"); cg.transform.SetParent(transform, false); cam = cg.AddComponent<Camera>(); cg.AddComponent<AudioListener>();
-            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Kit.Hex("#0d1b2a"); cam.nearClipPlane = .2f; cam.farClipPlane = 120; cam.fieldOfView = 55;
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Kit.Hex("#0d1b2a"); cam.nearClipPlane = .2f; cam.farClipPlane = 120; cam.fieldOfView = 40;
             var lg = new GameObject("isik"); lg.transform.SetParent(transform, false); var sun = lg.AddComponent<Light>(); sun.type = LightType.Directional;
             sun.intensity = 1f; sun.shadows = LightShadows.Soft; sun.shadowStrength = .45f; lg.transform.rotation = Quaternion.Euler(58, -28, 0);
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = Kit.Hex("#8794a3");
@@ -57,18 +57,20 @@ namespace PadelSmash.Game
 
         // Kadraj: dikey ekranda 10 m genişliğindeki kortun yakın köşeleri ve uzak duvarın üstü görünsün. Eğim sabit, uzaklık
         // ekran oranına göre aranır (düz perspektif; Birdie tuzağı: kaydırılmış izdüşüm kortu çarpıtır).
+        // 2026-12-08 ilk gerçek render (ekran-sonuc r2): 40° eğim + 55° açıyla kort telefonda ekranın yalnız orta üçte
+        // birini dolduruyordu (genişlik sınırlıyor, boy kısalıyor). 54° eğim + 40° açı kortu boyuna ~%68'e çıkarır.
         int kadrajW, kadrajH;
         void KadrajKur()
         {
             kadrajW = Screen.width; kadrajH = Screen.height;
             float aspect = Mathf.Max(.3f, (float)Screen.width / Mathf.Max(1, Screen.height));
-            const float EGIM = 40f; Vector3 hedef = new Vector3(0, 0, -1.5f);
+            const float EGIM = 54f; Vector3 hedef = new Vector3(0, 0, -.5f);
             cam.transform.rotation = Quaternion.Euler(EGIM, 0, 0); Vector3 ileri = cam.transform.forward;
             float ty = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), tx = ty * aspect;
-            for (float d = 14; d <= 60; d += .5f)
+            for (float d = 14; d <= 100; d += .5f)
             {
                 Vector3 pos = hedef - ileri * d; cam.transform.position = pos;
-                if (Sigar(new Vector3(Kort.YARI_EN + .4f, 0, -Kort.YARI_BOY - .6f), tx * .95f, ty * .88f) && Sigar(new Vector3(Kort.YARI_EN, Kort.ARKA_UST, Kort.YARI_BOY), tx * .97f, ty * .8f)) break;
+                if (Sigar(new Vector3(Kort.YARI_EN + .4f, 0, -Kort.YARI_BOY - .6f), tx * .97f, ty * .9f) && Sigar(new Vector3(Kort.YARI_EN, Kort.ARKA_UST, Kort.YARI_BOY), tx * .97f, ty * .74f)) break;
             }
         }
         bool Sigar(Vector3 nokta, float tx, float ty)

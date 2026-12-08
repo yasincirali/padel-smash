@@ -1,4 +1,4 @@
-// Top görünümü: küre + zemin gölgesi. Top mobil ekranda okunabilsin diye gerçek çapının 1,7 katı çizilir (fizik gerçek
+// Top görünümü: küre + zemin gölgesi. Top mobil ekranda okunabilsin diye gerçek çapının 2,6 katı (r2 karesinde 1,7 kat telefonda 2-3 piksel kalıyordu) çizilir (fizik gerçek
 // çapla hesaplanır); gölge yüksekliği okutan tek ipucudur, lobda küçülüp solar.
 using UnityEngine;
 using PadelSmash.Core;
@@ -8,7 +8,7 @@ namespace PadelSmash.Game
     public class TopView : MonoBehaviour
     {
         Transform kure, golge; Material golgeM;
-        const float OLCEK = 1.7f;
+        const float OLCEK = 2.6f;
 
         public static TopView Build(Transform parent)
         {
