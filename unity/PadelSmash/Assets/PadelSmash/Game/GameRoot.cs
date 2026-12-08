@@ -33,7 +33,12 @@ namespace PadelSmash.Game
             Physics.autoSimulation = false;
 #endif
             KortView.Build(transform); topV = TopView.Build(transform); sfx = Sfx.Build(transform);
-            if (EkranTuru.Dizin() != null) gameObject.AddComponent<EkranTuru>().root = this;   // yalnız CI: -bsekran <klasör>
+            if (EkranTuru.Dizin() != null)
+            {   // Yalnız CI (-bsekran <klasör>). xvfb'de pencere odak almaz ve ekran 0 Hz'dir: arka planda çalışma ve dikey
+                // eşitleme kapalı olmazsa oyuncu ilk karede bekler (PR 1 ilk koşusu: tur başladı, hiç kare çekilmedi).
+                Application.runInBackground = true; QualitySettings.vSyncCount = 0;
+                gameObject.AddComponent<EkranTuru>().root = this;
+            }
             YeniMac();
         }
 

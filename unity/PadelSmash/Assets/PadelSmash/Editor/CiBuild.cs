@@ -38,6 +38,7 @@ namespace PadelSmash.EditorAraclari
             {
                 DemoKurulum.Kur();
                 PlayerSettings.productName = "Padel"; PlayerSettings.gcIncremental = true;
+                PlayerSettings.runInBackground = true;   // xvfb'de odak gelmez; yoksa oyuncu ilk karede durur (Birdie CiBuild, gdb: PlayerMain usleep)
                 Derle(path, BuildTarget.StandaloneLinux64, BuildTargetGroup.Standalone);
                 EditorApplication.Exit(0);
             }
