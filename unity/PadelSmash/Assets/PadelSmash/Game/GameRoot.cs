@@ -11,7 +11,7 @@ namespace PadelSmash.Game
 {
     public class GameRoot : MonoBehaviour
     {
-        Camera cam; Mac mac; TopView topV; readonly SporcuView[] sporcuV = new SporcuView[4]; Sfx sfx;
+        Camera cam; Mac mac; TopView topV; public Mac Mac { get { return mac; } }  readonly SporcuView[] sporcuV = new SporcuView[4]; Sfx sfx;
         string mesaj = ""; float mesajT; bool duraklat;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -33,12 +33,14 @@ namespace PadelSmash.Game
             Physics.autoSimulation = false;
 #endif
             KortView.Build(transform); topV = TopView.Build(transform); sfx = Sfx.Build(transform);
+            if (EkranTuru.Dizin() != null) gameObject.AddComponent<EkranTuru>().root = this;   // yalnız CI: -bsekran <klasör>
             YeniMac();
         }
 
-        void YeniMac()
+        void YeniMac() { YeniMac(new MacAyar { tohum = (uint)System.Environment.TickCount | 1u }); }
+        public void YeniMac(MacAyar ayar)
         {
-            mac = new Mac(new MacAyar { tohum = (uint)System.Environment.TickCount | 1u });
+            mac = new Mac(ayar);
             Color biz = Kit.Hex("#f2f4f7"), onlar = Kit.Hex("#e4572e");
             for (int i = 0; i < 4; i++)
             {
@@ -76,7 +78,7 @@ namespace PadelSmash.Game
             float dt = Mathf.Min(Time.unscaledDeltaTime, .05f);
             if (!duraklat)
             {
-                Girdi();
+                if (!mac.ayar.insanBot) Girdi();
                 mac.Guncelle(dt);
                 Olaylar();
             }
