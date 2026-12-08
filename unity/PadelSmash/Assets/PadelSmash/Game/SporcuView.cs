@@ -126,7 +126,8 @@ namespace PadelSmash.Game
             normal = Vector3.ProjectOnPlane(normal, eksen); if (normal.sqrMagnitude < 1e-4f) normal = Vector3.Cross(eksen, Vector3.right); normal.Normalize();
             var kok = new GameObject("padel_raket").transform; kok.position = bas - eksen * .06f; kok.rotation = Quaternion.LookRotation(eksen, normal);
             const float K = 1.15f * BUYUT;   // el ölçeğiyle birlikte büyür
-            var govde = Kit.Lit(Kit.Hex("#f2f4f7"), .45f); var yuz = Kit.Lit(Kit.Hex("#e4572e"), .35f);   // r5: koyu raket mavi kortta kayboluyordu; açık çerçeve + mercan yüz var sapM = Kit.Lit(Kit.Hex("#f2f4f7"), .1f);
+            // r5: koyu raket mavi kortta kayboluyordu; açık çerçeve + mercan yüz, koyu sap
+            var govde = Kit.Lit(Kit.Hex("#f2f4f7"), .45f); var yuz = Kit.Lit(Kit.Hex("#e4572e"), .35f); var sapM = Kit.Lit(Kit.Hex("#1c2230"), .1f);
             var sap = Kit.Prim(PrimitiveType.Cylinder, "sap", kok, new Vector3(0, 0, .10f * K), new Vector3(.034f, .10f, .034f) * K, sapM, true); sap.transform.localRotation = Quaternion.Euler(90, 0, 0);
             Kit.Prim(PrimitiveType.Cylinder, "kafa", kok, new Vector3(0, 0, .325f * K), new Vector3(.26f * K, .019f * K, .27f * K), govde, true);
             Kit.Prim(PrimitiveType.Cylinder, "yuz", kok, new Vector3(0, 0, .325f * K), new Vector3(.215f * K, .0205f * K, .225f * K), yuz);
