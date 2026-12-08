@@ -1,8 +1,13 @@
-// Sporcu görünümü, YER TUTUCU (2026-12-08): gövde + baş + raketli kol, ilkel şekillerden. Amaç çekirdeğin oynanışını
-// cihazda denemek; gerçek karakter, rig ve padel klipleri (bandeja, víbora, duvar çıkışı, küçük adımlar) Birdie'nin
-// karakter hattıyla (tool/karakter, FBX) ayrı işte gelir. yasin'in ölçüsü: hareket anatomik olarak akıcı ve tüm gövde
-// olmalı; bu yer tutucu o ölçüyü KARŞILAMAZ ve mağaza sürümüne girmez. Klip seçimi için gereken her şey Sporcu
-// alanlarında hazır (vurus, ters, sw, hazir, hazirT, split, duvarCikisi).
+// Sporcu görünümü: gerçek karakter (yasin 2026-12-08: "kutularla değil, free karakterlerle ilerleyelim").
+// Model Birdie'nin "oyuncak" figürü (kendi üretimimiz; taban ağ MakeHuman CC0, 37 klip tool/karakter ile bizim): Resources/karakter.
+// Bu İLK ADIMDIR: klipler badminton için yazıldı, padel vuruşlarına en yakın olanla eşlenir (aşağıdaki tablo). Padele özgü
+// klipler (bandeja, víbora, cam çıkışı, küçük ayar adımları) Birdie'nin tool/karakter hattıyla ayrıca üretilecek; o zamana
+// kadar hareket "sporun doğasına uygun" ölçüsünü tam karşılamaz, ama figür tüm gövdeyle hareket eder ("kalas gibi" değil).
+//  - Raket: FBX'teki badminton raketi gizlenir; aynı tutuş ekseninde padel raketi (dolu kafa, kısa sap) ilkel şekillerle kurulur.
+//  - Klip zamanı Core'dan: vuruş öncesi hazirT (maç saati) temas karesine geri sayar, vuruş sonrası sw (1 → 0) takibi oynatır.
+//  - Klipler elle örneklenir (Animation.Sample; Birdie kalıbı): durum makinesi yok, iki klip arası kısa karışım var.
+//  - FBX yüklenemezse SporcuYedek (ilkel figür) çizilir; oyun durmaz.
+using System.Collections.Generic;
 using UnityEngine;
 using PadelSmash.Core;
 
@@ -10,49 +15,192 @@ namespace PadelSmash.Game
 {
     public class SporcuView : MonoBehaviour
     {
-        Transform govde, kol, golge; float yon; float egim;
+        const float OLCEK = 1.75f;                 // model birimi → metre (Birdie ile aynı; figür ~1,65 m)
+        const float FPS = 30f;
+        [System.Serializable] class Klip { public string name; public int first, last; public bool loop; public int poses; public int hitK; public float adim; }
+        [System.Serializable] class Meta { public Klip[] clips; }
+        static Dictionary<string, Klip> klipler;
+
+        SporcuYedek yedek; Transform yon, model; Animation anim;
+        readonly Dictionary<string, AnimationState> durum = new Dictionary<string, AnimationState>(); AnimationState[] durumlar;
+        string simdi = "idle", onceki; float simdiT, oncekiT, karisim = 1, faz, bosT; int sagIsaret;
+        public string Tani = "";
+
+        static readonly string[] SAC = { "kisa", "atkuyrugu", "yan", "topuz" };
+        static readonly string[] SAC_RENK = { "#2b1d14", "#5a3a1e", "#1a1a1e", "#8a5a2b" };
 
         public static SporcuView Build(Transform parent, Sporcu s, Color renk)
         {
             var g = new GameObject("sporcu" + s.taraf + s.no); g.transform.SetParent(parent, false); var v = g.AddComponent<SporcuView>();
-            v.yon = s.taraf == 0 ? 0 : 180;
-            var ten = Kit.Lit(Kit.Hex("#e0b18a")); var forma = Kit.Lit(renk); var raket = Kit.Lit(Kit.Hex("#20242c"), .4f);
-            v.govde = new GameObject("govde").transform; v.govde.SetParent(g.transform, false);
-            Kit.Prim(PrimitiveType.Capsule, "beden", v.govde, new Vector3(0, .82f, 0), new Vector3(.42f, .78f, .3f), forma, true);
-            Kit.Prim(PrimitiveType.Sphere, "bas", v.govde, new Vector3(0, 1.66f, 0), Vector3.one * .25f, ten, true);
-            v.kol = new GameObject("kol").transform; v.kol.SetParent(v.govde, false); v.kol.localPosition = new Vector3(.26f, 1.38f, 0);
-            Kit.Prim(PrimitiveType.Capsule, "onkol", v.kol, new Vector3(0, -.3f, 0), new Vector3(.09f, .3f, .09f), ten, true);
-            // Padel raketi: delikli dolu kafa, kısa sap (tenis raketi değil).
-            Kit.Prim(PrimitiveType.Cylinder, "sap", v.kol, new Vector3(0, -.68f, 0), new Vector3(.035f, .09f, .035f), raket, true);
-            Kit.Prim(PrimitiveType.Sphere, "kafa", v.kol, new Vector3(0, -.92f, 0), new Vector3(.26f, .3f, .04f), raket, true);
-            v.golge = Kit.Prim(PrimitiveType.Quad, "golge", g.transform, new Vector3(0, .01f, 0), Vector3.one * 1.1f, Kit.Clear(new Color(0, 0, 0, .35f), Kit.RadialTex())).transform;
-            v.golge.localRotation = Quaternion.Euler(90, 0, 0);
+            v.sagIsaret = s.taraf == 0 ? 1 : -1;
+            var prefab = Resources.Load<GameObject>("karakter/oyuncak");
+            if (prefab == null) { v.yedek = SporcuYedek.Build(g.transform, s, renk); v.yedek.transform.localPosition = Vector3.zero; v.Tani = "FBX yok, yedek figür"; return v; }
+            if (klipler == null)
+            {
+                klipler = new Dictionary<string, Klip>(); var js = Resources.Load<TextAsset>("karakter/oyuncak_clips");
+                var meta = js != null ? JsonUtility.FromJson<Meta>(js.text) : null;
+                if (meta != null && meta.clips != null) foreach (var c in meta.clips) klipler[c.name] = c;
+            }
+            v.yon = new GameObject("yon").transform; v.yon.SetParent(g.transform, false); v.yon.localRotation = Quaternion.Euler(0, s.taraf == 0 ? 0 : 180, 0);
+            v.model = Instantiate(prefab, v.yon).transform; v.model.localPosition = Vector3.zero; v.model.localScale = Vector3.one * OLCEK;
+            v.Kur(s, renk);
+            var golge = Kit.Prim(PrimitiveType.Quad, "golge", g.transform, new Vector3(0, .012f, 0), Vector3.one * 1.1f, Kit.Clear(new Color(0, 0, 0, .35f), Kit.RadialTex())).transform;
+            golge.localRotation = Quaternion.Euler(90, 0, 0);
             return v;
         }
 
-        public void Ciz(Sporcu s, float dt)
+        static string Etiket(string ad) { int i = ad.LastIndexOf("__"); if (i < 0) return null; string e = ad.Substring(i + 2); int n = e.IndexOf('.'); return n >= 0 ? e.Substring(0, n) : e; }
+
+        void Kur(Sporcu s, Color renk)
         {
-            transform.localPosition = Kit.W(s.x, s.y, 0);
-            // Gövde koşu yönüne hafif eğilir, split step'te çöker; ani poz değişimi olmasın diye yumuşatılır.
-            float hiz = Mathf.Sqrt(s.vx * s.vx + s.vy * s.vy);
-            float hedefEgim = Mathf.Clamp(hiz * 2.2f, 0, 12);
-            egim = Mathf.Lerp(egim, hedefEgim, 1 - Mathf.Exp(-10 * dt));
-            float kosuYaw = hiz > .4f ? Mathf.Atan2(s.vx, s.vy) * Mathf.Rad2Deg : yon;
-            float yaw = Mathf.LerpAngle(yon, kosuYaw, Mathf.Clamp01(hiz / 4f) * .35f);
-            govde.localRotation = Quaternion.Euler(egim, yaw, 0);
-            govde.localPosition = new Vector3(0, -.08f * Mathf.Sin(s.split * Mathf.PI), 0);
-            // Kol: salınım sayacı 1 → 0. Baş üstü vuruşlarda kol yukarıdan, diğerlerinde yandan geçer; ters elde aynalanmaz,
-            // gövdenin önünden sola uzanır (raket hep sağ elde).
-            float p = 1 - s.sw; bool ust = s.vurus == Vurus.Bandeja || s.vurus == Vurus.Vibora || s.vurus == Vurus.Remate;
-            Quaternion bos = Quaternion.Euler(-20, 0, s.ters ? 35 : -12), hedef;
-            if (s.sw > 0)
+            int kim = s.taraf * 2 + s.no; string sac = SAC[kim % SAC.Length];
+            var atlas = Resources.Load<Texture2D>("karakter/oyuncak_govde"); var sacTx = Resources.Load<Texture2D>("karakter/oyuncak_sac");
+            if (atlas != null) atlas.filterMode = FilterMode.Point;   // 8x8 düz renk hücresi: komşu hücreye sızmasın
+            if (sacTx != null) sacTx.wrapMode = TextureWrapMode.Repeat;
+            var govdeM = Kit.Lit(Color.white, .15f); if (atlas != null) govdeM.mainTexture = atlas;
+            var formaM = Kit.Lit(renk, .15f); var bantM = Kit.Lit(Kit.Hex("#d7f23c"), .2f);
+            var sacM = Kit.Lit(Kit.Hex(SAC_RENK[kim % SAC_RENK.Length]), .2f); if (sacTx != null) sacM.mainTexture = sacTx;
+            Renderer kafaR = null, sapR = null; int acik = 0; bool sacBulundu = false;
+            foreach (var r in model.GetComponentsInChildren<Renderer>(true))
             {
-                float a = Mathf.SmoothStep(0, 1, Mathf.Clamp01(p * 2.2f));
-                hedef = ust ? Quaternion.Euler(Mathf.Lerp(-200, -60, a), 0, -10) : Quaternion.Euler(Mathf.Lerp(-10, -100, a), s.ters ? Mathf.Lerp(-70, 40, a) : Mathf.Lerp(70, -40, a), s.ters ? 30 : -20);
+                string ad = r.gameObject.name, e = Etiket(ad); bool goster = true;
+                if (e == "govde") r.sharedMaterial = govdeM;
+                else if (e == "forma") r.sharedMaterial = formaM;
+                else if (e == "bant" || e == "bilek") r.sharedMaterial = bantM;
+                else if (e == "sac") { goster = ad.StartsWith("sac_" + sac + "__"); if (goster) { r.sharedMaterial = sacM; sacBulundu = true; } }
+                else if (e == "ayakkabi") goster = ad.StartsWith("ayk_klasik__");
+                else if (e == "cerceve") { kafaR = r; goster = false; }
+                else if (e == "grip") { sapR = r; goster = false; }
+                else if (e == "koyu" || e == "tel" || e == "tel2" || e == "tuy" || e == "mantar") goster = false;
+                r.gameObject.SetActive(goster); if (!goster) continue; acik++;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+                var sk = r as SkinnedMeshRenderer; if (sk != null) sk.updateWhenOffscreen = true;   // sınır gerçek pozdan: koşarken kırpılmasın
             }
-            else if (s.hazirT > 0) hedef = s.hazir == Vurus.Bandeja ? Quaternion.Euler(-170, 0, -15) : Quaternion.Euler(-35, s.ters ? -60 : 60, s.ters ? 30 : -20);
-            else hedef = bos;
-            kol.localRotation = Quaternion.Slerp(kol.localRotation, hedef, 1 - Mathf.Exp(-22 * dt));
+            anim = model.GetComponentInChildren<Animation>();
+            if (anim != null)
+            {
+                anim.playAutomatically = false; anim.Stop(); anim.cullingType = AnimationCullingType.AlwaysAnimate;
+                var l = new List<AnimationState>(); foreach (AnimationState st in anim) { l.Add(st); durum[st.name] = st; st.enabled = false; st.wrapMode = WrapMode.ClampForever; }
+                durumlar = l.ToArray();
+                Ornekle("idle", 0, null, 0, 1);
+            }
+            // Ön yönü: omuzlardan (sağ - sol) ve baştan; model hangi eksende gelirse gelsin ileri = yerel +Z olur.
+            Transform bas = null, sol = null, sag = null, el = null, pivot = null;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+            {
+                string n = t.name.ToLowerInvariant(); if (n.Contains("__")) continue;
+                if (bas == null && n == "head") bas = t;
+                if (n.Contains("upperarm")) { if (n.EndsWith("_l") || n.EndsWith(".l")) sol = t; else if (n.EndsWith("_r") || n.EndsWith(".r")) sag = t; }
+                if (n == "hand_r") el = t; if (n == "raket_pivot") pivot = t;
+            }
+            if (bas != null && sol != null && sag != null)
+            {
+                Vector3 yukari = yon.InverseTransformPoint(bas.position), saga = yon.InverseTransformPoint(sag.position) - yon.InverseTransformPoint(sol.position);
+                Vector3 ileri = Vector3.Cross(saga, yukari); ileri.y = 0;
+                if (ileri.sqrMagnitude > 1e-6f) model.localRotation = Quaternion.Inverse(Quaternion.LookRotation(ileri.normalized, Vector3.up)) * model.localRotation;
+            }
+            RaketKur(pivot != null ? pivot : el, kafaR, sapR);
+            Tani = "oyuncak · klip " + (durumlar != null ? durumlar.Length : 0) + " · açık parça " + acik + " · saç " + (sacBulundu ? sac : "YOK") + " · raket " + (kafaR != null && sapR != null ? "eksen ölçüldü" : "varsayılan eksen") + (bas == null || sol == null || sag == null ? " · ÖN YÖNÜ ÖLÇÜLEMEDİ" : "");
+        }
+
+        // Padel raketi: 45,5 cm, kafa 26 cm, kalınlık 3,8 cm (FIP sınırları), dolu ve delikli yüz. Eksen FBX'teki badminton
+        // raketinden ölçülür (sap merkezi → kafa merkezi), yüz normali kafa ağının en ince ekseni; böylece klip pozlarındaki
+        // tutuş ve yüz açısı korunur. Okunurluk için 1,15 kat çizilir.
+        void RaketKur(Transform tut, Renderer kafaR, Renderer sapR)
+        {
+            if (tut == null) return;
+            Vector3 eksen = tut.up, normal = tut.forward, bas = tut.position;
+            if (kafaR != null && sapR != null)
+            {
+                kafaR.gameObject.SetActive(true); sapR.gameObject.SetActive(true);
+                Vector3 kc = kafaR.bounds.center, sc = sapR.bounds.center; var lb = kafaR.localBounds; var kt = kafaR.transform; var ksk = kafaR as SkinnedMeshRenderer; if (ksk != null && ksk.rootBone != null) kt = ksk.rootBone;
+                kafaR.gameObject.SetActive(false); sapR.gameObject.SetActive(false);
+                if ((kc - sc).sqrMagnitude > 1e-5f)
+                {
+                    eksen = (kc - sc).normalized; bas = sc;
+                    Vector3 b = lb.size; Vector3 yerel = b.x <= b.y && b.x <= b.z ? Vector3.right : b.y <= b.z ? Vector3.up : Vector3.forward;
+                    normal = kt.TransformDirection(yerel);
+                }
+            }
+            normal = Vector3.ProjectOnPlane(normal, eksen); if (normal.sqrMagnitude < 1e-4f) normal = Vector3.Cross(eksen, Vector3.right); normal.Normalize();
+            var kok = new GameObject("padel_raket").transform; kok.position = bas - eksen * .06f; kok.rotation = Quaternion.LookRotation(eksen, normal);
+            const float K = 1.15f;
+            var govde = Kit.Lit(Kit.Hex("#1c2230"), .45f); var yuz = Kit.Lit(Kit.Hex("#2a6df0"), .35f); var sapM = Kit.Lit(Kit.Hex("#f2f4f7"), .1f);
+            var sap = Kit.Prim(PrimitiveType.Cylinder, "sap", kok, new Vector3(0, 0, .10f * K), new Vector3(.034f, .10f, .034f) * K, sapM, true); sap.transform.localRotation = Quaternion.Euler(90, 0, 0);
+            Kit.Prim(PrimitiveType.Cylinder, "kafa", kok, new Vector3(0, 0, .325f * K), new Vector3(.26f * K, .019f * K, .27f * K), govde, true);
+            Kit.Prim(PrimitiveType.Cylinder, "yuz", kok, new Vector3(0, 0, .325f * K), new Vector3(.215f * K, .0205f * K, .225f * K), yuz);
+            Kit.Prim(PrimitiveType.Cube, "kopru", kok, new Vector3(0, 0, .2f * K), new Vector3(.07f, .03f, .06f) * K, govde, true);
+            kok.SetParent(tut, true);
+        }
+
+        void Ornekle(string a, float ta, string b, float tb, float w)
+        {
+            if (anim == null) return;
+            for (int i = 0; i < durumlar.Length; i++) durumlar[i].enabled = false;
+            AnimationState A, B;
+            if (!durum.TryGetValue(a, out A)) { if (!durum.TryGetValue("idle", out A)) return; }
+            A.enabled = true; A.weight = w; A.time = Mathf.Clamp(ta, 0, A.length);
+            if (b != null && w < .999f && durum.TryGetValue(b, out B) && B != A) { B.enabled = true; B.weight = 1 - w; B.time = Mathf.Clamp(tb, 0, B.length); }
+            anim.Sample();
+            for (int i = 0; i < durumlar.Length; i++) durumlar[i].enabled = false;
+        }
+
+        // Padel vuruşu → eldeki klip. Baş üstü ailede ters el klibi tek (bh_over). Padele özgü klipler gelince yalnız bu tablo değişir.
+        static string VurusKlibi(Vurus v, bool ters)
+        {
+            switch (v)
+            {
+                case Vurus.Servis: return "serve";                                // badmintonun alttan servisi: padelde servis bel altından
+                case Vurus.Drive: case Vurus.Sert: return ters ? "bh_drive" : "drive";
+                case Vurus.Chiquita: case Vurus.Globo: return ters ? "bh_low" : "low";   // alttan kaldırma
+                case Vurus.Volea: case Vurus.Blok: return ters ? "bh_drive" : "block";
+                case Vurus.Dejada: return ters ? "bh_net" : "net";
+                case Vurus.Bandeja: case Vurus.Vibora: return ters ? "bh_over" : "clear";
+                case Vurus.Remate: return ters ? "bh_over" : "smash";
+                case Vurus.Bajada: return ters ? "bh_kill" : "kill";
+            }
+            return ters ? "bh_drive" : "drive";
+        }
+        static float Uzunluk(string k) { Klip c; return klipler != null && klipler.TryGetValue(k, out c) ? (c.last - c.first) / FPS : .7f; }
+        static float TemasT(string k) { Klip c; if (klipler == null || !klipler.TryGetValue(k, out c) || c.poses < 2) return .3f; return (c.last - c.first) / FPS * c.hitK / (c.poses - 1f); }
+        static bool Dongu(string k) { Klip c; return klipler != null && klipler.TryGetValue(k, out c) && c.loop; }
+
+        public void Ciz(Mac mac, int i, float dt)
+        {
+            var s = mac.s[i]; transform.localPosition = Kit.W(s.x, s.y, 0);
+            if (yedek != null) { yedek.Ciz(s, dt); yedek.transform.localPosition = Vector3.zero; return; }
+            if (anim == null) return;
+            // Hangi klip, hangi an?
+            string ad; float t; float hiz = Mathf.Sqrt(s.vx * s.vx + s.vy * s.vy);
+            float kalan = s.hazirT > 0 ? s.hazirT - mac.saat : -1;
+            if (s.sw > 0)
+            {   // temas anı sw = 1; Core sw'yi 3,2/sn ile düşürür: takip klibin temas karesinden ileri oynar
+                ad = VurusKlibi(s.vurus, s.ters); t = TemasT(ad) + (1 - s.sw) / 3.2f;
+            }
+            else
+            {
+                string hz = null; float tt = 0;
+                if (kalan > 0 && mac.alan == i && mac.faz == Faz.Ralli)
+                {   // hazırlık: top gövdenin hangi yanında kalacak? (sağ el: top sağdaysa forehand)
+                    bool ters = (mac.planX - s.x) * sagIsaret < 0;
+                    hz = VurusKlibi(s.hazir == Vurus.Bandeja ? Vurus.Bandeja : s.hazir == Vurus.Volea ? Vurus.Volea : Vurus.Drive, ters); tt = TemasT(hz);
+                }
+                if (hz != null && kalan <= tt) { ad = hz; t = tt - kalan; }
+                else if (s.split > .05f && hiz < 1.2f) { ad = "split"; t = (1 - s.split) / 3.5f; }
+                else if (hiz > .45f)
+                {   // ayak işi: bakış yönüne göre ileri koşu, yan adım (chassé) ya da geri adım; faz kat edilen yolla ilerler (ayak kaymasın)
+                    float yx = s.vx * sagIsaret, yy = s.vy * sagIsaret;
+                    ad = Mathf.Abs(yx) > Mathf.Abs(yy) * 1.2f ? (yx > 0 ? "chasse_r" : "chasse_l") : yy > 0 ? "run" : (yx > 0 ? "back_r" : "back_l");
+                    Klip c; float adim = klipler.TryGetValue(ad, out c) && c.adim > 0 ? c.adim * OLCEK : 1.3f;
+                    faz = Mathf.Repeat(faz + hiz * dt / adim, 1); t = faz * Uzunluk(ad);
+                }
+                else { ad = "idle"; bosT = Mathf.Repeat(bosT + dt, Uzunluk("idle")); t = bosT; }
+            }
+            if (!durum.ContainsKey(ad)) ad = "idle";
+            if (ad != simdi) { onceki = simdi; oncekiT = simdiT; simdi = ad; karisim = 0; }
+            simdiT = t; karisim = Mathf.Min(1, karisim + dt / .11f);
+            float w = karisim * karisim * (3 - 2 * karisim);
+            Ornekle(simdi, simdiT, onceki, oncekiT, w);
         }
     }
 }

@@ -42,6 +42,7 @@ namespace PadelSmash.Game
             // Sabit tohumlu bot maçı: dört sporcuyu da yapay zekâ oynatır, kareler koşudan koşuya karşılaştırılabilir.
             root.YeniMac(new MacAyar { tohum = 20261208, insanBot = true });
             for (int i = 0; i < 10; i++) yield return null;
+            for (int i = 0; i < 4; i++) rap.AppendLine("sporcu " + i + " " + root.SporcuTani(i));
             yield return Cek("00_ilk_kare");
             var mac = root.Mac; bool camCekildi = false, sayiCekildi = false, servisCekildi = false; int ralliNo = 0; float sonKare = -10, bas = Time.unscaledTime;
             int kare = 0; float dtTop = 0, dtMax = 0; long bellek0 = System.GC.GetTotalMemory(false), tahsis = 0; int cop0 = System.GC.CollectionCount(0);

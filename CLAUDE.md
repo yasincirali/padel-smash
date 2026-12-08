@@ -10,7 +10,7 @@ Birdie'nin skill, MCP ve stüdyo ajanı seti burada da kullanılır (`birdie-uni
 - **Core saf C#** (`unity/PadelSmash/Assets/PadelSmash/Core`, namespace `PadelSmash.Core`): UnityEngine yok,
   240 Hz sabit adım, karede tahsisat yok. Yeni kural/denge = Core değişikliği + `tool/core_test` ölçüm satırı.
   `Game/` yalnız görünüm ve girdi (`GameRoot`, `KortView`, `TopView`, `SporcuView`, `Sfx`, `Kit`); sahne Birdie gibi
-  koddan kurulur, built-in render hattı, eski Input. `SporcuView` ve IMGUI skor yazısı YER TUTUCUDUR.
+  koddan kurulur, built-in render hattı, eski Input. IMGUI skor yazısı YER TUTUCUDUR. `SporcuView` gerçek karakteri çizer (Birdie'nin `oyuncak` FBX'i + klipleri, `Resources/karakter`, içe aktarma `Editor/KarakterImport.cs`; klipler badmintonun, padel vuruşuna en yakın olanla eşlenir: padele özgü klipler üretilecek). `CevreView` kort çevresinin gece atmosferi, `Acilis` açılış ekranı.
 - **Doğrulama:** `dotnet run --project tool/core_test` (skor, fizik, kural, botmac; ~1,5 dk).
   Tek test: `-- botmac`. Ayrıntılı döküm: `BOTMAC_AYRINTI=1`. Hızlı deneme: `BOTMAC_HIZLI=1`.
   Game derlemesi: `bash tool/unity_derleme/derle.sh` (Unity 2021.3 modül DLL'leriyle Roslyn; Editor klasörü derlenmez).

@@ -10,9 +10,9 @@ namespace PadelSmash.Game
         public static Transform Build(Transform parent)
         {
             var kok = new GameObject("kort").transform; kok.SetParent(parent, false);
-            var zemin = Kit.Lit(Kit.Hex("#1f6fd0"), .05f); var dis = Kit.Lit(Kit.Hex("#16324f"), .05f); var cizgi = Kit.Unlit(Color.white);
+            var zemin = Kit.Lit(Kit.Hex("#1a5fc4"), .05f);   // açılış görselindeki gece mavisi
+             var cizgi = Kit.Unlit(Color.white);
             Kit.Prim(PrimitiveType.Cube, "zemin", kok, new Vector3(0, -.05f, 0), new Vector3(2 * Kort.YARI_EN, .1f, 2 * Kort.YARI_BOY), zemin);
-            Kit.Prim(PrimitiveType.Cube, "cevre", kok, new Vector3(0, -.08f, 0), new Vector3(2 * Kort.YARI_EN + 8, .1f, 2 * Kort.YARI_BOY + 8), dis);
             // Çizgiler 5 cm: servis çizgileri ve orta servis çizgisi (padelde dış sınırı duvar çizer).
             const float K = .05f, Y = .004f;
             for (int s = -1; s <= 1; s += 2)

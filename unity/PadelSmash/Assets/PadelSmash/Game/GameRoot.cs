@@ -13,7 +13,8 @@ namespace PadelSmash.Game
     {
         Camera cam; Mac mac; TopView topV; public Mac Mac { get { return mac; } }  readonly SporcuView[] sporcuV = new SporcuView[4]; Sfx sfx;
         string mesaj = ""; float mesajT; bool duraklat;
-        Acilis acilis; public bool AcilisAcik { get { return acilis != null && acilis.Acik; } } public int AcilisLamba { get { return acilis != null ? acilis.YananLamba : 4; } }
+        Acilis acilis; public bool AcilisAcik { get { return acilis != null && acilis.Acik; } } public string SporcuTani(int i) { return sporcuV[i] != null ? sporcuV[i].Tani : "yok"; }
+        public int AcilisLamba { get { return acilis != null ? acilis.YananLamba : 4; } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() { new GameObject("Padel").AddComponent<GameRoot>(); }
@@ -22,10 +23,12 @@ namespace PadelSmash.Game
         {
             Application.targetFrameRate = 60; Screen.sleepTimeout = SleepTimeout.NeverSleep;
             var cg = new GameObject("kamera"); cg.transform.SetParent(transform, false); cam = cg.AddComponent<Camera>(); cg.AddComponent<AudioListener>();
-            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Kit.Hex("#0d1b2a"); cam.nearClipPlane = .2f; cam.farClipPlane = 120; cam.fieldOfView = 40;
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Kit.Hex("#050c1c"); cam.nearClipPlane = .2f; cam.farClipPlane = 120; cam.fieldOfView = 40;
             var lg = new GameObject("isik"); lg.transform.SetParent(transform, false); var sun = lg.AddComponent<Light>(); sun.type = LightType.Directional;
-            sun.intensity = 1f; sun.shadows = LightShadows.Soft; sun.shadowStrength = .45f; lg.transform.rotation = Quaternion.Euler(58, -28, 0);
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = Kit.Hex("#8794a3");
+            // Gece: tek yönlü ışık projektörlerin toplamını temsil eder (hafif soğuk beyaz), ortam koyu lacivert. Dört ayrı spot yerine
+            // tek ışık: mobilde piksel ışığı sayısı ve gölge maliyeti artmasın.
+            sun.intensity = 1.05f; sun.color = Kit.Hex("#eaf1ff"); sun.shadows = LightShadows.Soft; sun.shadowStrength = .5f; lg.transform.rotation = Quaternion.Euler(62, -24, 0);
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = Kit.Hex("#3b4a6b");
             QualitySettings.shadowDistance = 45; QualitySettings.antiAliasing = 4;
             // Fizik adımı kapalı: top ve sporcular Core'da, Rigidbody/Raycast yok (Birdie 2026-11-12 kararı).
 #if UNITY_2022_2_OR_NEWER
@@ -33,7 +36,7 @@ namespace PadelSmash.Game
 #else
             Physics.autoSimulation = false;
 #endif
-            KortView.Build(transform); topV = TopView.Build(transform); sfx = Sfx.Build(transform);
+            KortView.Build(transform); CevreView.Build(transform); topV = TopView.Build(transform); sfx = Sfx.Build(transform);
             if (EkranTuru.Dizin() != null)
             {   // Yalnız CI (-bsekran <klasör>). xvfb'de pencere odak almaz ve ekran 0 Hz'dir: arka planda çalışma ve dikey
                 // eşitleme kapalı olmazsa oyuncu ilk karede bekler (PR 1 ilk koşusu: tur başladı, hiç kare çekilmedi).
@@ -94,7 +97,7 @@ namespace PadelSmash.Game
                 Olaylar();
             }
             topV.Ciz(mac.top);
-            for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac.s[i], dt);
+            for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac, i, dt);
             if (mesajT > 0) mesajT -= dt;
         }
 
