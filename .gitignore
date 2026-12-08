@@ -1,0 +1,6 @@
+bin/
+obj/
+*.user
+[Ll]ibrary/
+[Tt]emp/
+[Ll]ogs/

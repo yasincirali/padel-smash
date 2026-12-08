@@ -1,0 +1,33 @@
+// Tüm Core testlerini koşar. Her test dosyası `public static int Kos()` verir (dönen = hata sayısı) ve buraya bir satır ekler.
+// Kullanım: dotnet run --project tool/core_test            (hepsi)
+//           dotnet run --project tool/core_test -- skor    (adı içeren testler)
+using System;
+using System.Collections.Generic;
+
+namespace PadelSmash.Test
+{
+    public static class Program
+    {
+        public static int Main(string[] a)
+        {
+            var t = new List<KeyValuePair<string, Func<int>>>();
+            Kayit.Ekle(t);
+            int hata = 0, kosan = 0;
+            foreach (var k in t)
+            {
+                if (a.Length > 0 && k.Key.IndexOf(a[0], StringComparison.OrdinalIgnoreCase) < 0) continue;
+                int h = k.Value(); kosan++; hata += h;
+                Console.WriteLine((h == 0 ? "TAMAM " : "HATA  ") + k.Key + (h == 0 ? "" : " (" + h + ")"));
+            }
+            Console.WriteLine("toplam " + kosan + " test, " + hata + " hata");
+            return hata == 0 ? 0 : 1;
+        }
+    }
+
+    public static class T
+    {
+        // Ortak iddia yardımcısı: başarısızlıkta satır basar, 1 döner (hata sayacına eklenir).
+        public static int Dogru(bool kosul, string ne) { if (kosul) return 0; Console.WriteLine("  ✗ " + ne); return 1; }
+        public static int Yakin(double a, double b, double tol, string ne) { return Dogru(Math.Abs(a - b) <= tol, ne + " (beklenen " + b + ", gelen " + a + ")"); }
+    }
+}

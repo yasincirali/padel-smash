@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Unity'siz Core doğrulaması (Birdie'nin BotMac hattının karşılığı). Core saf C#: UnityEngine yok.
+       LangVersion 9: Unity 6'nın derleyicisinin kabul ettiği düzeyde kal ki burada geçen kod Unity'de kırılmasın. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>coretest</AssemblyName>
+    <RootNamespace>PadelSmash.Test</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/PadelSmash/Assets/PadelSmash/Core/**/*.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+</Project>

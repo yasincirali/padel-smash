@@ -1,0 +1,16 @@
+using System;
+using System.Collections.Generic;
+
+namespace PadelSmash.Test
+{
+    // Test listesi. Yeni test dosyası buraya TEK satır ekler (çakışma olmasın diye ayrı dosya).
+    public static class Kayit
+    {
+        public static void Ekle(List<KeyValuePair<string, Func<int>>> t)
+        {
+            t.Add(new KeyValuePair<string, Func<int>>("skor", SkorTest.Kos));
+            t.Add(new KeyValuePair<string, Func<int>>("fizik", FizikTest.Kos));
+            t.Add(new KeyValuePair<string, Func<int>>("kural", KuralTest.Kos));
+        }
+    }
+}
