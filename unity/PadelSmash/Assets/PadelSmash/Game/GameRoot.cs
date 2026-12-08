@@ -13,6 +13,7 @@ namespace PadelSmash.Game
     {
         Camera cam; Mac mac; TopView topV; public Mac Mac { get { return mac; } }  readonly SporcuView[] sporcuV = new SporcuView[4]; Sfx sfx;
         string mesaj = ""; float mesajT; bool duraklat;
+        Acilis acilis; public bool AcilisAcik { get { return acilis != null && acilis.Acik; } } public int AcilisLamba { get { return acilis != null ? acilis.YananLamba : 4; } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() { new GameObject("Padel").AddComponent<GameRoot>(); }
@@ -40,6 +41,9 @@ namespace PadelSmash.Game
                 gameObject.AddComponent<EkranTuru>().root = this;
             }
             YeniMac();
+            // Açılış: sahne Awake'te eşzamanlı kurulduğu için yükleme burada bitmiştir (Ilerleme 1). Karakter, klip ve menü
+            // yüklemesi gelince aşamalar Ilerleme'ye yazılır; lambalar ona göre yanar.
+            acilis = Acilis.Build(transform); if (acilis != null) acilis.Ilerleme = 1f;
         }
 
         void YeniMac() { YeniMac(new MacAyar { tohum = (uint)System.Environment.TickCount | 1u }); }
@@ -83,7 +87,7 @@ namespace PadelSmash.Game
         {
             if (Screen.width != kadrajW || Screen.height != kadrajH) KadrajKur();
             float dt = Mathf.Min(Time.unscaledDeltaTime, .05f);
-            if (!duraklat)
+            if (!duraklat && !AcilisAcik)
             {
                 if (!mac.ayar.insanBot) Girdi();
                 mac.Guncelle(dt);
@@ -193,7 +197,7 @@ namespace PadelSmash.Game
         GUIStyle stil;
         void OnGUI()
         {
-            if (mac == null) return;
+            if (mac == null || AcilisAcik) return;
             if (stil == null) { stil = new GUIStyle(GUI.skin.label); stil.alignment = TextAnchor.MiddleCenter; stil.fontStyle = FontStyle.Bold; stil.normal.textColor = Color.white; }
             float u = Screen.height / 640f; Rect g = Screen.safeArea; float ust = Screen.height - g.yMax;
             var sk = mac.skor;

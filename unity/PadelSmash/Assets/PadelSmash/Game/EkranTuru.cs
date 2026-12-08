@@ -35,6 +35,10 @@ namespace PadelSmash.Game
             dir = Dizin(); Directory.CreateDirectory(dir);
             rap.AppendLine("EkranTuru padel " + Application.unityVersion + " " + Screen.width + "x" + Screen.height + " " + SystemInfo.graphicsDeviceName);
             Debug.Log("EkranTuru başladı: " + dir);
+            // Açılış: iki lamba yanmışken bir kare, sonra bitmesini bekle (15 sn'de bitmezse rapora düşer).
+            float ab = Time.unscaledTime; bool ac = false;
+            while (root.AcilisAcik && Time.unscaledTime - ab < 15) { if (!ac && root.AcilisLamba >= 2) { ac = true; yield return Cek("0a_acilis"); } yield return null; }
+            rap.AppendLine("acilis sure_sn " + (Time.unscaledTime - ab).ToString("0.0") + (root.AcilisAcik ? " BITMEDI" : "") + (ac ? "" : " kare_yok"));
             // Sabit tohumlu bot maçı: dört sporcuyu da yapay zekâ oynatır, kareler koşudan koşuya karşılaştırılabilir.
             root.YeniMac(new MacAyar { tohum = 20261208, insanBot = true });
             for (int i = 0; i < 10; i++) yield return null;
