@@ -1,4 +1,7 @@
-kimlik = File.readlines(File.expand_path("../kimlik.env", __dir__)).map(&:strip).reject { |l| l.empty? || l.start_with?("#") }.to_h { |l| l.split("=", 2) }
+# kimlik.env yolu: bu dosya fastlane içinde eval ile okunur, __dir__ çağrıya göre ios/ ya da ios/fastlane çıkar
+# (2026-12-10 ilk Setup Match koşusu "../kimlik.env"i depo kökünde arayıp düştü). Olası yerlerin ilk bulunanı alınır.
+kimlik_yolu = [File.expand_path("kimlik.env", __dir__.to_s), File.expand_path("../kimlik.env", __dir__.to_s), File.expand_path("kimlik.env"), File.expand_path("../kimlik.env"), File.expand_path("ios/kimlik.env")].find { |y| File.file?(y) }
+kimlik = File.readlines(kimlik_yolu).map(&:strip).reject { |l| l.empty? || l.start_with?("#") }.to_h { |l| l.split("=", 2) }
 app_identifier(kimlik["PADEL_BUNDLE_ID"])
 apple_id(ENV["APPLE_ID"])
 itc_team_id(ENV["ITC_TEAM_ID"])
