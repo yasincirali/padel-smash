@@ -471,6 +471,48 @@
    "hitK": 7,
    "hold": 3,
    "drop": null
+  },
+  {
+   "name": "p_hazir",
+   "first": 1742,
+   "last": 1766,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null
+  },
+  {
+   "name": "p_ayar",
+   "first": 1776,
+   "last": 1800,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null
+  },
+  {
+   "name": "p_geri_r",
+   "first": 1810,
+   "last": 1834,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.3382
+  },
+  {
+   "name": "p_geri_l",
+   "first": 1844,
+   "last": 1868,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.3382
   }
  ],
  "model": "oyuncak",

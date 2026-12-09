@@ -1,7 +1,7 @@
 // Sporcu görünümü: gerçek karakter (yasin 2026-12-08: "kutularla değil, free karakterlerle ilerleyelim").
 // Model Birdie'nin "oyuncak" figürü (kendi üretimimiz; taban ağ MakeHuman CC0, 37 klip tool/karakter ile bizim): Resources/karakter.
 // Klipler: Birdie'nin 37 badminton klibi + 9 padel klibi (p_*, 2026-12-09: bandeja, víbora, vole, servis, lob, cam çıkışı).
-// Ayak işi (koşu, chassé, split) şimdilik Birdie'nin; padelin küçük ayar adımları sıradaki klip turunda.
+// Ayak işi: koşu, chassé, split Birdie'nin; padel hazır duruşu (p_hazir), ayar adımları (p_ayar) ve cama çekilme (p_geri_*) kendi kliplerimiz.
 //  - Raket: FBX'teki badminton raketi gizlenir; aynı tutuş ekseninde padel raketi (dolu kafa, kısa sap) ilkel şekillerle kurulur.
 //  - Klip zamanı Core'dan: vuruş öncesi hazirT (maç saati) temas karesine geri sayar, vuruş sonrası sw (1 → 0) takibi oynatır.
 //  - Klipler elle örneklenir (Animation.Sample; Birdie kalıbı): durum makinesi yok, iki klip arası kısa karışım var.
@@ -196,11 +196,21 @@ namespace PadelSmash.Game
                 else if (hiz > .45f)
                 {   // ayak işi: bakış yönüne göre ileri koşu, yan adım (chassé) ya da geri adım; faz kat edilen yolla ilerler (ayak kaymasın)
                     float yx = s.vx * sagIsaret, yy = s.vy * sagIsaret;
-                    ad = Mathf.Abs(yx) > Mathf.Abs(yy) * 1.2f ? (yx > 0 ? "chasse_r" : "chasse_l") : yy > 0 ? "run" : (yx > 0 ? "back_r" : "back_l");
-                    Klip c; float adim = klipler.TryGetValue(ad, out c) && c.adim > 0 ? c.adim * OLCEK : 1.3f;
+                    // geri çekilme: lob altına (bandeja hazırlığı) baş üstü hazırlıklı back_*, cama giderken raketi alçakta hazırlayan p_geri_*
+                    bool ustten = mac.alan == i && (s.hazir == Vurus.Bandeja || s.hazir == Vurus.Vibora || s.hazir == Vurus.Remate);
+                    string geri = !ustten && durum.ContainsKey("p_geri_r") ? "p_geri_" : "back_";
+                    ad = Mathf.Abs(yx) > Mathf.Abs(yy) * 1.2f ? (yx > 0 ? "chasse_r" : "chasse_l") : yy > 0 ? "run" : geri + (yx > 0 ? "r" : "l");
+                    // adım boyu figürle birlikte büyür (BUYUT): 2026-12-09'a kadar yalnız OLCEK çarpılıyordu, evre 1,3 kat hızlı dönüp ayak yerde geriye kayıyordu
+                    Klip c; float adim = klipler.TryGetValue(ad, out c) && c.adim > 0 ? c.adim * OLCEK * BUYUT : 1.3f;
                     faz = Mathf.Repeat(faz + hiz * dt / adim, 1); t = faz * Uzunluk(ad);
                 }
-                else { ad = "idle"; bosT = Mathf.Repeat(bosT + dt, Uzunluk("idle")); t = bosT; }
+                else
+                {   // bekleyiş: top bizim yarıya gelirken çiftin ayakları durmaz (padelin küçük ayar adımları); karşı çift ve sayı arası padel hazır duruşunda (dört sporcu birden tepinmesin)
+                    ad = mac.faz == Faz.Ralli && mac.alan >= 0 && mac.s[mac.alan].taraf == s.taraf && durum.ContainsKey("p_ayar") ? "p_ayar" : durum.ContainsKey("p_hazir") ? "p_hazir" : "idle";
+                    // ayar adımı 2,6 adım/sn (döngü 2 adım), hazır duruşun ağırlık salınımı 1,6 sn'de bir tur
+                    float sure = ad == "p_ayar" ? .77f : ad == "p_hazir" ? 1.6f : Uzunluk("idle");
+                    bosT = Mathf.Repeat(bosT + dt / sure, 1); t = bosT * Uzunluk(ad);
+                }
             }
             if (!durum.ContainsKey(ad)) ad = "idle";
             if (ad != simdi) { onceki = simdi; oncekiT = simdiT; simdi = ad; karisim = 0; }

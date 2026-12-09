@@ -721,6 +721,32 @@ p_salida_bh=sample([(0,READY),(0.25,SB_PREP),(0.42,SB_PREP),(0.6,SB_HIT),(0.8,SB
 PADEL=dict(p_bandeja=p_bandeja,p_vibora=p_vibora,p_volea=p_volea,p_volea_bh=p_volea_bh,p_servis=p_servis,p_globo=p_globo,p_globo_bh=p_globo_bh,p_salida=p_salida,p_salida_bh=p_salida_bh)
 CLIPS.update(PADEL)
 KEYS.update(pbj=[BJ_PREP,BJ_HIT,BJ_FOL],pvb=[VB_HIT,VB_FOL],pvo=[VO_PREP,VO_HIT,VO_FOL],pv2=[VB2_PREP,VB2_HIT,VB2_FOL],pse=[PS0,PS1,PS2,PS3],pgl=[GL_PREP,GL_HIT,GL_FOL],pgb=[GB_PREP,GB_HIT,GB_FOL],psa=[SA_PREP,SA_HIT,SA_FOL],psb=[SB_PREP,SB_HIT,SB_FOL])
+# --- padel ayak işi ve bekleyiş (2026-12-09, 2. tur; yasin: "padel: ... küçük adımlar") ---
+#  - p_hazir: padel hazır duruşu. Badmintonun tek elle yukarıda tutulan raketi yerine raket göğsün önünde ORTADA, boş el
+#    raketin boğazında (iki yana da aynı sürede açılır), ayaklar omuzdan geniş, ağırlık ön tabanda; döngüde ağırlık
+#    bir ayaktan ötekine küçük salınır (durağan heykel olmasın, kök ±2 poz cm yana).
+#  - p_ayar: yerinde küçük ayar adımları (top gelirken ayaklar durmaz; padelde vuruş mesafesi bu pıtır adımlarla kurulur).
+#    dongu() yol 0: ayaklar sırayla 3 poz cm kalkar, gövde alçak ve sabit, raket hazırda.
+#  - p_geri_r / p_geri_l: cama doğru çekilme. Badmintonun back_* klibi raketi baş üstü hazırlığa kaldırır (lobda doğru: bandeja
+#    çekilmesinde o kullanılır); cam çıkışına giderken raket ERKEN ve ALÇAKTA geride hazırlanır ("armar"), gövde yan döner,
+#    boş kol denge için önde. Adım düzeni back() ile aynı (adım-kapa, ayaklar çaprazlanmaz).
+PH=D(READY,root=(0,0.01,0.415),lean=(0,0.10,0),twist=0,wrR=(0.07,0.30,0.55),elR=(1,-0.4,-0.6),rk=(-0.35,0.35,0.87),rkFace=(1,0.2,0),
+     wrL=(-0.04,0.33,0.63),elL=(-1,-0.4,-0.5),anR=(0.17,-0.01,ZEMIN),anL=(-0.17,0.03,ZEMIN),knR=(0.2,1,0),knL=(-0.2,1,0),ftR=(0.15,1,0),ftL=(-0.15,1,0))
+def _ph(dx,z,dy=0.): return D(PH,root=(dx,0.01,z),wrR=(0.07+dx*.6,0.30,0.55+dy),wrL=(-0.04+dx*.6,0.33,0.63+dy))
+p_hazir=sample([(0,PH),(0.25,_ph(0.02,0.408,-.006)),(0.5,_ph(0,0.42,.008)),(0.75,_ph(-0.02,0.408,-.006)),(1,PH)],8,loop=True)
+p_ayar=dongu(8,(0,1),0.0,.6,.5,.03,{'R':(0.16,-0.01),'L':(-0.16,0.03)},D(PH,root=(0,0.01,0.405)),root=.405,bob=.006,
+             kn=((0.2,1,0),(-0.2,1,0)),ft=((0.15,1,0),(-0.15,1,0)))
+def p_geri(sgn):
+    base=D(READY,root=(0,0,0.41),twist=55 if sgn>0 else -60,pelvis=40*sgn,lean=(0,0.04,0),
+           wrR=(0.30,-0.14,0.50) if sgn>0 else (-0.22,0.02,0.52),elR=(1,-0.6,0.1) if sgn>0 else (0.2,-1,0.2),
+           rk=(0.35,-0.75,0.55) if sgn>0 else (-0.65,-0.55,0.5),rkFace=(1,0.3,0) if sgn>0 else (0.3,1,0),
+           wrL=(-0.06,0.26,0.56) if sgn>0 else (-0.28,-0.04,0.58),elL=(-1,-0.2,-0.3),look=(0.05*sgn,1,0.15))
+    yon=((sgn*1,0.75,0),(sgn*1,0.75,0)); on,arka=('R','L') if sgn>0 else ('L','R')
+    return dongu(8,(0,-1),.44,.5,.3,.045,{on:(sgn*0.05,-0.15),arka:(-sgn*0.05,0.13)},base,root=.41,bob=.008,once=on,kn=yon,ft=yon)
+p_geri_r=p_geri(1); p_geri_l=p_geri(-1)
+PADEL.update(p_hazir=p_hazir,p_ayar=p_ayar,p_geri_r=p_geri_r,p_geri_l=p_geri_l)
+CLIPS.update(PADEL)
+KEYS.update(pha=[p_hazir[0],p_hazir[2]],pay=[p_ayar[1],p_ayar[5]],pgr=[p_geri_r[0],p_geri_r[4]],pge=[p_geri_l[0],p_geri_l[4]])
 if os.environ.get('BS_KEYS'): KEYS={k:KEYS[k] for k in os.environ['BS_KEYS'].split(',')}   # önizleme: yalnız bu poz grupları
 
 # ---------- sahne ----------
