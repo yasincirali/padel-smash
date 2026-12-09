@@ -374,6 +374,24 @@ def raket(el, rk, yuz, s, M, ad='raket', tel_kalin=.00055):
         v=max(3,min(v,lod.get('v',v)))
         a=yerel(a); b=yerel(b); d=b-a; bpy.ops.mesh.primitive_cylinder_add(vertices=v,radius=r,depth=d.length,location=(a+b)/2); o=bpy.context.object
         o.rotation_mode='QUATERNION'; o.rotation_quaternion=d.to_track_quat('Z','Y'); return ekle(o,mat,tag)
+    if os.environ.get('BS_PADEL')=='1':
+        # Padel raketi (padel-smash, 2026-12-09; yasin önizlemeyi görünce: "Padel raketi bu değil ki"). Telsiz, dolu ve delikli
+        # kafa, kısa sap, iki kollu köprü; oyundaki ilkel raketle (SporcuView) aynı oran: boy ~0,30 poz, kafa 0,17 × 0,19,
+        # kalınlık 0,028. Yalnız önizleme ve anahtar poz çizimleri için; FBX dışa aktarımında BS_PADEL verilmez.
+        def mat(ad_,rgb,pur=.5):
+            m=bpy.data.materials.get(ad_) or bpy.data.materials.new(ad_); m.use_nodes=True
+            bs=m.node_tree.nodes['Principled BSDF']; bs.inputs['Base Color'].default_value=(*rgb,1); bs.inputs['Roughness'].default_value=pur; return m
+        beyaz=mat('pd_cerceve',(.89,.91,.94)); mercan=mat('pd_yuz',(.78,.10,.03)); koyu=mat('pd_sap',(.012,.016,.03),.8)
+        y0=-.05*s; gL=.115*s; cy=.215*s; a_=.095*s; b_=.085*s; kal=.014*s
+        silindir((0,y0,0),(0,y0+gL,0),.0135*s*lod.get('gr',1.),koyu,'grip',v=8)
+        for sg in (-1,1): silindir((sg*.006*s,y0+gL-.005*s,0),(sg*.045*s,cy-a_*.72,0),.009*s,beyaz,'cerceve',v=8)   # köprü kolları
+        def disk(rx,ry,h,m_,tag,dz=0.):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=1,depth=1,location=yerel((0,cy,dz))); o=bpy.context.object
+            o.rotation_mode='QUATERNION'; o.rotation_quaternion=R.to_quaternion(); o.scale=(rx,ry,h); return ekle(o,m_,tag)
+        disk(b_,a_,kal*2,beyaz,'cerceve'); disk(b_*.86,a_*.86,kal*2.12,mercan,'tel')
+        for (hx,hy) in [(0,0),(.3,.3),(-.3,.3),(.3,-.3),(-.3,-.3),(0,.55),(0,-.55),(.55,0),(-.55,0)]:   # delikler
+            silindir((hx*b_,cy+hy*a_,-kal*1.1),(hx*b_,cy+hy*a_,kal*1.1),.006*s,koyu,'koyu',v=8)
+        return nes, yerel((0,cy,0))
     L=.675*s; gL=.20*s; gr=.0135*s*lod.get('gr',1.); shL=.26*s; a_=.115*s; b_=.098*s   # 'gr': sap yarıçapı çarpanı (oyuncak tutuşu, 2026-10-26)
     y0=-gL*.55   # sapın alt ucu avucun biraz altında
     silindir((0,y0,0),(0,y0+gL,0),gr,M['grip'],'grip',v=8)          # sekizgen sap + grip bandı
