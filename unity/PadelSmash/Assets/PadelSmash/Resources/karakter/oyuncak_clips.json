@@ -381,6 +381,96 @@
    "hitK": 3,
    "hold": 2,
    "drop": null
+  },
+  {
+   "name": "p_bandeja",
+   "first": 1355,
+   "last": 1394,
+   "loop": false,
+   "poses": 14,
+   "hitK": 9,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_vibora",
+   "first": 1404,
+   "last": 1443,
+   "loop": false,
+   "poses": 14,
+   "hitK": 9,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_volea",
+   "first": 1453,
+   "last": 1474,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_volea_bh",
+   "first": 1484,
+   "last": 1505,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_servis",
+   "first": 1515,
+   "last": 1572,
+   "loop": false,
+   "poses": 20,
+   "hitK": 11,
+   "hold": null,
+   "drop": null
+  },
+  {
+   "name": "p_globo",
+   "first": 1582,
+   "last": 1609,
+   "loop": false,
+   "poses": 10,
+   "hitK": 5,
+   "hold": 3,
+   "drop": null
+  },
+  {
+   "name": "p_globo_bh",
+   "first": 1619,
+   "last": 1646,
+   "loop": false,
+   "poses": 10,
+   "hitK": 5,
+   "hold": 3,
+   "drop": null
+  },
+  {
+   "name": "p_salida",
+   "first": 1656,
+   "last": 1689,
+   "loop": false,
+   "poses": 12,
+   "hitK": 7,
+   "hold": 3,
+   "drop": null
+  },
+  {
+   "name": "p_salida_bh",
+   "first": 1699,
+   "last": 1732,
+   "loop": false,
+   "poses": 12,
+   "hitK": 7,
+   "hold": 3,
+   "drop": null
   }
  ],
  "model": "oyuncak",

@@ -1,8 +1,7 @@
 // Sporcu görünümü: gerçek karakter (yasin 2026-12-08: "kutularla değil, free karakterlerle ilerleyelim").
 // Model Birdie'nin "oyuncak" figürü (kendi üretimimiz; taban ağ MakeHuman CC0, 37 klip tool/karakter ile bizim): Resources/karakter.
-// Bu İLK ADIMDIR: klipler badminton için yazıldı, padel vuruşlarına en yakın olanla eşlenir (aşağıdaki tablo). Padele özgü
-// klipler (bandeja, víbora, cam çıkışı, küçük ayar adımları) Birdie'nin tool/karakter hattıyla ayrıca üretilecek; o zamana
-// kadar hareket "sporun doğasına uygun" ölçüsünü tam karşılamaz, ama figür tüm gövdeyle hareket eder ("kalas gibi" değil).
+// Klipler: Birdie'nin 37 badminton klibi + 9 padel klibi (p_*, 2026-12-09: bandeja, víbora, vole, servis, lob, cam çıkışı).
+// Ayak işi (koşu, chassé, split) şimdilik Birdie'nin; padelin küçük ayar adımları sıradaki klip turunda.
 //  - Raket: FBX'teki badminton raketi gizlenir; aynı tutuş ekseninde padel raketi (dolu kafa, kısa sap) ilkel şekillerle kurulur.
 //  - Klip zamanı Core'dan: vuruş öncesi hazirT (maç saati) temas karesine geri sayar, vuruş sonrası sw (1 → 0) takibi oynatır.
 //  - Klipler elle örneklenir (Animation.Sample; Birdie kalıbı): durum makinesi yok, iki klip arası kısa karışım var.
@@ -147,17 +146,21 @@ namespace PadelSmash.Game
             for (int i = 0; i < durumlar.Length; i++) durumlar[i].enabled = false;
         }
 
-        // Padel vuruşu → eldeki klip. Baş üstü ailede ters el klibi tek (bh_over). Padele özgü klipler gelince yalnız bu tablo değişir.
-        static string VurusKlibi(Vurus v, bool ters)
+        // Padel vuruşu → klip. p_* klipleri padel için yazıldı (tool/karakter/karakter.py "PADEL KLİPLERİ", 2026-12-09); kalanlar
+        // hâlâ Birdie'nin badminton klibi (ters el baş üstü, sert smaç, alçak savunma, file önü bırakma): sıradaki klip turunun işi.
+        // duvar: top camdan döndükten sonra alınıyorsa gövde cama dönük başlar (cam çıkışı).
+        static string VurusKlibi(Vurus v, bool ters, bool duvar)
         {
             switch (v)
             {
-                case Vurus.Servis: return "serve";                                // badmintonun alttan servisi: padelde servis bel altından
-                case Vurus.Drive: case Vurus.Sert: return ters ? "bh_drive" : "drive";
-                case Vurus.Chiquita: case Vurus.Globo: return ters ? "bh_low" : "low";   // alttan kaldırma
-                case Vurus.Volea: case Vurus.Blok: return ters ? "bh_drive" : "block";
+                case Vurus.Servis: return "p_servis";
+                case Vurus.Drive: case Vurus.Sert: return duvar ? (ters ? "p_salida_bh" : "p_salida") : ters ? "bh_drive" : "drive";
+                case Vurus.Globo: return duvar ? (ters ? "p_salida_bh" : "p_salida") : ters ? "p_globo_bh" : "p_globo";
+                case Vurus.Chiquita: return ters ? "bh_low" : "low";
+                case Vurus.Volea: case Vurus.Blok: return ters ? "p_volea_bh" : "p_volea";
                 case Vurus.Dejada: return ters ? "bh_net" : "net";
-                case Vurus.Bandeja: case Vurus.Vibora: return ters ? "bh_over" : "clear";
+                case Vurus.Bandeja: return ters ? "bh_over" : "p_bandeja";
+                case Vurus.Vibora: return ters ? "bh_over" : "p_vibora";
                 case Vurus.Remate: return ters ? "bh_over" : "smash";
                 case Vurus.Bajada: return ters ? "bh_kill" : "kill";
             }
@@ -177,7 +180,7 @@ namespace PadelSmash.Game
             float kalan = s.hazirT > 0 ? s.hazirT - mac.saat : -1;
             if (s.sw > 0)
             {   // temas anı sw = 1; Core sw'yi 3,2/sn ile düşürür: takip klibin temas karesinden ileri oynar
-                ad = VurusKlibi(s.vurus, s.ters); t = TemasT(ad) + (1 - s.sw) / 3.2f;
+                ad = VurusKlibi(s.vurus, s.ters, s.duvarCikisi); t = TemasT(ad) + (1 - s.sw) / 3.2f;
             }
             else
             {
@@ -185,9 +188,10 @@ namespace PadelSmash.Game
                 if (kalan > 0 && mac.alan == i && mac.faz == Faz.Ralli)
                 {   // hazırlık: top gövdenin hangi yanında kalacak? (sağ el: top sağdaysa forehand)
                     bool ters = (mac.planX - s.x) * sagIsaret < 0;
-                    hz = VurusKlibi(s.hazir == Vurus.Bandeja ? Vurus.Bandeja : s.hazir == Vurus.Volea ? Vurus.Volea : Vurus.Drive, ters); tt = TemasT(hz);
+                    hz = VurusKlibi(s.hazir == Vurus.Bandeja ? Vurus.Bandeja : s.hazir == Vurus.Volea ? Vurus.Volea : Vurus.Drive, ters, mac.planDuvar); tt = TemasT(hz);
                 }
                 if (hz != null && kalan <= tt) { ad = hz; t = tt - kalan; }
+                else if (mac.faz == Faz.ServisBekle && i == mac.servisci && durum.ContainsKey("p_servis")) { ad = "p_servis"; t = .12f * Uzunluk(ad); }   // servis duruşu: yan dönük, top sol elde
                 else if (s.split > .05f && hiz < 1.2f) { ad = "split"; t = (1 - s.split) / 3.5f; }
                 else if (hiz > .45f)
                 {   // ayak işi: bakış yönüne göre ileri koşu, yan adım (chassé) ya da geri adım; faz kat edilen yolla ilerler (ayak kaymasın)
