@@ -21,6 +21,9 @@ namespace PadelSmash.EditorAraclari
             try
             {
                 string bundle = Arg("-bundleId"), ad = Arg("-urunAdi");
+                // ad boşluksuz gelir ("Padel_Smash"): GameCI customParameters'ı docker komutuna tırnaksız geçirir, boşluklu ad
+                // ikinci sözcüğü imaj adı sanıp düşüyordu (2026-12-10 ilk TestFlight koşusu). Alt çizgi burada boşluğa döner.
+                if (ad != null) ad = ad.Replace('_', ' ');
                 if (string.IsNullOrEmpty(bundle) || string.IsNullOrEmpty(ad)) throw new Exception("-bundleId ve -urunAdi zorunlu (mağaza kimliği kararı)");
                 DemoKurulum.Kur();
                 Ayarla(bundle, ad, Arg("-buildVersion"));

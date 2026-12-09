@@ -39,7 +39,7 @@ jobs:
           # kimlik.env kabukla okunmaz: ad boşluk içerir ("Padel Smash"), `.` ile okununca ikinci sözcük komut sanılıp düşer
           oku() { sed -n "s/^$1=//p" ios/kimlik.env | head -1; }
           echo "bundle=$(oku PADEL_BUNDLE_ID)" >> "$GITHUB_OUTPUT"
-          echo "ad=$(oku PADEL_URUN_ADI)" >> "$GITHUB_OUTPUT"
+          echo "ad=$(oku PADEL_URUN_ADI | tr ' ' '_')" >> "$GITHUB_OUTPUT"   # boşluk yerine alt çizgi: CiBuild geri çevirir
       - id: k
         env:
           ASC: ${{ secrets.ASC_KEY_ID }}
@@ -105,7 +105,7 @@ jobs:
           targetPlatform: iOS
           projectPath: unity/PadelSmash
           buildMethod: PadelSmash.EditorAraclari.CiBuild.iOS
-          customParameters: -bundleId ${{ needs.kapi.outputs.bundle }} -urunAdi "${{ needs.kapi.outputs.ad }}"
+          customParameters: -bundleId ${{ needs.kapi.outputs.bundle }} -urunAdi ${{ needs.kapi.outputs.ad }}
           # Sürüm adı ve build numarası fastlane'de (TestFlight son numara + 1); git etiketi aranmasın.
           versioning: None
           allowDirtyBuild: true
