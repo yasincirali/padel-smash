@@ -5,4 +5,6 @@ Ne denemeli:
 2. Servis: sıra sendeyken ekranı yukarı doğru kaydır.
 3. Vuruş: top sana gelirken oyun kısa süre yavaşlar. O anda parmağını topu göndermek istediğin yöne kaydır. Hızlı kaydırma sert vuruş, yavaş kaydırma yumuşak vuruş, yalnız dokunmak güvenli vuruş.
 4. Cam: top arkandaki camdan dönünce de vurabilirsin. Dönüşü doğal mı bak.
-5. Genel: oyun akıcı mı, takılıyor mu, telefon ısınıyor mu. Sporcuların hareketi şimdilik geçici, padele özel hareketler sonraki sürümde.
+5. Hareketler: servis alttan atılır, sporcular beklerken raketi göğüs önünde tutar, top gelirken küçük adımlarla yerini ayarlar. Bandeja, vole ve camdan dönen topa vuruş padele özel. Doğal mı, kasıntı mı bak.
+6. Skor: üstte ortadaki şeritte. Nokta servis sırasının kimde olduğunu gösterir.
+7. Genel: oyun akıcı mı, takılıyor mu, telefon ısınıyor mu.
