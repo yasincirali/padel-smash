@@ -195,23 +195,87 @@ namespace PadelSmash.Game
             }
         }
 
-        // ---- Geçici skor yazısı (IMGUI). Kalıcı HUD ve menüler UI Toolkit ile yazılacak: IMGUI'de VoiceOver etiketi ve
-        // yazı ölçeği yok (Birdie envanteri, tuzak 8). Burada yalnız iskeletin cihazda okunabilmesi için. ----
-        GUIStyle stil;
+        // ---- Skor tabelası (2026-12-09; yasin'e üç yerleşim soruldu, yanıt beklenirken önerilen "A köşe tabela" kuruldu:
+        // sol üstte iki satırlı yayın tabelası, altta ipucu hapı). Hâlâ IMGUI: VoiceOver etiketi ve sistem yazı ölçeği yok
+        // (Birdie envanteri, tuzak 8); menülerle birlikte UI Toolkit'e taşınacak. Birdie tuzakları: yazı boyu karede
+        // değişmez (dinamik font atlası yeniden kurulur → takılma), doku C# alanında tutulur (UnloadUnusedAssets silmesin),
+        // metinler yalnız skor değişince yeniden kurulur (karede tahsisat yok). ----
+        static readonly Color H_ZEMIN = new Color(.043f, .086f, .188f, .92f), H_YAZI = new Color(.957f, .945f, .918f), H_SOLUK = new Color(.78f, .81f, .89f), H_LIME = new Color(.843f, .949f, .235f), H_CIZGI = new Color(1, 1, 1, .14f);
+        Texture2D hYuvarlak, hDaire; GUIStyle hKutu, hAd, hSayi, hPuan, hHap, hMesaj; int hEkran = -1, hImza = -1;
+        readonly string[] hPuanY = new string[2], hOyunY = new string[2]; readonly string[,] hSetY = new string[2, Skor.MaksSet]; int hSet;
+        static readonly string[] H_AD = { "Siz", "Rakipler" };
+        static readonly string[] H_SAYI = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20" };
+        static string Sayi(int n) { return n >= 0 && n < H_SAYI.Length ? H_SAYI[n] : n.ToString(); }
+
+        void HudKur(float u)
+        {
+            if (hYuvarlak == null)
+            {   // köşesi yuvarlak beyaz doku (9 dilim) ve servis noktası; renk GUI.color ile verilir
+                const int N = 32; const float R = 9;
+                hYuvarlak = new Texture2D(N, N, TextureFormat.RGBA32, false); hDaire = new Texture2D(N, N, TextureFormat.RGBA32, false);
+                for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+                {
+                    float dx = Mathf.Max(0, Mathf.Max(R - x - .5f, x + .5f - (N - R))), dy = Mathf.Max(0, Mathf.Max(R - y - .5f, y + .5f - (N - R)));
+                    hYuvarlak.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(R - Mathf.Sqrt(dx * dx + dy * dy) + .5f)));
+                    float d = Mathf.Sqrt((x + .5f - N / 2f) * (x + .5f - N / 2f) + (y + .5f - N / 2f) * (y + .5f - N / 2f));
+                    hDaire.SetPixel(x, y, new Color(1, 1, 1, Mathf.Clamp01(N / 2f - d)));
+                }
+                hYuvarlak.Apply(); hDaire.Apply(); hYuvarlak.hideFlags = hDaire.hideFlags = HideFlags.HideAndDontSave;
+            }
+            hKutu = new GUIStyle(); hKutu.normal.background = hYuvarlak; hKutu.border = new RectOffset(10, 10, 10, 10);
+            hAd = Yazi(13 * u, TextAnchor.MiddleLeft, FontStyle.Normal); hSayi = Yazi(13 * u, TextAnchor.MiddleCenter, FontStyle.Bold);
+            hPuan = Yazi(14 * u, TextAnchor.MiddleCenter, FontStyle.Bold); hHap = Yazi(14 * u, TextAnchor.MiddleCenter, FontStyle.Bold); hMesaj = Yazi(20 * u, TextAnchor.MiddleCenter, FontStyle.Bold);
+        }
+        static GUIStyle Yazi(float boy, TextAnchor hiza, FontStyle st)
+        {
+            var g = new GUIStyle(); g.fontSize = Mathf.Max(9, Mathf.RoundToInt(boy)); g.alignment = hiza; g.fontStyle = st; g.normal.textColor = Color.white; g.clipping = TextClipping.Overflow; g.wordWrap = false; return g;
+        }
+        void Kutu(Rect r, Color c) { GUI.color = c; GUI.Box(r, GUIContent.none, hKutu); GUI.color = Color.white; }
+        void Yaz(Rect r, string t, GUIStyle st, Color c) { GUI.color = c; GUI.Label(r, t, st); GUI.color = Color.white; }
+        readonly GUIContent hIcerik = new GUIContent();
+        void Hap(float merkezY, string t, GUIStyle st, float u)
+        {
+            hIcerik.text = t; Vector2 b = st.CalcSize(hIcerik); float w = b.x + 32 * u, h = Mathf.Max(44 * u, b.y + 18 * u);   // en az 44 pt: ileride dokunulur olursa hedef hazır
+            Rect r = new Rect((Screen.width - w) / 2, merkezY - h / 2, w, h); Kutu(r, H_ZEMIN); Yaz(r, t, st, H_YAZI);
+        }
+
         void OnGUI()
         {
-            if (mac == null || AcilisAcik) return;
-            if (stil == null) { stil = new GUIStyle(GUI.skin.label); stil.alignment = TextAnchor.MiddleCenter; stil.fontStyle = FontStyle.Bold; stil.normal.textColor = Color.white; }
-            float u = Screen.height / 640f; Rect g = Screen.safeArea; float ust = Screen.height - g.yMax;
-            var sk = mac.skor;
-            string puan = sk.TieBreakMi || sk.SuperTieBreakMi ? sk.TieBreakPuan(0) + " - " + sk.TieBreakPuan(1) : PUAN[Mathf.Clamp(sk.EkranIndeksi(0), 0, 4)] + " - " + PUAN[Mathf.Clamp(sk.EkranIndeksi(1), 0, 4)];
-            stil.fontSize = Mathf.RoundToInt(22 * u);
-            GUI.Label(new Rect(0, ust + 8 * u, Screen.width, 30 * u), puan, stil);
-            stil.fontSize = Mathf.RoundToInt(13 * u);
-            GUI.Label(new Rect(0, ust + 36 * u, Screen.width, 20 * u), "Oyun " + sk.SetOyunu(0) + " - " + sk.SetOyunu(1), stil);
-            if (mesajT > 0 && mesaj.Length > 0) { stil.fontSize = Mathf.RoundToInt(20 * u); GUI.Label(new Rect(0, Screen.height * .36f, Screen.width, 34 * u), mesaj, stil); }
-            else if (mac.faz == Faz.ServisBekle && mac.servisci == 0 && mac.araT <= 0) { stil.fontSize = Mathf.RoundToInt(14 * u); GUI.Label(new Rect(0, Screen.height * .78f, Screen.width, 24 * u), "Servis için yukarı kaydır", stil); }
-            else if (mac.faz == Faz.Bitti) { stil.fontSize = Mathf.RoundToInt(14 * u); GUI.Label(new Rect(0, Screen.height * .44f, Screen.width, 24 * u), "Yeni maç için dokun", stil); }
+            if (mac == null || AcilisAcik || Event.current.type != EventType.Repaint) return;
+            float u = Mathf.Min(Screen.width / 390f, Screen.height / 845f); int ekran = Screen.width * 8192 + Screen.height;
+            if (hEkran != ekran || hKutu == null) { hEkran = ekran; HudKur(u); }
+            var sk = mac.skor; bool tb = sk.TieBreakMi || sk.SuperTieBreakMi;
+            int imza = sk.TamamlananSet;
+            for (int t = 0; t < 2; t++) imza = imza * 31 + (tb ? 50 + sk.TieBreakPuan(t) : sk.EkranIndeksi(t)) * 7 + sk.SetOyunu(t);
+            if (imza != hImza)
+            {   // metinler yalnız skor değişince kurulur
+                hImza = imza; hSet = Mathf.Min(sk.TamamlananSet, Skor.MaksSet);
+                for (int t = 0; t < 2; t++)
+                {
+                    hPuanY[t] = tb ? Sayi(sk.TieBreakPuan(t)) : PUAN[Mathf.Clamp(sk.EkranIndeksi(t), 0, 4)]; hOyunY[t] = Sayi(sk.SetOyunu(t));
+                    for (int i = 0; i < hSet; i++) hSetY[t, i] = Sayi(sk.SetSkoru(t, i));
+                }
+            }
+            Rect g = Screen.safeArea; float ust = Screen.height - g.yMax, alt = g.yMin;   // safeArea alt-sol kökenli, IMGUI üst-sol
+            // tabela: [nokta][ad][biten setler][oyun][puan]
+            float sat = 30 * u, adW = 74 * u, sutun = 22 * u, puanW = 34 * u, ic = 8 * u;
+            float w = ic + 10 * u + adW + (hSet + 1) * sutun + puanW + ic, x0 = g.xMin + 16 * u, y0 = ust + 12 * u;
+            Kutu(new Rect(x0, y0, w, sat * 2), H_ZEMIN);
+            GUI.color = H_CIZGI; GUI.DrawTexture(new Rect(x0, y0 + sat - .5f, w, 1), Texture2D.whiteTexture); GUI.color = Color.white;
+            int servisTaraf = mac.servisci / 2; bool servisGoster = mac.faz != Faz.Bitti;
+            for (int t = 0; t < 2; t++)
+            {
+                float y = y0 + t * sat, x = x0 + ic;
+                if (servisGoster && t == servisTaraf) { GUI.color = H_LIME; GUI.DrawTexture(new Rect(x, y + sat / 2 - 3.5f * u, 7 * u, 7 * u), hDaire); GUI.color = Color.white; }
+                x += 10 * u; Yaz(new Rect(x, y, adW, sat), H_AD[t], hAd, H_YAZI); x += adW;
+                for (int i = 0; i < hSet; i++) { Yaz(new Rect(x, y, sutun, sat), hSetY[t, i], hSayi, H_SOLUK); x += sutun; }
+                Yaz(new Rect(x, y, sutun, sat), hOyunY[t], hSayi, H_YAZI); x += sutun;
+                Rect pk = new Rect(x + 2 * u, y + 5 * u, puanW - 4 * u, sat - 10 * u); Kutu(pk, H_YAZI); Yaz(pk, hPuanY[t], hPuan, new Color(.043f, .086f, .188f));
+            }
+            // sayı sonucu ortada, ipucu altta (güvenli alanın içinde)
+            if (mesajT > 0 && mesaj.Length > 0) Hap(Screen.height * .38f, mesaj, hMesaj, u);
+            else if (mac.faz == Faz.ServisBekle && mac.servisci == 0 && mac.araT <= 0) Hap(Screen.height - alt - 56 * u, "Servis için yukarı kaydır", hHap, u);
+            else if (mac.faz == Faz.Bitti) Hap(Screen.height * .46f, "Yeni maç için dokun", hHap, u);
         }
     }
 }
