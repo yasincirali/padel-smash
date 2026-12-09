@@ -1,0 +1,26 @@
+EkranTuru padel 6000.0.58f2 390x845 llvmpipe (LLVM 22.1.2, 256 bits)
+kare 0a_acilis
+acilis sure_sn 13.2
+sporcu 0 oyuncak · klip 50 · açık parça 8 · saç kisa · raket eksen ölçüldü
+sporcu 1 oyuncak · klip 50 · açık parça 8 · saç atkuyrugu · raket eksen ölçüldü
+sporcu 2 oyuncak · klip 50 · açık parça 8 · saç yan · raket eksen ölçüldü
+sporcu 3 oyuncak · klip 50 · açık parça 8 · saç topuz · raket eksen ölçüldü
+kare 00_ilk_kare
+kare 01_servis
+kare ralli_00
+kare ralli_01
+kare 02_cam_sonrasi
+kare ralli_02
+kare ralli_03
+kare ralli_04
+kare 03_sayi
+kare ralli_05
+kare ralli_06
+kare ralli_07
+perf kare 301 ort_ms 138.8 en_uzun_ms 451.7 tahsis_bayt_kare 3837 cop_toplama 6 (kare çekimi dahil; yazılım GL, yalnız göreli)
+mac sayi 1 vurus 8 skor_oyun 0-0
+10_tablet 768x1024
+kare 10_tablet
+11_kucuk_telefon 320x568
+kare 11_kucuk_telefon
+hata_sayisi 0
