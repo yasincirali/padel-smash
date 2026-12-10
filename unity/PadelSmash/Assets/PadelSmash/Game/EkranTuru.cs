@@ -96,6 +96,22 @@ namespace PadelSmash.Game
             { var il2 = Ilerleme.Yukle(TUR_IL); var od = il2.MacBitti(true, 20000); root.TurIlerleme(il2); root.SonucGoster(od); }
             yield return Bekle(12); yield return MenuCek("43_mac_sonu");
             root.TurIlerleme(Ilerleme.Yukle(null));
+            // r20: 40 sn'lik maçta (yazılım GL, 7 vuruş) top hiç 0 numaralı sporcuya planlanmadı, zaman halkası görülemedi.
+            // Halka görünene kadar başka tohumlarla kısa maçlar denenir (en çok 60 sn); kare ve sayaç rapora düşer.
+            if (!halkaCekildi && gos != null)
+            {
+                float hb = Time.unscaledTime; uint th = 777;
+                while (!halkaCekildi && Time.unscaledTime - hb < 60)
+                {
+                    root.YeniMac(new MacAyar { tohum = th++, insanBot = true }); float mb = Time.unscaledTime;
+                    while (!halkaCekildi && Time.unscaledTime - mb < 15)
+                    {
+                        if (gos.HalkaGorunur && root.Mac.IdealKalan > 0 && root.Mac.IdealKalan <= .25f) { halkaCekildi = true; yield return Cek("51_vurus_halkasi"); }
+                        else yield return null;
+                    }
+                }
+                rap.AppendLine("gosterge_ek halka " + gos.HalkaSayi + " tik " + gos.TikSayi + (halkaCekildi ? "" : " kare51_yok"));
+            }
             // Kamera eğimi adayları ve kort temaları (2026-12-10): ralli ortasından aynı tohumla kareler; seçim yasin'in.
             float[] egim = { 54f, 46f, 38f };
             for (int e = 0; e < egim.Length; e++) { root.EgimKur(egim[e]); yield return RalliKare("20_egim_" + egim[e].ToString("0")); }
