@@ -76,8 +76,14 @@ namespace PadelSmash.Core
         public const float KESIK_SPIN_YER = -150f, KESIK_SPIN_VOLE = -220f;
         public static bool Coz(Vurus tur, float x0, float y0, float z0, float tx, float ty, float guc, float spinUst,
                                out float vx, out float vy, out float vz, out float wx, out float wy, out float wz)
+        { return Coz(tur, x0, y0, z0, tx, ty, guc, spinUst, 0, out vx, out vy, out vz, out wx, out wy, out wz); }
+
+        // payEk: file üstü ek pay (m). Kötü zamanlanmış vuruş (2026-12-10 denge) "kalkar": aynı türde ama fileyi bol payla geçen,
+        // yavaş ve yüksek top; rakibin file önündeki oyuncusuna hazır vole/smaç. Rastgele fileye gömmek yerine zayıf top cezası.
+        public static bool Coz(Vurus tur, float x0, float y0, float z0, float tx, float ty, float guc, float spinUst, float payEk,
+                               out float vx, out float vy, out float vz, out float wx, out float wy, out float wz)
         {
-            var t = T[(int)tur]; if (!float.IsNaN(spinUst)) t.spin = spinUst;
+            var t = T[(int)tur]; if (!float.IsNaN(spinUst)) t.spin = spinUst; t.pay += payEk;
             float dx = tx - x0, dy = ty - y0, D = (float)Math.Sqrt(dx * dx + dy * dy); if (D < .5f) { D = .5f; dy = y0 < 0 ? .5f : -.5f; dx = 0; }
             float ux = dx / D, uy = dy / D;
             // File bu atışın yolunda mı ve ne kadar uzakta (y = 0 düzlemi)?

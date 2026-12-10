@@ -72,9 +72,10 @@ namespace PadelSmash.Game
                     IsikRenk = H("#ffc79a"), IsikSiddet = 1.1f, IsikEuler = new Vector3(35, -30, 0), GolgeGuc = .6f, Ortam = H("#7a5a58"), Arkaplan = H("#b86447"),
                     Tur = CevreTuru.Cam, Cim = H("#6e4a36"), Tas = H("#a8836a"), TasAcik = H("#bd9a80"), Govde = H("#4a3426"), Yaprak = H("#5a6a30"), Yaprak2 = H("#6b7a38"),
                     Cit = H("#3b2a22"), Metal = H("#2a1f1c"), Ahsap = H("#7a5230"), Lamba = H("#f6dcc0"), Hale = YOK, Sicak = YOK, Soguk = YOK },
+                // r16 karesi: sarı top #b88650 kumda zor seçiliyordu; kum bir kademe koyulaştırıldı (#a06f3c), top ve çizgi ayrışsın.
                 // 3 Sahil: kum rengi kort, gündüz, palmiye, ufukta deniz bandı, hafif turkuaz cam.
                 new TemaVeri {
-                    Ad = "Sahil", Zemin = H("#b88650"), Cizgi = H("#fffaf0"), Cam = new Color(.7f, .95f, .95f, .16f),
+                    Ad = "Sahil", Zemin = H("#a06f3c"), Cizgi = H("#fffaf0"), Cam = new Color(.7f, .95f, .95f, .16f),
                     Tel = new Color(.95f, .95f, .95f, .5f), Direk = H("#6b7480"), DokuTane = .1f, DokuLif = .01f, DokuParlak = .1f, DipAlfa = .18f,
                     Toz = new Color(.95f, .88f, .7f), Iz = new Color(.3f, .18f, .08f),
                     // İlk render (ekran-sonuc r15): 1.2 ışık + açık ortam kumu beyaza yaktı (zemin soluk sarı, ufuk bembeyaz); ışık ve ortam indirildi.

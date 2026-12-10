@@ -14,6 +14,13 @@ namespace PadelSmash.Test
         static Mac Kur(Bolge b, Yardim y, uint tohum, bool rakipFilede = false, float topYan = .45f)
         {
             var m = new Mac(new MacAyar { tohum = tohum, yardim = y });
+            Hazirla(m, b, rakipFilede, topYan);
+            return m;
+        }
+
+        // Aynı maçta sahneyi yeniden kur (maç durumu, ör. zincir, korunur).
+        static void Hazirla(Mac m, Bolge b, bool rakipFilede = false, float topYan = .45f)
+        {
             float px, py, bz; int sek; bool cam = false;
             switch (b)
             {
@@ -28,7 +35,6 @@ namespace PadelSmash.Test
             m.filede[1] = rakipFilede;
             var a = m.s[0]; a.x = a.tx = px; a.y = a.ty = py; a.vx = a.vy = 0;
             m.top.Koy(px + topYan, py + .3f, bz); m.top.vy = -6; m.top.vz = -1;
-            return m;
         }
 
         // Yukarı kaydırma (dy < 0). sp px/ms; dx yan bileşen.
@@ -71,7 +77,7 @@ namespace PadelSmash.Test
         public static int Kos()
         {
             int h = 0;
-            h += Tablo(); h += Yon(); h += El(); h += Kademe(); h += Yardimlar();
+            h += Tablo(); h += Yon(); h += El(); h += Kademe(); h += Yardimlar(); h += Arcade(); h += Uyum();
             return h;
         }
 
@@ -230,6 +236,57 @@ namespace PadelSmash.Test
             h += T.Dogru(ux[0] <= Mac.YON_SINIR[0] + .4f, "Yardımlı uç kaydırmayı çizgiye yakın bırakıyor");
             // Eski bayrak uyumu: kolay = true → Yardımlı, false → Pro.
             h += T.Dogru(new MacAyar { kolay = false }.yardim == Yardim.Pro && new MacAyar().kolay, "MacAyar.kolay uyumu");
+            return h;
+        }
+
+        // 6) Arcade (2026-12-10): tam orta zinciri, güç vuruşu, zincirin sıfırlanması.
+        static int Arcade()
+        {
+            int h = 0;
+            var m = Kur(Bolge.Dip, Yardim.Pro, 77);
+            h += T.Dogru(m.zincir == 0 && !m.gucHazir, "yeni maçta zincir boş değil");
+            for (int i = 0; i < Mac.ZINCIR_GUC; i++) { Hazirla(m, Bolge.Dip); m.OlaylariBosalt(); m.Kaydir(Sw(Jest.Orta, 0, 5)); }
+            h += T.Dogru(m.zincir == Mac.ZINCIR_GUC && m.gucHazir, "üç tam orta güç hazırlamadı: zincir " + m.zincir + " hazır " + m.gucHazir);
+            Hazirla(m, Bolge.Dip); m.OlaylariBosalt(); m.Kaydir(Sw(Jest.Orta, 0, 5)); float vGuc = m.top.Hiz();
+            bool gucOlgu = false; for (int i = 0; i < m.olguN; i++) if (m.olgu[i].tur == Ev.Vurus) gucOlgu = m.olgu[i].guc;
+            h += T.Dogru(gucOlgu, "güç vuruşu olayda işaretli değil");
+            h += T.Dogru(m.zincir == 0 && !m.gucHazir, "güç vuruşu zinciri tüketmedi");
+            var n = Kur(Bolge.Dip, Yardim.Pro, 77); n.Kaydir(Sw(Jest.Orta, 0, 5)); float vNormal = n.top.Hiz();
+            bool olguYok = true; for (int i = 0; i < n.olguN; i++) if (n.olgu[i].tur == Ev.Vurus && n.olgu[i].guc) olguYok = false;
+            h += T.Dogru(olguYok, "sıradan vuruş güç işaretli");
+            Console.WriteLine("  güç vuruşu " + vGuc.ToString("0.0") + " m/s · aynı tam orta " + vNormal.ToString("0.0") + " m/s");
+            h += T.Dogru(vGuc > vNormal * 1.05f, "güç vuruşu belirgin hızlı değil");
+            // Tam orta olmayan vuruş ve dokunuş zinciri sıfırlar.
+            var k = Kur(Bolge.Dip, Yardim.Pro, 78); k.Kaydir(Sw(Jest.Orta, 0, 5)); Hazirla(k, Bolge.Dip); k.Kaydir(Sw(Jest.Orta, 0, 5));
+            h += T.Dogru(k.zincir == 2, "iki tam orta zincir 2 değil: " + k.zincir);
+            Hazirla(k, Bolge.Dip); k.Kaydir(Sw(Jest.Orta, 0, 30)); h += T.Dogru(k.zincir == 0, "iyi isabet zinciri sıfırlamadı");
+            Hazirla(k, Bolge.Dip); k.Kaydir(Sw(Jest.Orta, 0, 5)); Hazirla(k, Bolge.Dip); k.Kaydir(Sw(Jest.Dokunus)); h += T.Dogru(k.zincir == 0, "dokunuş zinciri sıfırlamadı");
+            // Kaybedilen sayı zinciri ve hazır gücü düşürür: top oyuncunun yarısında iki kez seker (rakip kazanır).
+            var l = Kur(Bolge.Dip, Yardim.Pro, 79);
+            for (int i = 0; i < Mac.ZINCIR_GUC; i++) { Hazirla(l, Bolge.Dip); l.Kaydir(Sw(Jest.Orta, 0, 5)); }
+            h += T.Dogru(l.gucHazir, "kayıp sayı sahnesi: güç hazır değil");
+            l.kural.ServisBasla(1, true); l.kural.servis = false; l.kural.sek = 1; l.kural.gecti = true; l.alan = -1;
+            l.top.Koy(3.5f, -5f, .4f); l.top.vy = -1; l.top.vz = -2; l.OlaylariBosalt();
+            for (int i = 0; i < 600 && l.faz == Faz.Ralli; i++) l.Guncelle(1f / 60f);
+            h += T.Dogru(l.sonKazanan == 1 && l.zincir == 0 && !l.gucHazir, "kaybedilen sayı zinciri sıfırlamadı (kazanan " + l.sonKazanan + ", zincir " + l.zincir + ")");
+            h += T.Dogru(l.sonOdul == Odul.Yok, "rakibin sayısında ödül");
+            return h;
+        }
+
+        // 7) Uyumsuz jest (2026-12-10 denge): diz altındaki topa sert vuruş ve dipten smaç, aynı zamanlamayla uygun jestten zayıf;
+        // Yardımlı'da "kötü" yazılmaz.
+        static int Uyum()
+        {
+            int h = 0;
+            var a = Kur(Bolge.Dip, Yardim.Pro, 5); a.top.z = .5f; a.OlaylariBosalt(); a.Kaydir(Sw(Jest.Hizli, 0, 5));
+            Isabet qa = Isabet.TamOrta; for (int i = 0; i < a.olguN; i++) if (a.olgu[i].tur == Ev.Vurus) qa = a.olgu[i].isabet;
+            h += T.Dogru(qa != Isabet.TamOrta, "diz altındaki topa sert vuruş hâlâ tam orta");
+            var b = Kur(Bolge.Dip, Yardim.Yardimli, 5); b.top.z = .5f; b.OlaylariBosalt(); b.Kaydir(Sw(Jest.Hizli, 0, 62));
+            Isabet qb = Isabet.Kotu; for (int i = 0; i < b.olguN; i++) if (b.olgu[i].tur == Ev.Vurus) qb = b.olgu[i].isabet;
+            h += T.Dogru(qb == Isabet.Iyi, "Yardımlı'da uyumsuz jest kötü yazıldı: " + qb);
+            var c = Kur(Bolge.UstCam, Yardim.Pro, 5); c.kural.duvarSonrasi = false; c.OlaylariBosalt(); c.Kaydir(Sw(Jest.Hizli, 0, 5));
+            Isabet qc = Isabet.TamOrta; Vurus vc = Vurus.Yok; for (int i = 0; i < c.olguN; i++) if (c.olgu[i].tur == Ev.Vurus) { qc = c.olgu[i].isabet; vc = c.olgu[i].vurus; }
+            h += T.Dogru(vc == Vurus.Remate && qc != Isabet.TamOrta, "dipten smaç uyumsuz sayılmadı: " + vc + " " + qc);
             return h;
         }
     }

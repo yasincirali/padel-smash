@@ -73,7 +73,8 @@ namespace PadelSmash.Game
         // Kamera eğimi (2026-12-10, yasin: "açı tüm detayları, vuruşları görebileceğimiz gibi ve oynamayı zorlaştırmayan
         // şekilde olmalı"). 54° kortu doldurur ama sporcuya tepeden bakar, vuruş kolu ve raket gövdenin altında kalır; alçak
         // eğim vuruşu gösterir ama uzak yarı kısalır. Aday değerler ekran turunda çekilir, seçim yasin'in.
-        public float Egim = 54f;
+        // 2026-12-10 21:08 yasin üç aday kareden (54/46/38) "B. 46 derece"yi seçti: gövde ve vuruş kolu görünür, kort hâlâ büyük.
+        public float Egim = 46f;
         public void EgimKur(float e) { Egim = Mathf.Clamp(e, 30f, 65f); KadrajKur(); }
         public void YeniMac(MacAyar ayar)
         {
@@ -207,13 +208,15 @@ namespace PadelSmash.Game
                         var sv = mac.s[e.kim];
                         if (sv.insan) his.Zamanlama(e.jest != Jest.Yok ? e.kalite : e.isabet == Isabet.TamOrta ? 1f : e.isabet == Isabet.Iyi ? .5f : 0f);   // Vurus'tan ÖNCE: perde ve titreşim ona göre
                         his.Vurus(e.vurus, sv.ters, sv.duvarCikisi, e.a, Kit.W(e.x, e.y, e.z), sv.insan);
+                        // Güç vuruşu (üç tam zamanlamadan sonraki vuruş): kısa yazı + sarsıntı; ses/titreşim His'in sert vuruş kanalından.
+                        if (e.guc) { Mesaj("Güç vuruşu!", .7f); kamera.Sars(.5f); }
                         break;
                     }
                     case Ev.Zemin: his.Zemin(Kit.W(e.x, e.y, e.z), e.a); break;
                     case Ev.Cam: his.Cam(Kit.W(e.x, e.y, e.z), e.a); kamera.Sars(e.a * .6f); break;
                     case Ev.Tel: his.Tel(Kit.W(e.x, e.y, e.z), e.a); break;
                     case Ev.File: case Ev.Bant: his.File(Kit.W(e.x, e.y, e.z)); break;
-                    case Ev.Sayi: his.Sayi(e.kim == 0); kamera.SayiBitti(e.kim); Mesaj(NedenYazi(e.neden, e.kim == 0), 1.1f); break;
+                    case Ev.Sayi: his.Sayi(e.kim == 0); kamera.SayiBitti(e.kim); Mesaj(e.odul != Odul.Yok ? OdulYazi(e.odul) : NedenYazi(e.neden, e.kim == 0), e.odul != Odul.Yok ? 1.5f : 1.1f); break;
                     case Ev.ServisHata: Mesaj("Servis hatası", .8f); break;
                     case Ev.CiftHata: Mesaj("Çift hata", 1f); break;
                     case Ev.Let: Mesaj("Tekrar", .8f); break;
@@ -223,6 +226,7 @@ namespace PadelSmash.Game
             mac.OlaylariBosalt();
         }
         void Mesaj(string m, float sure) { mesaj = m; mesajT = sure; }
+        static string OdulYazi(Odul o) { return o == Odul.DuvarCikisi ? "Camdan çıkış sayısı!" : o == Odul.PorTres ? "Arkadan dışarı, x3!" : "Yandan dışarı, x4!"; }
         static string NedenYazi(Neden n, bool benim)
         {
             switch (n)
@@ -241,7 +245,7 @@ namespace PadelSmash.Game
         // doku C# alanında tutulur (UnloadUnusedAssets silmesin), metinler yalnız skor değişince kurulur (karede tahsisat yok). ----
         static readonly Color H_ZEMIN = new Color(.043f, .086f, .188f, .92f), H_YAZI = new Color(.957f, .945f, .918f), H_SOLUK = new Color(.78f, .81f, .89f), H_LIME = new Color(.843f, .949f, .235f), H_CIZGI = new Color(1, 1, 1, .14f);
         Texture2D hYuvarlak, hDaire; GUIStyle hKutu, hAd, hPuan, hHap, hMesaj; int hEkran = -1, hImza = -1;
-        string hOrta, hAlt; float[] hGenis;
+        string hOrta, hAlt, hRalli = ""; float[] hGenis; int hRalliN = -1; const int RALLI_ESIK = 6, RALLI_UZUN = 12;
         static readonly string[] H_AD = { "Siz", "Rakipler" };
         static readonly string[] H_SAYI = { "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16", "17", "18", "19", "20" };
         static string Sayi(int n) { return n >= 0 && n < H_SAYI.Length ? H_SAYI[n] : n.ToString(); }
@@ -309,6 +313,23 @@ namespace PadelSmash.Game
             Yaz(new Rect(x, y0, hGenis[2], sat), H_AD[1], hAd, H_SOLUK); x += hGenis[2] + ara * .6f;
             if (servisGoster && servisTaraf == 1) { GUI.color = H_LIME; GUI.DrawTexture(new Rect(x, y0 + sat / 2 - nokta / 2, nokta, nokta), hDaire); GUI.color = Color.white; }
             x += nokta + ara * 1.4f; Yaz(new Rect(x, y0, hGenis[3], sat), hAlt, hAd, H_SOLUK);
+            // Arcade şeridi (2026-12-10, yasin "arcade olabilmeli"): skorun altında üç zincir noktası (tam zamanlama serisi) ve
+            // uzun rallide vuruş sayacı. Durum yalnız renkle değil sayıyla/yazıyla da verilir: zincir dolunca "Güç hazır" yazar.
+            float ay = y0 + sat + 8 * u, an = 9 * u, aa = 7 * u;
+            if (mac.gucHazir) { hIcerik.text = "Güç hazır"; float gw = hHap.CalcSize(hIcerik).x + 24 * u; Rect gr = new Rect((Screen.width - gw) / 2, ay, gw, 26 * u); Kutu(gr, H_LIME); Yaz(gr, "Güç hazır", hHap, H_ZEMIN); }
+            else if (mac.zincir > 0)
+            {
+                float zw = Mac.ZINCIR_GUC * an + (Mac.ZINCIR_GUC - 1) * aa, zx = (Screen.width - zw) / 2;
+                Kutu(new Rect(zx - 10 * u, ay, zw + 20 * u, 22 * u), H_ZEMIN);
+                for (int z = 0; z < Mac.ZINCIR_GUC; z++) { GUI.color = z < mac.zincir ? H_LIME : H_CIZGI; GUI.DrawTexture(new Rect(zx + z * (an + aa), ay + 11 * u - an / 2, an, an), hDaire); }
+                GUI.color = Color.white;
+            }
+            if (mac.faz == Faz.Ralli && mac.ralliVurus >= RALLI_ESIK)
+            {
+                if (hRalliN != mac.ralliVurus) { hRalliN = mac.ralliVurus; hRalli = Sayi(hRalliN) + " vuruş"; }   // metin yalnız sayı değişince kurulur
+                hIcerik.text = hRalli; float rw = hHap.CalcSize(hIcerik).x + 24 * u; Rect rr = new Rect(Screen.width - g.xMin - rw - 12 * u, ay + 34 * u, rw, 28 * u);
+                Kutu(rr, H_ZEMIN); Yaz(rr, hRalli, hHap, mac.ralliVurus >= RALLI_UZUN ? H_LIME : H_YAZI);
+            }
             // sayı sonucu ortada, ipucu altta (güvenli alanın içinde)
             if (mesajT > 0 && mesaj.Length > 0) Hap(Screen.height * .38f, mesaj, hMesaj, u);
             else if (mac.faz == Faz.ServisBekle && mac.servisci == 0 && mac.araT <= 0) Hap(Screen.height - alt - 56 * u, "Servis için yukarı kaydır", hHap, u);

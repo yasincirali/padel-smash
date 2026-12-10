@@ -15,7 +15,13 @@ namespace PadelSmash.Core
     // jest ve kalite (2026-12-10) yalnız oyuncunun kaydırmayla vurduğu Vurus olayında dolar; YZ ve servis için Jest.Yok / 0.
     // kalite: isabetin sürekli hâli (0 kötü … 1 tam orta; TamOrta ≥ .75, Iyi .4–.75, Kotu < .4), geri bildirim yayı için.
     // kesik: kavisli kaydırmayla kesilmiş top (slice vole/yer vuruşu; víbora zaten kesiktir, orada false).
-    public struct Olgu { public Ev tur; public int kim; public Vurus vurus; public Isabet isabet; public Neden neden; public float x, y, z, a; public Jest jest; public float kalite; public bool kesik; }
+    // guc (2026-12-10 arcade): oyuncunun güç vuruşu (tam orta zinciri doldu, bkz. Mac.zincir). odul: yalnız Sayi olayında;
+    // oyuncunun kendi vuruşuyla kazandığı gösterişli sayı (HUD küçük ödül gösterir).
+    public struct Olgu { public Ev tur; public int kim; public Vurus vurus; public Isabet isabet; public Neden neden; public float x, y, z, a; public Jest jest; public float kalite; public bool kesik; public bool guc; public Odul odul; }
+
+    // Oyuncunun sayıyı kazandığı gösterişli vuruş (2026-12-10): DuvarCikisi = arka/yan camdan dönen topu (salida) vurup kazandı;
+    // PorTres / PorCuatro = smaçı sekip arka duvarın (x3) ya da yan duvarın (x4) üstünden kort dışına çıktı (Kural DisariCikti).
+    public enum Odul { Yok, DuvarCikisi, PorTres, PorCuatro }
 
     // Tanınan kaydırma sınıfı (2026-12-10, yasin "tek parmakla rahat kontrol"; tablo docs'taki yayımlanan tasarım):
     // tür = sınıf × bölge (file önü / dip / baş üstü). Görünüm "ne anladık"ı bununla gösterir.
@@ -66,6 +72,18 @@ namespace PadelSmash.Core
         public MacAyar ayar;
         public Faz faz; public float saat, araT; public int servisHak, servisci;
         public int ralliVurus, toplamVurus, sayiNo;
+
+        // Arcade durumu (2026-12-10; HUD okur, yalnız Core yazar). zincir: oyuncunun art arda tam orta (TamOrta) kaydırma vuruşu.
+        // Tam orta olmayan oyuncu vuruşu (dokunuş dahil: güvenli vuruş zincir kurmaz) ve oyuncunun çiftinin kaybettiği sayı zinciri
+        // sıfırlar; kazanılan sayı zinciri korur (ralliler arası seri, arcade "combo"). zincir ZINCIR_GUC'a varınca gucHazir açılır:
+        // sonraki oyuncu vuruşu (türü ne olursa) güç vuruşudur, sonra zincir ve gucHazir sıfırlanır; güç vuruşu zincire sayılmaz.
+        // sonOdul: son sayının ödülü (Sayi olayının odul alanıyla aynı); yeni sayıda üzerine yazılır.
+        public const int ZINCIR_GUC = 3;
+        public int zincir { get; private set; }
+        public bool gucHazir { get; private set; }
+        public Odul sonOdul { get; private set; }
+        // Son vuruşun zayıflığı (0 sağlam … 1 hazır top), oyuncu vuruşunda dolar; YZ cezalandırmak için okur (2026-12-10 denge).
+        float topZayif; int sonVuranI = -1;
 
         // Olay kuyruğu: görünüm her kare okur, sonra OlaylariBosalt çağırır.
         public readonly Olgu[] olgu = new Olgu[32]; public int olguN;
@@ -236,11 +254,20 @@ namespace PadelSmash.Core
         void SayiVer(int taraf, Neden n)
         {
             sonKazanan = taraf; sonNeden = n; sayiNo++;
-            Yay(Ev.Sayi, taraf, top.x, top.y, top.z, ralliVurus); olgu[olguN - 1].neden = n;
+            int ns = olguN; Yay(Ev.Sayi, taraf, top.x, top.y, top.z, ralliVurus); if (olguN > ns) olgu[ns].neden = n;
             Olay o = skor.SayiVer(taraf);
             if ((o & Olay.Oyun) != 0) Yay(Ev.Oyun, skor.OlayTaraf, 0, 0, 0, 0);
             if ((o & Olay.Set) != 0) Yay(Ev.Set, skor.OlayTaraf, 0, 0, 0, 0);
             faz = Faz.Ara; araT = (o & (Olay.Oyun | Olay.Set)) != 0 ? 1.6f : 1.1f;
+            // Arcade: ödül yalnız oyuncunun kendi vuruşuyla kazandığı sayıda; kaybedilen sayı zinciri ve hazır gücü düşürür.
+            Odul od = Odul.Yok;
+            if (taraf == 0 && sonVuranI == 0 && kural.vuran == 0)
+            {
+                if (n == Neden.DisariCikti && s[0].vurus == Vurus.Remate) od = Math.Abs(top.y) > Kort.YARI_BOY - .05f ? Odul.PorTres : Odul.PorCuatro;
+                else if (s[0].duvarCikisi && (n == Neden.CiftSekme || n == Neden.DisariCikti || n == Neden.GeriDondu)) od = Odul.DuvarCikisi;
+            }
+            sonOdul = od; if (olguN > ns) olgu[ns].odul = od;
+            if (taraf != 0) { zincir = 0; gucHazir = false; }
             for (int i = 0; i < 4; i++) { s[i].tx = s[i].x; s[i].ty = s[i].y; s[i].hazirT = -1; }
         }
 
@@ -248,23 +275,27 @@ namespace PadelSmash.Core
         // Tüm vuruşların tek çıkışı (oyuncu, ortak, rakip, servis). sapma: hedefe eklenecek hata (m, standart sapma).
         // spin: NaN = tablonun dönüşü, değilse kesik vuruşun dönüşü. dikeyK: yükseklik hatasının sapmaya oranı (YZ .8; oyuncuda
         // isabete göre daha küçük, 2026-12-10: kötü vuruş zayıf ve kısa olsun, rastgele fileye gitmesin).
-        void Vur(Sporcu a, Vurus tur, float tx, float ty, float guc, float sapma, Isabet isabet, float spin = float.NaN, float dikeyK = .8f, Jest jest = Jest.Yok, float kalite = 0)
+        void Vur(Sporcu a, Vurus tur, float tx, float ty, float guc, float sapma, Isabet isabet, float spin = float.NaN, float dikeyK = .8f, Jest jest = Jest.Yok, float kalite = 0, float payEk = 0, float zayif = 0, bool gucVurus = false, bool fileHata = false)
         {
             bool servis = tur == Vurus.Servis;
             float hx = tx + Gauss() * sapma, hy = ty + Gauss() * sapma * 1.3f;
             // Hedef hep karşı yarıda kalsın (hata topu fileye ya da dışarı taşıyabilir; kendi sahasına nişan almaz).
             float ys = YSign(a.taraf); if (hy * ys > -.4f) hy = -.4f * ys;
             float vx, vy, vz, wx, wy, wz;
-            Atis.Coz(tur, top.x, top.y, top.z, hx, hy, guc, spin, out vx, out vy, out vz, out wx, out wy, out wz);
+            Atis.Coz(tur, top.x, top.y, top.z, hx, hy, guc, spin, payEk, out vx, out vy, out vz, out wx, out wy, out wz);
             vz += Gauss() * sapma * dikeyK;   // yükseklik hatası: fileye takılan ve uzun kaçan toplar buradan doğar
+            // Oyuncunun kesin file hatası: dikey hız, top fileye vardığında ~0,45 m'de olacak biçimde yeniden kurulur (direnç topu
+            // daha da geciktirir, yani daha alçak geçer: hata kesin kalır). Hız ve yön aynı; görüntü "fileye gömdü".
+            if (fileHata) { float tf = Math.Abs(top.y) / Math.Max(1f, Math.Abs(vy)); vz = (.45f - top.z + .5f * Top.G * tf * tf) / tf; }
             top.durdu = false; top.yuvar = false; top.vx = vx; top.vy = vy; top.vz = vz; top.wx = wx; top.wy = wy; top.wz = wz;
             a.duvarCikisi = !servis && kural.duvarSonrasi;
             if (servis) kural.ServisBasla(a.taraf, skor.ServisSagdan); else kural.Vurus(a.taraf);
             a.vurus = tur; a.sw = 1; a.hazirT = -1; a.hazir = Vurus.Yok; a.jest = jest; a.kesik = !float.IsNaN(spin);
             a.ters = !servis && (top.x - a.x) * SagX(a.taraf) < -.05f;   // top gövdenin solundaysa ters el (raket hep sağ elde)
             ralliVurus++; toplamVurus++;
-            int n0 = olguN; Yay(Ev.Vurus, Array.IndexOf(s, a), top.x, top.y, top.z, top.Hiz());
-            if (olguN > n0) { olgu[n0].vurus = tur; olgu[n0].isabet = isabet; olgu[n0].jest = jest; olgu[n0].kalite = kalite; olgu[n0].kesik = a.kesik; }   // kuyruk doluysa başka olayın üstüne yazma
+            sonVuranI = Array.IndexOf(s, a); topZayif = zayif;
+            int n0 = olguN; Yay(Ev.Vurus, sonVuranI, top.x, top.y, top.z, top.Hiz());
+            if (olguN > n0) { olgu[n0].vurus = tur; olgu[n0].isabet = isabet; olgu[n0].jest = jest; olgu[n0].kalite = kalite; olgu[n0].kesik = a.kesik; olgu[n0].guc = gucVurus; }   // kuyruk doluysa başka olayın üstüne yazma
             if (a.insan) pencereVurus = true;
             // Çiftin konumu: lob ve chiquita fileye çıkış vuruşudur; servis atan da çıkar. Sert/derin vuruşta olduğu yerde kalır.
             // Chiquita ve blok yerinde bırakır: fileyi ancak rakibi geri iten vuruş (lob) ya da rakip dipteyken derin vuruş kazandırır.
@@ -363,23 +394,35 @@ namespace PadelSmash.Core
             // Planlanan ana gelindiyse ya da top erişimden çıkmak üzereyse vur.
             float d = Hyp(top.x - a.x, top.y - a.y), yaklasma = (top.x - a.x) * top.vx + (top.y - a.y) * top.vy;
             if (saat < planT - .012f && !(yaklasma > 0 && d > 1.0f)) return;
-            Vurus tur; float tx, ty; YzSec(a, out tur, out tx, out ty);
+            // Zayıf top (2026-12-10 denge): oyuncunun kötü zamanlanmış ya da taktikçe kolay topu YZ'ye zaman verir; hata payı ve
+            // ıska düşer, beceriyle orantılı olasılıkla hücum vuruşu seçilir (yüksek topa smaç/víbora, file önünde sert vole).
+            float zy = topZayif; bool saldir = zy > 0 && R01() < zy * (.35f + a.beceri * .6f);
+            Vurus tur; float tx, ty; YzSec(a, saldir, out tur, out tx, out ty);
             // Hata: beceri, gelen topun hızı ve uzanma. Zayıf oyuncu ara sıra topu ıskalar gibi kötü vurur.
             // Baskı: son anda yetişilen top bazen hiç alınamaz (raket geç kalır); alınırsa da kontrol düşer. Padelde sayıyı
             // çoğu kez bu "zorlanmış hata" getirir: ayağa vole, cama yapışan top, üstünden aşan lob.
-            float zor = top.Hiz() * .02f + (uz ? .45f : 0) + planBaski * .8f + (kural.sek == 0 && top.z < .7f ? .5f : 0) + (kural.duvarSonrasi ? .2f : 0);
-            if (R01() < Clamp((planBaski - .5f) * 1.5f, 0, .75f) + (1 - a.beceri) * .04f) { alan = -1; return; }
+            float zor = HizZor() + (uz ? .45f : 0) + planBaski * .8f + (kural.sek == 0 && top.z < .7f ? .5f : 0) + (kural.duvarSonrasi ? .2f : 0);
+            zor = Math.Max(0, zor - zy * .5f);
+            if (R01() < (Clamp((planBaski - .5f) * 1.5f, 0, .75f) + (1 - a.beceri) * .04f) * (1 - zy)) { alan = -1; return; }
             float sapma = .2f + (1 - a.beceri) * (.6f + zor) + zor * .2f;
             if (R01() < (1 - a.beceri) * (.08f + zor * .2f)) sapma += 1.4f;
-            Vur(a, tur, tx, ty, 1f, sapma, Isabet.Iyi);
+            Vur(a, tur, tx, ty, saldir ? 1.1f : 1f, sapma, Isabet.Iyi);
         }
 
-        void YzSec(Sporcu a, out Vurus tur, out float tx, out float ty)
+        void YzSec(Sporcu a, bool saldir, out Vurus tur, out float tx, out float ty)
         {
             int rt = 1 - a.taraf; bool rakipFilede = filede[rt]; float ys = -YSign(a.taraf);   // hedef yarının y işareti
             float yf = Math.Abs(top.y), z = top.z, r = R01(); bool vole = kural.sek == 0;
             // Hedef x: rakiplerin arası (orta) ya da köşe; biraz da kişiye (ayağına).
             float kose = (R01() < .5f ? -1 : 1) * 3.6f, orta = (R01() - .5f) * 1.2f;
+            if (saldir)
+            {   // Hazır top: yüksekse smaç (fileye yakın) ya da víbora, file önünde sert vole ayağa/köşeye, dipte sert geçiş.
+                if (z > 1.9f && yf < 7.5f) { if (z > 2.05f && yf < 6f) { tur = Vurus.Remate; tx = orta * 2; ty = ys * 5.2f; } else { tur = Vurus.Vibora; tx = kose; ty = ys * 7.6f; } }
+                else if (vole && yf < 6.5f) { tur = Vurus.Volea; tx = kose; ty = ys * (rakipFilede ? 3.4f : 7.8f); }
+                else if (z > 1f) { tur = Vurus.Sert; tx = r < .5f ? orta : kose; ty = ys * 7.8f; }
+                else { tur = rakipFilede ? Vurus.Chiquita : Vurus.Drive; tx = rakipFilede ? orta : kose; ty = ys * (rakipFilede ? 3f : 7.6f); }
+                return;
+            }
             if (z > 1.9f && yf < 7f)
             {   // Baş üstü: yüksek ve file yakınında smaç, değilse bandeja/víbora ile fileyi koru.
                 if (z > 2.15f && yf < 4.2f && r < .35f + a.beceri * .3f) { tur = Vurus.Remate; tx = orta * 2; ty = ys * 5.2f; }
@@ -501,28 +544,115 @@ namespace PadelSmash.Core
         }
 
         // İsabetin etkisi (2026-12-10; yasin "tam orta daha hızlı ve isabetli, kötü daha zayıf; haksız ıska olmasın"):
-        //   TamOrta: güç ×1,08, sapma .10, derin vuruş +0,3 m (sınır içinde)
-        //   Iyi:     güç ×1,   sapma .35
-        //   Kotu:    güç ×0,85, sapma .70; derin vuruş 1,4 m kısa düşer (rakibe hazır top), kısa vuruş (drop/blok/chiquita) 1 m uzun
-        //            "kalkar". Yükseklik hatası küçük (dikeyK .35): kötü vuruşun cezası zayıf top, rastgele file değil.
+        //   TamOrta: güç ×1,08, derin vuruş +0,3 m (sınır içinde)
+        //   Iyi:     güç ×1
+        //   Kotu:    güç ×0,82 (kısa vuruşta değil); derin vuruş 1,4 m kısa düşer (rakibe hazır top), kısa vuruş (drop/blok/
+        //            chiquita) 1 m uzun "kalkar"; fileyi 0,5 m fazla payla geçer (yüksek, yavaş top). Yükseklik hatası küçük (dikeyK .35): kötü
+        //            vuruşun cezası zayıf top, rastgele file değil.
         // Eskiden Kotu sapma 1,1 + yükseklik hatası .8·sapma idi: aynı kaydırma bazen içeri, bazen fileye gidiyordu.
-        public const float TO_GUC = 1.08f, KOTU_GUC = .85f, KOTU_KISA = 1.4f, KOTU_UZUN = 1f, UZANMA_SAPMA = .35f;
+        // Denge (2026-12-10, BotMac: rastgele kaydıran bot .5 YZ'yi %96–100, yalnız dokunan bot %100 yeniyordu): oyuncunun sapması
+        // sabitti (Iyi .35·.75 = .26 m) ve topun zorluğundan bağımsızdı; .85 becerili YZ'nin sapması bile ≈ .5 m. Her kaydırma
+        // ustanın vuruşuydu, hiç zorlanmış hata yoktu. Şimdi sapma YZ ile aynı "zor" ölçüsünden büyür (gelen hız, uzanma, son
+        // anda yetişme, diz altı vole, cam sonrası) ve kademe tabanları YZ beceri ölçeğine oturur: TamOrta ≈ .9, Iyi ≈ .5,
+        // Kotu ≈ .2 becerili YZ. Iyi zamanlama sıradan oyuncunun vuruşudur; ustalık tam ortadan gelir.
+        public const float TO_GUC = 1.08f, KOTU_GUC = .82f, KOTU_KISA = 1.4f, KOTU_UZUN = 1f, UZANMA_SAPMA = .35f, KOTU_PAY = .5f;
+        public static readonly float[] SAPMA_TABAN = { .14f, .45f, .7f }, SAPMA_ZOR = { .3f, .75f, 1f };   // TamOrta, Iyi, Kotu
+        // Uyumsuz jest (2026-12-10): duruma uymayan vuruş isteği zamanlamayı bozar gibi sayılır (kalite − uyumsuzluk·KALITE_UYUM).
+        // Diz altındaki topa sert vuruş, file altındaki topa sert vole, dipten ya da alçak topa smaç: gerçek padelde hata kaynağı.
+        public const float KALITE_UYUM = .5f;
+        // Kaçırma (2026-12-10 denge): sapma tek başına hata üretmiyordu (yön/derinlik sınırları payı yutuyor; YZ'de de büyük
+        // sapmalı topların çoğu içeri düşüyor, YZ sayıyı asıl ıskayla veriyor). Oyuncunun hatası görünür ve kesindir: olasılık
+        // kademe, zorluk ve geç topla büyür; olursa top fileye (HATA_FILE) ya da sekmeden yan cama/tele gider. Uzun hata
+        // denenmedi: hızı sabit vuruş arka camın ötesine nişanda en uzun atışa düşüp çoğu kez içeri sekiyordu (ölçüm %60 sızıntı).
+        // Tam orta yalnız geç topta (ustalık güvenlidir), iyi az, kötü belirgin. Kademe çarpanı yok: Yardımlı'nın bağışı "kötü yok",
+        // geniş erişim, dar sapma ve dokunuşun yarım hatasıdır (Yardımlı'ya ×.6 denendi: rastgele kaydırma %80 kazandı; dokunan
+        // acemi ×1'de de uzun ralli oynuyor, ölçüm 13,7 vuruş/sayı).
+        public static readonly float[] HATA_TABAN = { 0, .025f, .12f }, HATA_ZOR = { 0, .03f, .1f };
+        public const float HATA_FILE = .55f;
+        // Son anda yetişilen top (2026-12-10 ölçüm): YZ böyle topları %40'a varan oranda ıskalıyor (raket geç kalır), sayıların
+        // üçte biri buradan bitiyordu; oyuncu hiç ıskalamadığı için rakibin kazanan vuruşu yok gibiydi. Oyuncu yine ıskalamaz
+        // (yasin: "haksız ıska olmasın"), ama geç topu kurtarmak zamanlama ister: kaçırma olasılığına YZ'nin ıska payı ×
+        // (1 − zamanlama kalitesi) × GEC_HATA eklenir. Tam orta geç topu çoğunlukla kurtarır, rastgele kaydırma çoğunlukla kaybeder.
+        public const float GEC_HATA = 1.5f;
+        // Güç vuruşu (zincir dolunca): biraz hızlı, dar sapma, çizgiye ve derine yakın.
+        public const float GUC_HIZ = 1.1f, GUC_SAPMA = .6f, GUC_YON = .5f, GUC_DERIN = .3f;
+
+        // Jestin duruma uyumsuzluğu (0 uygun … 1 tamamen ters). Taktik zayıflık değil (o topZayif), teknik uygunsuzluk.
+        float Uyumsuzluk(in AtisPlani p, bool uz, bool guvenli)
+        {
+            float z = top.z, yf = Math.Abs(top.y), u = 0;
+            if (!guvenli) switch (p.tur)
+            {
+                case Vurus.Sert: u = z < .6f ? .6f : z < .8f ? .3f : 0; if (uz) u += .3f; break;
+                case Vurus.Remate: if (z < 2.2f) u += .4f; if (yf > FILE_ONU) u += .5f; break;
+                case Vurus.Volea: if (p.jest == Jest.Hizli && z < .9f) u = .5f; break;
+            }
+            // Son anda yetişilen top (planBaski > .5): YZ bunu bazen hiç alamaz; oyuncu ıskalamaz ama vuruş zorlanır.
+            u += Clamp((OyuncuBaski() - .4f) * 1.5f, 0, .9f);
+            return Clamp(u, 0, 1);
+        }
+
+        // Gelen topun hızının zorluğu. File önünde vole (sekmemiş, fileye < 6 m) hızın yarısını sayar (2026-12-10): voleci topun
+        // hızını kullanır; dipten file önündekine sert düz vuruş padelde düşük yüzdelidir, eskiden en etkili seçimdi.
+        float HizZor() { return top.Hiz() * (kural.sek == 0 && Math.Abs(top.y) < FILE_ONU ? .01f : .02f); }
+
+        // Oyuncunun baskısı: plan onunsa planBaski; ortağın planladığı topu kapıyorsa bilinmez, orta değer; plan yoksa 0.
+        float OyuncuBaski() { return alan == 0 ? planBaski : alan > 0 ? .4f : 0; }
+
+        // Kaydırma vuruşunun zorluğu: YzVurusDene'deki "zor" ile aynı terimler.
+        float OyuncuZor(bool uz)
+        {
+            return HizZor() + (uz ? .45f : 0) + OyuncuBaski() * .8f + (kural.sek == 0 && top.z < .7f ? .5f : 0) + (kural.duvarSonrasi ? .2f : 0);
+        }
+
         public bool Kaydir(Kaydirma sw)
         {
             var a = s[0]; bool uz; if (!Erisim(a, out uz)) return false;
-            var p = KaydirmaPlani(sw); float kalite; Isabet q = IsabetOku(sw, uz, out kalite);
+            var p = KaydirmaPlani(sw); float kalite; Isabet q = IsabetOku(sw, uz, out kalite); float zaman = kalite;
             int y = (int)ayar.yardim; bool kisa = Atis.Tanim(p.tur).derin < 4f;
-            float guc = p.guc, ty = p.ty, sapma, dikey;
-            if (q == Isabet.TamOrta) { guc *= TO_GUC; sapma = .10f; dikey = .3f; if (!kisa) ty += .3f; }
-            else if (q == Isabet.Iyi) { sapma = .35f; dikey = .5f; }
-            else { guc *= KOTU_GUC; sapma = .7f; dikey = .35f; ty += kisa ? KOTU_UZUN : -KOTU_KISA; }
-            if (p.guvenli) sapma *= .7f;
+            // Uyumsuz jest kaliteyi düşürür; Yardımlı'da "kötü yok" kuralı sürer (acemi cezalandırılmaz, Iyi bandında kalır).
+            float uyum = Uyumsuzluk(p, uz, p.guvenli);
+            if (uyum > 0)
+            {
+                kalite = Math.Max(0, kalite - uyum * KALITE_UYUM);
+                if (ayar.yardim == Yardim.Yardimli) kalite = Math.Max(kalite, .4f);
+                q = kalite >= .75f ? Isabet.TamOrta : kalite >= .4f ? Isabet.Iyi : Isabet.Kotu;
+            }
+            float zor = OyuncuZor(uz);
+            float guc = p.guc, ty = p.ty, dikey, payEk = 0, zayif;
+            int k = q == Isabet.TamOrta ? 0 : q == Isabet.Iyi ? 1 : 2;
+            float sapma = SAPMA_TABAN[k] + zor * SAPMA_ZOR[k];
+            if (q == Isabet.TamOrta) { guc *= TO_GUC; dikey = .3f; if (!kisa) ty += .3f; zayif = 0; }
+            else if (q == Isabet.Iyi) { dikey = .5f; zayif = .1f + .4f * Clamp((.74f - kalite) / .34f, 0, 1); }   // halkanın kenarı daha zayıf
+            else { if (!kisa) guc *= KOTU_GUC; dikey = .35f; ty += kisa ? KOTU_UZUN : -KOTU_KISA; payEk = KOTU_PAY; zayif = 1; }
+            // Taktik zayıflık: dipteki rakibe kısa top (chiquita/drop/blok) ona öne gelip hücum etme zamanı verir.
+            if (!filede[1] && (p.tur == Vurus.Chiquita || p.tur == Vurus.Dejada || p.tur == Vurus.Blok)) zayif += .4f;
+            // Dipten file önündeki çifte sert düz vuruş: voleciye hız verir (padelde lob ya da chiquita oynanır).
+            if (filede[1] && p.tur == Vurus.Sert && Math.Abs(top.y) > FILE_ONU) zayif += .3f;
+            if (p.guvenli) { sapma *= .7f; zayif += .15f; }
             if (uz) sapma += UZANMA_SAPMA;
+            float gec = alan == 0 ? Clamp((planBaski - .5f) * 1.5f, 0, .75f) : 0;
+            // Iyi bandı süreklidir: halkanın kenarına yaklaştıkça hata kötünün yarısına doğru artar (Yardımlı'da halka dışı da bu
+            // kenardır). Dokunuş güvenli vuruştur, kenar sayılmaz.
+            float kenar = q == Isabet.Iyi && !p.guvenli ? .5f * Clamp((.74f - kalite) / .34f, 0, 1) : 0;
+            if (q == Isabet.Iyi && !p.guvenli && sw.R > 0 && sw.dist > sw.R) kenar = 1;   // Yardımlı'da halka dışı: "kötü" yazılmaz, hatası kötününki
+            float hp = (HATA_TABAN[k] + (HATA_TABAN[2] - HATA_TABAN[k]) * kenar + zor * (HATA_ZOR[k] + (HATA_ZOR[2] - HATA_ZOR[k]) * kenar) + gec * (1 - zaman) * GEC_HATA) * (p.guvenli ? .5f : 1) * (gucHazir ? .5f : 1);
+            bool hata = R01() < hp;
             sapma *= SAPMA_K[y];
-            ty = Math.Min(ty, DERIN_SINIR[y]);
-            float tx = Clamp(p.tx, -YON_SINIR[y], YON_SINIR[y]);
+            float yon = YON_SINIR[y], derin = DERIN_SINIR[y];
+            bool gv = gucHazir;
+            // Güç vuruşu çizgiye yaklaşır ama Pro sınırını (4,5 m / 9,5 m) aşmaz: yan cama doğrudan giden güç vuruşu ödül değil ceza olurdu.
+            if (gv) { guc *= GUC_HIZ; sapma *= GUC_SAPMA; yon = Math.Min(yon + GUC_YON, YON_SINIR[2]); if (!kisa) { ty += GUC_DERIN; derin = Math.Min(derin + GUC_DERIN, 9.5f); } zayif = Math.Max(0, zayif - .5f); }
+            ty = Math.Min(ty, derin);
+            float tx = Clamp(p.tx, -yon, yon);
             float spin = p.kesik ? (p.tur == Vurus.Volea ? Atis.KESIK_SPIN_VOLE : Atis.KESIK_SPIN_YER) : float.NaN;
-            Vur(a, p.tur, tx, ty, guc, sapma, q, spin, dikey, p.jest, kalite);
+            bool fileHata = hata && R01() < HATA_FILE;
+            if (hata && !fileHata) { tx = (tx >= 0 ? 1 : -1) * (Kort.YARI_EN + 2f); ty = Math.Min(ty, 6f); }   // yan cama/tele doğrudan
+            // Zincir: güç vuruşu zinciri tüketir ve sayılmaz; tam orta kaydırma bir halka ekler, gerisi sıfırlar.
+            if (gv) { gucHazir = false; zincir = 0; }
+            else if (q == Isabet.TamOrta && !sw.tap) { zincir++; if (zincir >= ZINCIR_GUC) gucHazir = true; }
+            else zincir = 0;
+            Vur(a, p.tur, tx, ty, guc, sapma, q, spin, dikey, p.jest, kalite, payEk, Clamp(zayif, 0, 1), gv, fileHata);
             return true;
         }
 

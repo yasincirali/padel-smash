@@ -1,4 +1,4 @@
-İkinci deneme sürümü. Menü hâlâ yok, oyun açılınca doğrudan bir maç başlar.
+Üçüncü deneme sürümü. Menü hâlâ yok, oyun açılınca doğrudan bir maç başlar.
 
 Ne değişti, ne denemeli:
 1. Ayaklar: sporcular artık zeminde kaymamalı, adımlar gidilen yöne dönmeli. Koşarken, yana kayarken ve cama çekilirken ayaklara bak.
@@ -9,3 +9,6 @@ Ne değişti, ne denemeli:
 6. Kortlar: her açılışta ve her yeni maçta sıradaki kort gelir. Gece mavi, yeşil kulüp, toprak rengi, sahil ve salon. Top ve çizgiler her zeminde rahat görünüyor mu bak.
 7. Yeni hareketler: smaç, yüksek backhand, bırakma, alçak karşılama ve hızlı cama çekilme.
 8. Genel: oyun akıcı mı, takılıyor mu, telefon ısınıyor mu.
+9. Yeni: kamera açısı biraz alçaldı, sporcuların gövdesi ve vuruş kolu daha iyi görünür. Uzak yarıyı okumak zorlaştı mı bak.
+10. Yeni: rakipler artık zayıf topu cezalandırıyor. Yanlış anda ya da topa uymayan vuruş (alçak topa sert vuruş, arkadan smaç) zayıf gider, fileye ya da cama takılabilir. Rastgele kaydırarak kazanmak zor olmalı, doğru zamanlamayla kazanmak mümkün olmalı. Zorluk adil mi söyle.
+11. Yeni: üst üste üç tam zamanlı vuruş skorun altındaki üç noktayı doldurur ve "Güç hazır" yazar. Sonraki vuruşun daha hızlı ve çizgiye yakın gider. Camdan dönen topla ya da kort dışına çıkan smaçla sayı alırsan özel yazı çıkar. Uzun rallide sağ üstte vuruş sayacı görünür.
