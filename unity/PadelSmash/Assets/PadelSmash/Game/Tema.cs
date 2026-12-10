@@ -77,8 +77,9 @@ namespace PadelSmash.Game
                     Ad = "Sahil", Zemin = H("#b88650"), Cizgi = H("#fffaf0"), Cam = new Color(.7f, .95f, .95f, .16f),
                     Tel = new Color(.95f, .95f, .95f, .5f), Direk = H("#6b7480"), DokuTane = .1f, DokuLif = .01f, DokuParlak = .1f, DipAlfa = .18f,
                     Toz = new Color(.95f, .88f, .7f), Iz = new Color(.3f, .18f, .08f),
-                    IsikRenk = H("#fff4dc"), IsikSiddet = 1.2f, IsikEuler = new Vector3(70, -20, 0), GolgeGuc = .45f, Ortam = H("#a9bccd"), Arkaplan = H("#6ec1ea"),
-                    Tur = CevreTuru.Palmiye, Cim = H("#e3cf9f"), Tas = H("#9c7a52"), TasAcik = H("#b99468"), Govde = H("#8a6a4a"), Yaprak = H("#2f8f4a"), Yaprak2 = H("#3da45a"),
+                    // İlk render (ekran-sonuc r15): 1.2 ışık + açık ortam kumu beyaza yaktı (zemin soluk sarı, ufuk bembeyaz); ışık ve ortam indirildi.
+                    IsikRenk = H("#fff4dc"), IsikSiddet = .8f, IsikEuler = new Vector3(70, -20, 0), GolgeGuc = .5f, Ortam = H("#5d6a78"), Arkaplan = H("#6ec1ea"),
+                    Tur = CevreTuru.Palmiye, Cim = H("#c9b384"), Tas = H("#9c7a52"), TasAcik = H("#b99468"), Govde = H("#8a6a4a"), Yaprak = H("#2f8f4a"), Yaprak2 = H("#3da45a"),
                     Cit = H("#c9b48a"), Metal = H("#6b7480"), Ahsap = H("#d8c39a"), Lamba = H("#e8e8e8"), Hale = YOK, Sicak = YOK, Soguk = YOK,
                     Deniz = true, DenizRenk = H("#1fa3c9"), Kopuk = H("#e8f6f8") },
                 // 4 Salon: kapalı arena, koyu füme-mor zemin, güçlü spot ışığı, ağaç yerine koyu tribün.

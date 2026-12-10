@@ -1,10 +1,11 @@
-İlk deneme sürümü. Bu sürümde menü yok, oyun açılınca doğrudan bir maç başlar.
+İkinci deneme sürümü. Menü hâlâ yok, oyun açılınca doğrudan bir maç başlar.
 
-Ne denemeli:
-1. Açılış: gece kortu görünür, top sekerek gelir ve her sekmede bir projektör yanar. Dört lamba yanınca maç başlar. Takılma var mı bak.
-2. Servis: sıra sendeyken ekranı yukarı doğru kaydır.
-3. Vuruş: top sana gelirken oyun kısa süre yavaşlar. O anda parmağını topu göndermek istediğin yöne kaydır. Hızlı kaydırma sert vuruş, yavaş kaydırma yumuşak vuruş, yalnız dokunmak güvenli vuruş.
-4. Cam: top arkandaki camdan dönünce de vurabilirsin. Dönüşü doğal mı bak.
-5. Hareketler: servis alttan atılır, sporcular beklerken raketi göğüs önünde tutar, top gelirken küçük adımlarla yerini ayarlar. Bandeja, vole ve camdan dönen topa vuruş padele özel. Doğal mı, kasıntı mı bak.
-6. Skor: üstte ortadaki şeritte. Nokta servis sırasının kimde olduğunu gösterir.
-7. Genel: oyun akıcı mı, takılıyor mu, telefon ısınıyor mu.
+Ne değişti, ne denemeli:
+1. Ayaklar: sporcular artık zeminde kaymamalı, adımlar gidilen yöne dönmeli. Koşarken, yana kayarken ve cama çekilirken ayaklara bak.
+2. Kamera: sabit değil. Ralli boyunca topu yumuşakça izler, serviste alçalır, sert cam vuruşunda hafif sarsılır, sayı bitince kazanana yaklaşır. Oynamayı zorlaştırıyor mu, başını döndürüyor mu bak.
+3. Tek parmak kontrol: yalnız dokunmak güvenli vuruş. Hızlı kaydırma sert vuruş, yavaş kaydırma yumuşak bırakma, aşağı doğru kaydırma kesik vuruş. Yüksek topta hızlı kaydırma smaç, yavaş kaydırma bandeja olur. Doğru anda vurursan top daha iyi gider.
+4. Vuruş hissi: her vuruşun sesi, titreşimi ve top izi farklı. Smaç, kesik vuruş, bırakma ve vole birbirinden ayırt ediliyor mu bak. Titreşim telefonda hissediliyor mu söyle.
+5. Zemin ve top: top yere değdiğinde iz ve toz, cama değdiğinde dalga görünür. Yeterli mi, fazla mı bak.
+6. Kortlar: her açılışta ve her yeni maçta sıradaki kort gelir. Gece mavi, yeşil kulüp, toprak rengi, sahil ve salon. Top ve çizgiler her zeminde rahat görünüyor mu bak.
+7. Yeni hareketler: smaç, yüksek backhand, bırakma, alçak karşılama ve hızlı cama çekilme.
+8. Genel: oyun akıcı mı, takılıyor mu, telefon ısınıyor mu.
