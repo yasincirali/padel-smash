@@ -10,6 +10,8 @@
 //    ayak işi Birdie PlayerView/Match.AyakIsi kalıbıyla yeniden kuruldu: gövde gidişe döner, klip gövde çerçevesinden ve hız
 //    bandından seçilir, faz klibin eksenine düşen işaretli yolla ilerler, vuruş/hazırlıkta bacaklar ayak işinden (alt beden
 //    katmanı), en sonda basan ayak dünyada kilitlenir (iki kemik IK). Ayrıntı ve ölçüm "Ayak işi" bölümünde.
+//  - Oyuncunun görünümü (2026-12-10, menü Karakter): saç, forma, raket çerçevesi ve aksesuar (kafa bandı / bileklik) giyili
+//    eşyadan gelir (Gorunum, GameRoot.OyuncuKur); diğer üç sporcu eski görünümde.
 using System.Collections.Generic;
 using UnityEngine;
 using PadelSmash.Core;
@@ -33,7 +35,13 @@ namespace PadelSmash.Game
         static readonly string[] SAC = { "kisa", "atkuyrugu", "yan", "topuz" };
         static readonly string[] SAC_RENK = { "#2b1d14", "#5a3a1e", "#1a1a1e", "#8a5a2b" };
 
-        public static SporcuView Build(Transform parent, Sporcu s, Color renk)
+        // Oyuncunun giydikleri (2026-12-10 menü C, Karakter sayfası): yalnız insan oyuncunun görünümüne verilir, diğer üç sporcu null
+        // (eski görünüm birebir). sac = katalog anahtarı (SAC listesindeki mesh adı), forma rengi Build'in renk argümanıdır.
+        // aksesuar "yok" / "bant" (kafa bandı) / "bileklik": FBX'te "__bant" ve "__bilek" parçaları var; seçilmeyen gizlenir.
+        public sealed class Gorunum { public string sac = "kisa", aksesuar = "yok"; public Color raket = new Color(.165f, .176f, .204f), aksRenk = Color.white; }
+        Gorunum gor;
+
+        public static SporcuView Build(Transform parent, Sporcu s, Color renk, Gorunum gorunum = null)
         {
             var g = new GameObject("sporcu" + s.taraf + s.no); g.transform.SetParent(parent, false); var v = g.AddComponent<SporcuView>();
             v.sagIsaret = s.taraf == 0 ? 1 : -1; v.yonTaban = s.taraf == 0 ? 0 : 180;
@@ -47,7 +55,7 @@ namespace PadelSmash.Game
             }
             v.yon = new GameObject("yon").transform; v.yon.SetParent(g.transform, false); v.yon.localRotation = Quaternion.Euler(0, s.taraf == 0 ? 0 : 180, 0);
             v.model = Instantiate(prefab, v.yon).transform; v.model.localPosition = Vector3.zero; v.model.localScale = Vector3.one * OLCEK * BUYUT;
-            v.Kur(s, renk);
+            v.gor = gorunum; v.Kur(s, renk);
             var golge = Kit.Prim(PrimitiveType.Quad, "golge", g.transform, new Vector3(0, .012f, 0), Vector3.one * 1.4f, Kit.Clear(new Color(0, 0, 0, .35f), Kit.RadialTex())).transform;
             golge.localRotation = Quaternion.Euler(90, 0, 0);
             return v;
@@ -57,12 +65,12 @@ namespace PadelSmash.Game
 
         void Kur(Sporcu s, Color renk)
         {
-            int kim = s.taraf * 2 + s.no; string sac = SAC[kim % SAC.Length];
+            int kim = s.taraf * 2 + s.no; string sac = gor != null && System.Array.IndexOf(SAC, gor.sac) >= 0 ? gor.sac : SAC[kim % SAC.Length];
             var atlas = Resources.Load<Texture2D>("karakter/oyuncak_govde"); var sacTx = Resources.Load<Texture2D>("karakter/oyuncak_sac");
             if (atlas != null) atlas.filterMode = FilterMode.Point;   // 8x8 düz renk hücresi: komşu hücreye sızmasın
             if (sacTx != null) sacTx.wrapMode = TextureWrapMode.Repeat;
             var govdeM = Kit.Lit(Color.white, .15f); if (atlas != null) govdeM.mainTexture = atlas;
-            var formaM = Kit.Lit(renk, .15f); var bantM = Kit.Lit(Kit.Hex("#d7f23c"), .2f);
+            var formaM = Kit.Lit(renk, .15f); var bantM = Kit.Lit(gor != null ? gor.aksRenk : Kit.Hex("#d7f23c"), .2f);
             var sacM = Kit.Lit(Kit.Hex(SAC_RENK[kim % SAC_RENK.Length]), .2f); if (sacTx != null) sacM.mainTexture = sacTx;
             Renderer kafaR = null, sapR = null; int acik = 0; bool sacBulundu = false;
             foreach (var r in model.GetComponentsInChildren<Renderer>(true))
@@ -70,7 +78,11 @@ namespace PadelSmash.Game
                 string ad = r.gameObject.name, e = Etiket(ad); bool goster = true;
                 if (e == "govde") r.sharedMaterial = govdeM;
                 else if (e == "forma") r.sharedMaterial = formaM;
-                else if (e == "bant" || e == "bilek") r.sharedMaterial = bantM;
+                else if (e == "bant" || e == "bilek")
+                {   // giyili aksesuar: yalnız seçilen parça görünür (gor null = eski görünüm, ikisi de limon)
+                    goster = gor == null || (e == "bant" ? gor.aksesuar == "bant" : gor.aksesuar == "bileklik");
+                    if (goster) r.sharedMaterial = bantM;
+                }
                 else if (e == "sac") { goster = ad.StartsWith("sac_" + sac + "__"); if (goster) { r.sharedMaterial = sacM; sacBulundu = true; } }
                 else if (e == "ayakkabi") goster = ad.StartsWith("ayk_klasik__");
                 else if (e == "cerceve") { kafaR = r; goster = false; }
@@ -130,8 +142,8 @@ namespace PadelSmash.Game
             normal = Vector3.ProjectOnPlane(normal, eksen); if (normal.sqrMagnitude < 1e-4f) normal = Vector3.Cross(eksen, Vector3.right); normal.Normalize();
             var kok = new GameObject("padel_raket").transform; kok.position = bas - eksen * .06f; kok.rotation = Quaternion.LookRotation(eksen, normal);
             const float K = 1.15f * BUYUT;   // el ölçeğiyle birlikte büyür
-            // r5: koyu raket mavi kortta kayboluyordu; açık çerçeve + mercan yüz, koyu sap
-            var govde = Kit.Lit(Kit.Hex("#f2f4f7"), .45f); var yuz = Kit.Lit(Kit.Hex("#e4572e"), .35f); var sapM = Kit.Lit(Kit.Hex("#1c2230"), .1f);
+            // r5: koyu raket mavi kortta kayboluyordu; açık çerçeve + mercan yüz, koyu sap. 2026-12-10: oyuncunun çerçevesi giyili raket rengi.
+            var govde = Kit.Lit(gor != null ? gor.raket : Kit.Hex("#f2f4f7"), .45f); var yuz = Kit.Lit(Kit.Hex("#e4572e"), .35f); var sapM = Kit.Lit(Kit.Hex("#1c2230"), .1f);
             var sap = Kit.Prim(PrimitiveType.Cylinder, "sap", kok, new Vector3(0, 0, .10f * K), new Vector3(.034f, .10f, .034f) * K, sapM, true); sap.transform.localRotation = Quaternion.Euler(90, 0, 0);
             Kit.Prim(PrimitiveType.Cylinder, "kafa", kok, new Vector3(0, 0, .325f * K), new Vector3(.26f * K, .019f * K, .27f * K), govde, true);
             Kit.Prim(PrimitiveType.Cylinder, "yuz", kok, new Vector3(0, 0, .325f * K), new Vector3(.215f * K, .0205f * K, .225f * K), yuz);

@@ -3,6 +3,10 @@
 // kareler çeker ve rapor.txt'ye ölçüm yazar. Game katmanının gerçek Unity'de çalıştığının tek kanıtı budur.
 // Kareler: ilk kare, servis, ralli boyunca aralıklı kareler, ilk cam teması, ilk sayı yazısı, tablet ve küçük telefon oranı.
 // Ölçüm: kare süresi (yazılım GL olduğu için yalnız göreli), kare başı bellek tahsisatı, günlüğe düşen hata sayısı.
+// 2026-12-10 menü (yön C): bot maçından önce 40–42 menü kareleri (sabit ilerleme, PlayerPrefs'e yazılmaz), maç bölümünden
+// sonra 43 maç sonu kartı, en sonda küçük telefonda 44–45 menü; rapora "menu uss_kural <n> font <ad|YOK> yazi_tasma <n>"
+// satırı: ilk gerçek render stilin ve yazı tipinin yüklenip yüklenmediğini ve yazı taşmasını söyler. Bot maçı kareleri eski
+// görünümle (varsayılan ilerleme) çekilir ki önceki koşularla kıyaslanabilsin.
 using System.Collections;
 using System.IO;
 using System.Text;
@@ -13,7 +17,9 @@ namespace PadelSmash.Game
 {
     public class EkranTuru : MonoBehaviour
     {
-        public GameRoot root; string dir; readonly StringBuilder rap = new StringBuilder(); int hata;
+        public GameRoot root; string dir; readonly StringBuilder rap = new StringBuilder(); int hata, tasma;
+        // Sabit tur ilerlemesi: Sv 7, 1250 jeton, 5 yetenek puanı, Kulüp turnuvası 2/3; sahip: at kuyruğu, mercan forma, beyaz bant.
+        const string TUR_IL = "PI1|7|40|1250|5|30|18|1|1|2|0|2,3,1,2,1|3,5,1,3|1,2,0,1";
 
         public static string Dizin()
         {
@@ -39,6 +45,15 @@ namespace PadelSmash.Game
             float ab = Time.unscaledTime; bool ac = false;
             while (root.AcilisAcik && Time.unscaledTime - ab < 15) { if (!ac && root.AcilisLamba >= 2) { ac = true; yield return Cek("0a_acilis"); } yield return null; }
             rap.AppendLine("acilis sure_sn " + (Time.unscaledTime - ab).ToString("0.0") + (root.AcilisAcik ? " BITMEDI" : "") + (ac ? "" : " kare_yok"));
+            // Menü: Oyna, Karakter (Kıyafet, satın alınabilir "Limon" seçili), Yetenekler (Servis, yükseltilebilir).
+            root.TurIlerleme(Ilerleme.Yukle(TUR_IL)); root.MenuAc(0);
+            yield return Bekle(12); yield return MenuCek("40_menu_oyna");
+            if (root.Menu != null)
+            {
+                root.Menu.TurSec(Slot.Kiyafet, 3); root.Menu.SayfaAc(1, false); yield return Bekle(12); yield return MenuCek("41_menu_karakter");
+                root.Menu.TurYetenek(0); root.Menu.SayfaAc(2, false); yield return Bekle(12); yield return MenuCek("42_menu_yetenek");
+            }
+            root.TurIlerleme(Ilerleme.Yukle(null));   // bot maçı varsayılan görünümle
             // Sabit tohumlu bot maçı: dört sporcuyu da yapay zekâ oynatır, kareler koşudan koşuya karşılaştırılabilir.
             root.YeniMac(new MacAyar { tohum = 20261208, insanBot = true });
             for (int i = 0; i < 10; i++) yield return null;
@@ -67,6 +82,10 @@ namespace PadelSmash.Game
             for (int i = 0; i < 4; i++) rap.AppendLine("ayak " + i + " " + root.AyakTani(i));
             rap.AppendLine("kamera " + root.KameraTani());
             rap.AppendLine("mac sayi " + mac.sayiNo + " vurus " + mac.toplamVurus + " skor_oyun " + mac.skor.SetOyunu(0) + "-" + mac.skor.SetOyunu(1));
+            // Maç sonu kartı: tur ilerlemesine bir galibiyet (günün ilki, basamak atlar); kart yalnız gösterilir, kayıt yok.
+            { var il2 = Ilerleme.Yukle(TUR_IL); var od = il2.MacBitti(true, 20000); root.TurIlerleme(il2); root.SonucGoster(od); }
+            yield return Bekle(12); yield return MenuCek("43_mac_sonu");
+            root.TurIlerleme(Ilerleme.Yukle(null));
             // Kamera eğimi adayları ve kort temaları (2026-12-10): ralli ortasından aynı tohumla kareler; seçim yasin'in.
             float[] egim = { 54f, 46f, 38f };
             for (int e = 0; e < egim.Length; e++) { root.EgimKur(egim[e]); yield return RalliKare("20_egim_" + egim[e].ToString("0")); }
@@ -76,6 +95,10 @@ namespace PadelSmash.Game
             // Başka oranlar: tablet (3:4) ve küçük telefon (9:16). Kadraj ekran oranına göre yeniden çözülür.
             yield return Boyut(768, 1024, "10_tablet");
             yield return Boyut(320, 568, "11_kucuk_telefon");
+            // Küçük telefonda menü (uzun Türkçe satırlar taşmasın): Oyna ve Karakter.
+            root.TurIlerleme(Ilerleme.Yukle(TUR_IL)); root.MenuAc(0); yield return Bekle(12); yield return MenuCek("44_menu_kucuk_oyna");
+            if (root.Menu != null) { root.Menu.TurSec(Slot.Kiyafet, 3); root.Menu.SayfaAc(1, false); yield return Bekle(12); yield return MenuCek("45_menu_kucuk_karakter"); }
+            rap.AppendLine("menu " + (root.Menu != null ? root.Menu.Tani() : "YOK") + " yazi_tasma " + tasma);
             rap.AppendLine("hata_sayisi " + hata);
             File.WriteAllText(Path.Combine(dir, "rapor.txt"), rap.ToString());
             Debug.Log("EkranTuru bitti, hata " + hata);
@@ -90,6 +113,13 @@ namespace PadelSmash.Game
             while (Time.unscaledTime - b < 12 && !(root.Mac.faz == Faz.Ralli && root.Mac.ralliVurus >= 3)) yield return null;
             for (int i = 0; i < 6; i++) yield return null;
             yield return Cek(ad);
+        }
+
+        static IEnumerator Bekle(int kare) { for (int i = 0; i < kare; i++) yield return null; }
+        IEnumerator MenuCek(string ad)
+        {
+            yield return Cek(ad);
+            if (root.Menu != null) tasma += root.Menu.YaziTasma(ad, rap);
         }
 
         IEnumerator Boyut(int w, int h, string ad)

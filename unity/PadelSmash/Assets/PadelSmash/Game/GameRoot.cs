@@ -1,8 +1,11 @@
 // Oyunun kökü (Birdie GameRoot kalıbı): sahne boş, her şey burada koddan kurulur. İlk iskelet (2026-12-08): tek maç,
 // kamera, kort, top, dört yer tutucu sporcu, kaydırma girdisi, olayların ses kanalı ve geçici skor yazısı.
 // Hesap Core'da: burası Mac.Guncelle çağırır, sporcu/top alanlarını çizer, olay kuyruğunu sese ve yazıya çevirir.
-// Henüz yok (sıradaki işler): menüler ve kalıcı HUD (UI Toolkit), haptic (Birdie Yerel), gerçek karakter ve klipler,
-// kalite ayarı (Birdie Kalite), ekran turu (-bsekran), kariyer/ekonomi katmanları.
+// Akış (2026-12-10, menü yön C): açılış → menü (UI Toolkit, Game/UI/MenuKok) → "Oyna" kariyer maçı → maç sonu kartı → menü.
+// Durum tek alanda (Durum): Menu ve Sonuc'ta benzetim durur ve oyun girdisi kapalıdır, IMGUI skor şeridi yalnız Mac'ta çizilir.
+// İlerleme Core/Ilerleme; PlayerPrefs "ps_ilerleme"ye yalnız maç bitince ve satın alma/giyme/yükseltmede yazılır, ralli
+// sırasında asla. Ekran turu (-bsekran) PlayerPrefs'e hiç yazmaz ve bot maçları ilerleme vermez.
+// Henüz yok: kalıcı HUD'un UI Toolkit'e taşınması, haptic köprüsü (Birdie Yerel), kalite ayarı (Birdie Kalite).
 using System.Collections.Generic;
 using UnityEngine;
 using PadelSmash.Core;
@@ -18,6 +21,15 @@ namespace PadelSmash.Game
         public string AyakTani(int i) { var v = sporcuV[i]; return v == null ? "yok" : v.TaniHamKayma.ToString("0.0") + " -> " + v.TaniKayma.ToString("0.0") + " cm/sn adim " + v.TaniAdim; }
         public string KameraTani() { return kamera != null ? kamera.Tani() : "yok"; }
         public int AcilisLamba { get { return acilis != null ? acilis.YananLamba : 4; } }
+
+        // ---- Menü ve ilerleme (2026-12-10) ----
+        public enum EkranDurum { Menu, Mac, Sonuc }
+        public EkranDurum Durum { get; private set; }
+        Ilerleme ilerleme; MenuKok menu; float sonucT = -1; bool sonKazandi;
+        public Ilerleme Ilerleme { get { return ilerleme; } }
+        public MenuKok Menu { get { return menu; } }
+        const string KAYIT = "ps_ilerleme";
+        static bool Tur { get { return EkranTuru.Dizin() != null; } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() { new GameObject("Padel").AddComponent<GameRoot>(); }
@@ -39,9 +51,10 @@ namespace PadelSmash.Game
 #else
             Physics.autoSimulation = false;
 #endif
-            // Kort seçim menüsü gelene kadar: her açılış ve her yeni maç sıradaki zeminde başlar (testçi beşini de görsün).
+            // 2026-12-10: kort kariyer basamağından gelir (Ilerleme.BasamakKort); eski "her açılış sıradaki zemin" dönüşü kalktı.
             // Ekran turu hep tema 0 ile başlar ki kareler koşudan koşuya kıyaslanabilsin.
-            TemaKur(EkranTuru.Dizin() != null ? 0 : PlayerPrefs.GetInt(TEMA_ANAHTAR, -1) + 1); topV = TopView.Build(transform); sfx = Sfx.Build(transform);
+            ilerleme = Ilerleme.Yukle(Tur ? null : PlayerPrefs.GetString(KAYIT, ""));
+            TemaKur(Tur ? 0 : Ilerleme.BasamakKort(ilerleme.basamak)); topV = TopView.Build(transform); sfx = Sfx.Build(transform);
             his = His.Build(transform, sfx, cam, topV); kamera = Kamera.Build(cam);
             if (EkranTuru.Dizin() != null)
             {   // Yalnız CI (-bsekran <klasör>). xvfb'de pencere odak almaz ve ekran 0 Hz'dir: arka planda çalışma ve dikey
@@ -49,21 +62,23 @@ namespace PadelSmash.Game
                 Application.runInBackground = true; QualitySettings.vSyncCount = 0;
                 gameObject.AddComponent<EkranTuru>().root = this;
             }
-            YeniMac();
+            MacKur(MenuAyar()); Durum = EkranDurum.Menu;
+            menu = MenuKok.Kur(this);
             // Açılış: sahne Awake'te eşzamanlı kurulduğu için yükleme burada bitmiştir (Ilerleme 1). Karakter, klip ve menü
             // yüklemesi gelince aşamalar Ilerleme'ye yazılır; lambalar ona göre yanar.
             acilis = Acilis.Build(transform); if (acilis != null) acilis.Ilerleme = 1f;
         }
 
-        void YeniMac() { YeniMac(new MacAyar { tohum = (uint)System.Environment.TickCount | 1u }); }
+        // Menünün arkasındaki duran maç: oyuncu servis atmıyor (servis pozu yerine hazır duruş; karakter önizlemesi de bunu çizer).
+        static MacAyar MenuAyar() { return new MacAyar { tohum = 7, ilkServis = 1 }; }
 
         // Kort teması (2026-12-10, yasin: "Farklı zemin kortlar bulunsun"). Zemin, cam, çevre ve ışık birlikte değişir; kort
-        // ölçüsü ve top fiziği aynıdır (padelde zemin halıdır, renk ve çevre değişir). Seçim menüsü gelene kadar son tema
-        // PlayerPrefs'te tutulur; kurulum yalnız maç arasında çağrılır (zemin dokusu üretimi onlarca ms, ralliye düşmesin).
-        const string TEMA_ANAHTAR = "ps_tema"; Light sun; Transform kortKok, cevreKok;
+        // ölçüsü ve top fiziği aynıdır (padelde zemin halıdır, renk ve çevre değişir). 2026-12-10: tema kariyer basamağından
+        // (menü), PlayerPrefs'e yazılmaz. Kurulum yalnız maç arasında çağrılır (zemin dokusu üretimi onlarca ms, ralliye düşmesin).
+        Light sun; Transform kortKok, cevreKok;
         public void TemaKur(int i)
         {
-            Tema.Sec(i % Tema.Sayi); PlayerPrefs.SetInt(TEMA_ANAHTAR, Tema.No);
+            Tema.Sec(((i % Tema.Sayi) + Tema.Sayi) % Tema.Sayi);
             if (kortKok != null) Destroy(kortKok.gameObject); if (cevreKok != null) Destroy(cevreKok.gameObject);
             kortKok = KortView.Build(transform); cevreKok = CevreView.Build(transform);
             var t = Tema.Aktif;
@@ -76,17 +91,90 @@ namespace PadelSmash.Game
         // 2026-12-10 21:08 yasin üç aday kareden (54/46/38) "B. 46 derece"yi seçti: gövde ve vuruş kolu görünür, kort hâlâ büyük.
         public float Egim = 46f;
         public void EgimKur(float e) { Egim = Mathf.Clamp(e, 30f, 65f); KadrajKur(); }
-        public void YeniMac(MacAyar ayar)
+        // Maç başlatır ve menüyü kapatır (ekran turu da bunu doğrudan çağırır: menü ve sonuç kartı gizlenir, kareler eskisi gibi).
+        public void YeniMac(MacAyar ayar) { MacKur(ayar); Durum = EkranDurum.Mac; sonucT = -1; }
+        void MacKur(MacAyar ayar)
         {
             mac = new Mac(ayar);
             Color biz = Kit.Hex("#f2f4f7"), onlar = Kit.Hex("#e4572e");
             for (int i = 0; i < 4; i++)
             {
-                if (sporcuV[i] != null) Destroy(sporcuV[i].gameObject);
-                sporcuV[i] = SporcuView.Build(transform, mac.s[i], i < 2 ? biz : onlar);
+                if (sporcuV[i] != null) { sporcuV[i].gameObject.SetActive(false); Destroy(sporcuV[i].gameObject); }
+                sporcuV[i] = i == 0 ? OyuncuKur() : SporcuView.Build(transform, mac.s[i], i < 2 ? biz : onlar);
             }
             mesaj = ""; KadrajKur();
         }
+
+        // Oyuncunun görünümü giydiklerinden (Ilerleme): saç anahtarı, forma, raket, aksesuar (kafa bandı / bileklik) rengi.
+        SporcuView OyuncuKur()
+        {
+            var g = new SporcuView.Gorunum();
+            var sac = ilerleme.GiyiliEsya(Slot.Sac); if (!string.IsNullOrEmpty(sac.anahtar)) g.sac = sac.anahtar;
+            var rk = ilerleme.GiyiliEsya(Slot.Raket); if (rk.renk != null) g.raket = Kit.Hex(rk.renk);
+            var ak = ilerleme.GiyiliEsya(Slot.Aksesuar); g.aksesuar = ak.anahtar ?? "yok"; if (ak.renk != null) g.aksRenk = Kit.Hex(ak.renk);
+            var ki = ilerleme.GiyiliEsya(Slot.Kiyafet);
+            return SporcuView.Build(transform, mac.s[0], ki.renk != null ? Kit.Hex(ki.renk) : Kit.Hex("#f2f4f7"), g);
+        }
+        // Menüde giyince/alınca: yalnız oyuncunun görünümü yeniden kurulur (maç arası; FBX örneği birkaç ms, ralliye düşmez).
+        public void GorunumYenile()
+        {
+            if (mac == null) return;
+            if (sporcuV[0] != null) { sporcuV[0].gameObject.SetActive(false); Destroy(sporcuV[0].gameObject); }
+            sporcuV[0] = OyuncuKur(); sporcuV[0].Ciz(mac, 0, 0);
+        }
+
+        // "Oyna": kariyer maçı. Basamağın rakip/ortak becerisi ve yetenek bonusları maç ayarına, kort basamağın teması.
+        public void Oyna()
+        {
+            var ayar = new MacAyar { tohum = (uint)System.Environment.TickCount | 1u };
+            ilerleme.Uygula(ayar);
+            int k = Ilerleme.BasamakKort(ilerleme.basamak); if (k % Tema.Sayi != Tema.No || kortKok == null) TemaKur(k);
+            YeniMac(ayar);
+        }
+        // Maç sonu kartı "Devam": menüye, arkada duran yeni bir maçla (basamak atlandıysa yeni kortla).
+        public void MenuyeDon() { MenuAc(0); }
+        public void MenuAc(int sayfa)
+        {
+            if (!Tur) { int k = Ilerleme.BasamakKort(ilerleme.basamak); if (k % Tema.Sayi != Tema.No) TemaKur(k); }
+            MacKur(MenuAyar()); Durum = EkranDurum.Menu; sonucT = -1;
+            if (menu != null) { menu.Kirlet(); menu.SayfaAc(sayfa, false); }
+        }
+        // Maç sonu kartını gösterir (akış MacSonu'ndan; ekran turu hazır ödülle doğrudan).
+        public void SonucGoster(MacOdul o) { Durum = EkranDurum.Sonuc; sonucT = -1; if (menu != null) menu.SonucGoster(o); }
+        void MacSonu()
+        {
+            var o = ilerleme.MacBitti(sonKazandi, GunNo()); Kaydet(); SonucGoster(o);
+        }
+        static int GunNo() { return (int)(System.DateTime.Now.Date - new System.DateTime(1970, 1, 1)).TotalDays; }   // yerel gün (günün ilk galibiyeti)
+        public void Kaydet() { if (Tur) return; PlayerPrefs.SetString(KAYIT, ilerleme.Kaydet()); PlayerPrefs.Save(); }
+        // Ekran turu: sabit ilerleme (PlayerPrefs'e yazılmaz), oyuncu görünümü ona göre.
+        public void TurIlerleme(Ilerleme il) { if (il == null) return; ilerleme = il; GorunumYenile(); if (menu != null) menu.Kirlet(); }
+
+        // Karakter önizlemesi (menü Karakter sayfası): ayrı, kapalı bir kamera oyuncuyu önden çerçeveler ve verilen dokuya bir kez
+        // çizer. Diğer üç sporcu ve top o çizim için gizlenir. Kare başı değil: yalnız sayfa açılınca ve görünüm değişince.
+        Camera onizCam; readonly List<Renderer> onizGizli = new List<Renderer>(64);
+        public bool OnizlemeCiz(RenderTexture rt)
+        {
+            if (rt == null || sporcuV[0] == null) return false;
+            if (onizCam == null)
+            {
+                var g = new GameObject("onizleme_kamera"); g.transform.SetParent(transform, false); onizCam = g.AddComponent<Camera>(); onizCam.enabled = false;
+                onizCam.fieldOfView = 28; onizCam.nearClipPlane = .2f; onizCam.farClipPlane = 60; onizCam.clearFlags = CameraClearFlags.SolidColor;
+                onizCam.allowMSAA = false; onizCam.allowHDR = false;
+            }
+            onizCam.backgroundColor = cam.backgroundColor;
+            // figür ~2,1 m (BUYUT); 28° dikey açıyla 4,7 m'den 2,3 m görünür. Biraz sağdan ve yukarıdan: yüz ve raket kolu birlikte.
+            Vector3 p = sporcuV[0].transform.position;
+            onizCam.transform.position = p + new Vector3(.7f, 1.55f, 4.6f); onizCam.transform.LookAt(p + new Vector3(0, 1.08f, 0));
+            onizGizli.Clear();
+            for (int i = 1; i < 4; i++) if (sporcuV[i] != null) Gizle(sporcuV[i].transform);
+            if (topV != null) Gizle(topV.transform);
+            var once = RenderTexture.active; onizCam.targetTexture = rt; onizCam.Render(); onizCam.targetTexture = null; RenderTexture.active = once;
+            for (int i = 0; i < onizGizli.Count; i++) if (onizGizli[i] != null) onizGizli[i].enabled = true;
+            onizGizli.Clear();
+            return true;
+        }
+        void Gizle(Transform t) { foreach (var r in t.GetComponentsInChildren<Renderer>()) if (r.enabled) { r.enabled = false; onizGizli.Add(r); } }
 
         // Kadraj: dikey ekranda 10 m genişliğindeki kortun yakın köşeleri ve uzak duvarın üstü görünsün. Eğim sabit, uzaklık
         // ekran oranına göre aranır (düz perspektif; Birdie tuzağı: kaydırılmış izdüşüm kortu çarpıtır).
@@ -119,7 +207,8 @@ namespace PadelSmash.Game
         {
             if (Screen.width != kadrajW || Screen.height != kadrajH) KadrajKur();
             float dt = Mathf.Min(Time.unscaledDeltaTime, .05f);
-            if (!duraklat && !AcilisAcik)
+            if (sonucT > 0) { sonucT -= dt; if (sonucT <= 0) { sonucT = -1; MacSonu(); } }
+            if (!duraklat && !AcilisAcik && Durum == EkranDurum.Mac)
             {
                 if (!mac.ayar.insanBot) Girdi();
                 // Vuruş duraklaması (hit-stop): His sert vuruşta zamanı kısa süre durdurur; benzetim ve pozlar onunla ölçeklenir.
@@ -168,7 +257,7 @@ namespace PadelSmash.Game
         {
             float k = 640f / Mathf.Max(1, Screen.height), ms = Time.unscaledTime * 1000f;
             var p = new Iz { x = ham.x * k, y = (Screen.height - ham.y) * k, t = ms };   // y aşağı artar (Core: yukarı kaydırma dy < 0)
-            if (down) { iz.Clear(); basili = true; basYer = new Vector2(p.x, p.y); basT = ms; if (mac.faz == Faz.Bitti) { TemaKur(Tema.No + 1); YeniMac(); basili = false; return; } }
+            if (down) { iz.Clear(); basili = true; basYer = new Vector2(p.x, p.y); basT = ms; if (mac.faz == Faz.Bitti) { basili = false; return; } }   // maç bitti: sonuç kartı gelir
             if (!basili) return;
             if (iz.Count < 64) iz.Add(p); else iz[63] = p;
             if (!up) return;
@@ -220,7 +309,11 @@ namespace PadelSmash.Game
                     case Ev.ServisHata: Mesaj("Servis hatası", .8f); break;
                     case Ev.CiftHata: Mesaj("Çift hata", 1f); break;
                     case Ev.Let: Mesaj("Tekrar", .8f); break;
-                    case Ev.Mac: Mesaj(e.kim == 0 ? "Maçı kazandın" : "Maç rakibin", 99); break;
+                    case Ev.Mac:
+                        Mesaj(e.kim == 0 ? "Maçı kazandın" : "Maç rakibin", 99);
+                        // kariyer maçı: yazı bir an okunsun, sonra sonuç kartı (ödül ve kayıt orada). Bot maçı (ekran turu) ilerleme vermez.
+                        if (!mac.ayar.insanBot && Durum == EkranDurum.Mac) { sonKazandi = e.kim == 0; sonucT = 1.4f; }
+                        break;
                 }
             }
             mac.OlaylariBosalt();
@@ -285,7 +378,7 @@ namespace PadelSmash.Game
 
         void OnGUI()
         {
-            if (mac == null || AcilisAcik || Event.current.type != EventType.Repaint) return;
+            if (mac == null || AcilisAcik || Durum != EkranDurum.Mac || Event.current.type != EventType.Repaint) return;
             float u = Mathf.Min(Screen.width / 390f, Screen.height / 845f); int ekran = Screen.width * 8192 + Screen.height;
             if (hEkran != ekran || hKutu == null) { hEkran = ekran; HudKur(u); }
             var sk = mac.skor; bool tb = sk.TieBreakMi || sk.SuperTieBreakMi;
@@ -334,7 +427,6 @@ namespace PadelSmash.Game
             // sayı sonucu ortada, ipucu altta (güvenli alanın içinde)
             if (mesajT > 0 && mesaj.Length > 0) Hap(Screen.height * .38f, mesaj, hMesaj, u);
             else if (mac.faz == Faz.ServisBekle && mac.servisci == 0 && mac.araT <= 0) Hap(Screen.height - alt - 56 * u, "Servis için yukarı kaydır", hHap, u);
-            else if (mac.faz == Faz.Bitti) Hap(Screen.height * .46f, "Yeni maç için dokun", hHap, u);
         }
     }
 }

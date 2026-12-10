@@ -12,19 +12,21 @@ namespace PadelSmash.Test
     {
         public static bool ayrinti = Environment.GetEnvironmentVariable("BOTMAC_AYRINTI") == "1";
 
-        struct Ozet { public int mac, kazan0, sayi, vurus, bitmeyen, nan, cift, servisHata, as_; public int[] neden; public int[] tur; public int duvarCikisi, vole, enUzun; public double sure; public int oyVurus, oyHata, oyKazanan, oyFile; public int[] kv, kh, kk; public int guc, gucHazirsiz, odulYanlis, zincirMax; public int[] odul; }
+        internal struct Ozet { public int mac, kazan0, sayi, vurus, bitmeyen, nan, cift, servisHata, as_; public int[] neden; public int[] tur; public int duvarCikisi, vole, enUzun; public double sure; public int oyVurus, oyHata, oyKazanan, oyFile; public int[] kv, kh, kk; public int guc, gucHazirsiz, odulYanlis, zincirMax; public int[] odul; public int sayi0; }
 
         // Oyuncu botları (2026-12-10 denge): Rastgele = jest, yön ve zamanlama rastgele (beceri yok); Akilli = duruma uyan jest,
         // çoğunlukla tam orta zamanlama; Dokunus = yalnız dokunur (Yardımlı'da gerçek acemi).
         public enum Bot { Rastgele, Akilli, Dokunus }
 
-        static Ozet Kos(int n, uint tohum0, float ortak, float rakip, float insan, bool insanBot, bool kolay, int yari = 0, Bot bot = Bot.Rastgele)
+        // ayarla (2026-12-10, IlerlemeTest): maç ayarına ek değişiklik (yetenek bonusları); null = eski davranış.
+        internal static Ozet Kos(int n, uint tohum0, float ortak, float rakip, float insan, bool insanBot, bool kolay, int yari = 0, Bot bot = Bot.Rastgele, Action<MacAyar> ayarla = null)
         {
             var o = new Ozet { neden = new int[16], tur = new int[16], kv = new int[4], kh = new int[4], kk = new int[4], odul = new int[4] };
             for (int m = 0; m < n; m++)
             {
                 var ma = new MacAyar { tohum = tohum0 + (uint)m, insanBot = insanBot, kolay = kolay, ortakBeceri = ortak, rakipBeceri = rakip, insanBeceri = insan, ilkServis = m % 2 };
                 if (yari == 1) YariYap(ma);
+                if (ayarla != null) ayarla(ma);
                 var mac = new Mac(ma); int sonVuran = -1;
                 uint rs = tohum0 * 7919u + (uint)m | 1u; Func<float> r = () => { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return (rs & 0xFFFFFF) / (float)0x1000000; };
                 int kare = 0; const float dt = 1f / 60f; bool bitti = false;
@@ -49,6 +51,7 @@ namespace PadelSmash.Test
                         if (e.tur == Ev.Sayi && sonVuran >= 0) { if (e.kim == sonVuran / 2) o.kk[sonVuran]++; else o.kh[sonVuran]++; }
                         if (e.tur == Ev.Vurus && e.vurus != Vurus.Servis) o.kv[e.kim]++;
                         if (e.tur == Ev.Sayi && sonVuran == 0) { if (e.kim == 0) o.oyKazanan++; else { o.oyHata++; if (e.neden == Neden.File) o.oyFile++; } }
+                        if (e.tur == Ev.Sayi && e.kim == 0) o.sayi0++;
                         if (e.tur == Ev.Sayi) { o.sayi++; o.neden[(int)e.neden]++; if ((int)e.a > o.enUzun) o.enUzun = (int)e.a; if (e.neden == Neden.CiftSekme && (int)e.a == 1) o.as_++; }
                         else if (e.tur == Ev.Vurus) { sonVuran = e.kim; if (e.kim == 0 && e.vurus != Vurus.Servis) o.oyVurus++; o.vurus++; o.tur[(int)e.vurus]++; if (mac.s[e.kim].duvarCikisi) o.duvarCikisi++; }
                         else if (e.tur == Ev.CiftHata) o.cift++;
@@ -87,7 +90,7 @@ namespace PadelSmash.Test
         }
 
         static void YariYap(MacAyar a) { a.yardim = Yardim.YariYardimli; }   // YARI_KOS
-        static void Yaz(string ad, Ozet o)
+        internal static void Yaz(string ad, Ozet o)
         {
             Console.WriteLine("  " + ad + ": maç " + o.mac + ", taraf0 %" + (100 * o.kazan0 / Math.Max(1, o.mac)) + ", sayı başı vuruş " + (o.vurus / (double)Math.Max(1, o.sayi)).ToString("0.0") + ", en uzun " + o.enUzun
  + (o.oyVurus > 0 ? ", oyuncu: vuruş " + o.oyVurus + " hata %" + (100.0 * o.oyHata / o.oyVurus).ToString("0.0") + " (file %" + (100.0 * o.oyFile / o.oyVurus).ToString("0.0") + ") kazanan %" + (100.0 * o.oyKazanan / o.oyVurus).ToString("0.0") : "")

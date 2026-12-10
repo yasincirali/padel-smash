@@ -60,6 +60,10 @@ namespace PadelSmash.Core
         public bool insanBot;             // oyuncuyu da yapay zekâ oynatır (bot maçı, vitrin)
         public float ortakBeceri = .6f, rakipBeceri = .5f, insanBeceri = .6f;
         public int ilkServis = 0;
+        // Yetenek bonusları (2026-12-10, ilerleme çekirdeği; Ilerleme.Uygula yazar): oran, 0 = bonus yok (eski davranış birebir).
+        // Yalnız oyuncuya (s[0]) uygulanır: servis hızı, smaç hızı, kesik topun ilk sekmeden sonraki hızı, cam sonrası vuruşun
+        // sapması, koşu hızı. Seviye başı oranlar Ilerleme'de (tahmin, yasin onaylamadı); tavanda bile zamanlama belirleyici kalır.
+        public float yServis, ySmac, yKesik, yCam, yAyak;
     }
 
     public class Mac
@@ -84,6 +88,10 @@ namespace PadelSmash.Core
         public Odul sonOdul { get; private set; }
         // Son vuruşun zayıflığı (0 sağlam … 1 hazır top), oyuncu vuruşunda dolar; YZ cezalandırmak için okur (2026-12-10 denge).
         float topZayif; int sonVuranI = -1;
+        // Kesik vuruş yeteneği (2026-12-10): oyuncunun kesik topu ilk zemin sekmesinden sonra (1 − yKesik) hızla çıkar (daha yavaş
+        // ve alçak). Dönüşü artırmak yerine sekme sonrası hız ölçeklenir: uçuş ve hedef aynı kalır, etki tasarım sayfasındaki
+        // "sektikten sonra %2 yavaş/alçak" tanımına birebir uyar. Tahmin aynı ölçeklemeyi yapar ki YZ'nin planı canlı topla eş olsun.
+        bool kesikBonus;
 
         // Olay kuyruğu: görünüm her kare okur, sonra OlaylariBosalt çağırır.
         public readonly Olgu[] olgu = new Olgu[32]; public int olguN;
@@ -108,6 +116,7 @@ namespace PadelSmash.Core
             ayar = a; rs = a.tohum * 2654435761u | 1u; top.tohum = rs ^ 0x9E3779B9u | 1u;
             for (int i = 0; i < 4; i++) s[i] = new Sporcu { taraf = i / 2, no = i % 2 };
             s[0].insan = true; s[0].beceri = a.insanBeceri; s[1].beceri = a.ortakBeceri; s[2].beceri = s[3].beceri = a.rakipBeceri;
+            s[0].hiz *= 1 + a.yAyak;   // Ayak hızı yeteneği (2026-12-10): Planla aynı hızı kullanır, yetişme planı tutarlı kalır
             skor.Sifirla(a.skor, a.ilkServis);
             kural.letErtele = true;   // 2026-12-10 kural denetimi (FIP Kural 9): file servisi kararı ikinci sekmeye/tele kadar bekler
             ServisKur(.6f);
@@ -230,6 +239,7 @@ namespace PadelSmash.Core
                         Yay(t.yuzey == Yuzey.Zemin ? Ev.Zemin : t.yuzey == Yuzey.Cam ? Ev.Cam : t.yuzey == Yuzey.Tel ? Ev.Tel : t.yuzey == Yuzey.File ? Ev.File : t.yuzey == Yuzey.Bant ? Ev.Bant : Ev.Disari, -1, t.x, t.y, t.z, t.hiz);
                         Karar kr = kural.TemasAl(ref t);
                         if (kr != Karar.Yok) { KararUygula(kr); return; }
+                        if (kesikBonus && t.yuzey == Yuzey.Zemin) { KesikSekme(top); kesikBonus = false; }
                         if (t.yuzey == Yuzey.Bant || t.yuzey == Yuzey.File) Tahmin();   // file topun yolunu değiştirdi
                     }
                     if (alan >= 0) { var a = s[alan]; if (!a.insan || ayar.insanBot) YzVurusDene(a); }
@@ -305,6 +315,11 @@ namespace PadelSmash.Core
             // eskiden dönüş değeri yok sayılıyordu, karar çıksa canli kapanır ama top uçmaya devam ederdi (ralli asılı kalırdı).
             a.duvarCikisi = !servis && kural.duvarSonrasi;
             if (!servis) { Karar vk = kural.Vurus(a.taraf, top.y); if (vk != Karar.Yok) { KararUygula(vk); return; } }
+            // Yetenek bonusları yalnız oyuncuda (2026-12-10): servis ve smaç hızı çözücüye giden hız çarpanından; çözücü hedefi korur.
+            // Kesik bonusu: kavisli kesik vuruş ve doğası kesik olan bandeja/víbora/dejada/blok (servis hariç).
+            bool oyuncu = a == s[0];
+            if (oyuncu) { if (servis) guc *= 1 + ayar.yServis; else if (tur == Vurus.Remate) guc *= 1 + ayar.ySmac; }
+            kesikBonus = oyuncu && ayar.yKesik > 0 && (!float.IsNaN(spin) || tur == Vurus.Bandeja || tur == Vurus.Vibora || tur == Vurus.Dejada || tur == Vurus.Blok);
             float hx = tx + Gauss() * sapma, hy = ty + Gauss() * sapma * 1.3f;
             // Hedef hep karşı yarıda kalsın (hata topu fileye ya da dışarı taşıyabilir; kendi sahasına nişan almaz).
             float ys = YSign(a.taraf); if (hy * ys > -.4f) hy = -.4f * ys;
@@ -332,17 +347,23 @@ namespace PadelSmash.Core
             Tahmin();
         }
 
+        void KesikSekme(Top t) { float f = 1 - ayar.yKesik; t.vx *= f; t.vy *= f; t.vz *= f; }
+
         // Topun yolunu ileri sar ve karşılayan çift için plan yap.
         void Tahmin()
         {
-            top.Kopyala(gTop); kural.Kopyala(gKural); pBas = saat; pN = 0;
+            top.Kopyala(gTop); kural.Kopyala(gKural); pBas = saat; pN = 0; bool kb = kesikBonus;
             for (int i = 0; i < TN; i++)
             {
                 bool bitti = false;
                 for (int k = 0; k < 2 && !bitti; k++)
                 {
                     gTop.Adim();
-                    for (int j = 0; j < gTop.temasN; j++) if (gKural.TemasAl(ref gTop.temas[j]) != Karar.Yok) { bitti = true; break; }
+                    for (int j = 0; j < gTop.temasN; j++)
+                    {
+                        if (gKural.TemasAl(ref gTop.temas[j]) != Karar.Yok) { bitti = true; break; }
+                        if (kb && gTop.temas[j].yuzey == Yuzey.Zemin) { KesikSekme(gTop); kb = false; }
+                    }
                     if (gTop.durdu) bitti = true;
                 }
                 if (bitti) break;
@@ -662,6 +683,7 @@ namespace PadelSmash.Core
             if (filede[1] && p.tur == Vurus.Sert && Math.Abs(top.y) > FILE_ONU) zayif += .3f;
             if (p.guvenli) { sapma *= .7f; zayif += .15f; }
             if (uz) sapma += UZANMA_SAPMA;
+            if (kural.duvarSonrasi) sapma *= 1 - ayar.yCam;   // Cam oyunu yeteneği (2026-12-10): camdan dönen topta nişan sapması azalır
             float gec = alan == 0 ? Clamp((planBaski - .5f) * 1.5f, 0, .75f) : 0;
             // Iyi bandı süreklidir: halkanın kenarına yaklaştıkça hata kötünün yarısına doğru artar (Yardımlı'da halka dışı da bu
             // kenardır). Dokunuş güvenli vuruştur, kenar sayılmaz.

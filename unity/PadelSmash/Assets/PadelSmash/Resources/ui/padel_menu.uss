@@ -1,0 +1,87 @@
+/* Padel menü biçimi (UI Toolkit, Game/UI/MenuKok; 2026-12-10 yasin yön C "Maç kartı"'nı seçti, tasarım sayfası padel-menu).
+   Skor tabelası dili: dev rakam, kalın çizgi, yatay üç sayfa (Oyna, Karakter, Yetenekler). Süs, gradyan, parlama yok.
+   Renk rolleri (tek yerde; kontrast tasarım sayfasında ölçüldü, WCAG):
+     kort mavisi #1a5fc4 zemin; kırık beyaz #f4f1ea bütün yazı (zeminde 5,4:1, panelde 9,0:1);
+     koyu panel #143f85 önizleme ve seçili satır; lacivert #0b1630 limon üstündeki yazı (14,2:1);
+     limon #d7f23c YALNIZ ekranın tek birincil eylemi ve seçili durum (sekme çizgisi, seçili satır kenarı, seçili yetenek çizgisi).
+     Limon kort mavisi üstünde 4,8:1: yazı olarak kullanılmaz, yalnız dolgu ve kalın çizgi.
+   Durum hiçbir yerde yalnız renkle verilmez: seçili sekme kalın yazı + alt çizgi, satır durumu yazıyla ("Giyili", "Sende",
+   fiyat, "Sv 5'te açılır"), pasif düğme yazıyla ("Eksik 1 puan", "Tavan"), seviye şeridi dolu/boş şekille + "2 / 5".
+   Yazı boyutu burada yok: USS'te rem yok, boyut koddan ekran ölçeğiyle (MenuKok.K) yazılır.
+   Birim: panel birimi (ScaleWithScreenSize, referans genişlik 350): 320 pt telefonda 1 birim 0,91 pt, 375+ pt'de ≥ 1,07 pt.
+   Basılabilir her öğe en az 48 birim (320 pt telefonda 44 pt).
+   Hareket: sayfa kayması .24 sn ease-out; kökte .az-hareket (Hareketi azalt) varken 0 sn (anında geçiş). */
+
+.pk-kok { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+/* Zemin: kort mavisi, %92 opak. Arkadaki kort sahnesi çok hafif sezilir (yasin: sahne menünün arkasında görünür kalsın), yazı
+   kontrastı düşmez: arkası koyu gece kortu, karışım saf maviden koyu olur. */
+.pk-zemin { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: rgba(26, 95, 196, 0.92); }
+.pk-govde { position: absolute; left: 0; top: 0; right: 0; bottom: 0; flex-direction: column; }
+
+.pk-yazi { color: #f4f1ea; white-space: normal; -unity-text-align: middle-left; margin: 0; padding: 0; }
+.pk-kalin { -unity-font-style: bold; }
+.pk-rakam { -unity-font-style: bold; white-space: nowrap; letter-spacing: -2px; }
+.pk-orta { -unity-text-align: middle-center; }
+.pk-sag { -unity-text-align: middle-right; }
+.pk-tek { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- üst sekmeler ---- */
+.pk-sekmeler { flex-direction: row; flex-shrink: 0; height: 48px; padding-left: 10px; padding-right: 10px; border-bottom-width: 1.5px; border-bottom-color: #f4f1ea; }
+.pk-sekme { flex-grow: 1; flex-basis: 0; height: 48px; justify-content: center; align-items: center; }
+.pk-sekme-cizgi { position: absolute; left: 8%; right: 8%; bottom: -1.5px; height: 4px; background-color: #d7f23c; border-top-left-radius: 2px; border-top-right-radius: 2px; display: none; }
+.pk-sekme--secili .pk-sekme-cizgi { display: flex; }
+
+/* ---- sayfalar: yatay şerit ---- */
+.pk-gorunum { flex-grow: 1; flex-shrink: 1; overflow: hidden; }
+.pk-serit { position: absolute; left: 0; top: 0; right: 0; bottom: 0; transition-property: translate; transition-duration: 0.24s; transition-timing-function: ease-out-cubic; }
+.az-hareket .pk-serit { transition-duration: 0s; }
+.pk-sayfa { position: absolute; top: 0; bottom: 0; width: 100%; flex-direction: column; }
+.pk-icerik { flex-grow: 1; flex-shrink: 1; }
+.pk-icerik-ic { padding-left: 16px; padding-right: 16px; padding-top: 12px; padding-bottom: 8px; }
+.pk-alt { flex-shrink: 0; padding-left: 16px; padding-right: 16px; padding-top: 8px; padding-bottom: 12px; }
+
+/* ---- düğmeler (VisualElement + Clickable; Button değil: varsayılan temanın gri .unity-button kuralları gelmesin) ---- */
+.pk-dugme { min-height: 48px; border-radius: 10px; flex-direction: row; justify-content: center; align-items: center; padding-left: 14px; padding-right: 14px; padding-top: 6px; padding-bottom: 6px; }
+.pk-dugme--birincil { background-color: #d7f23c; min-height: 56px; }
+.pk-dugme--birincil .pk-yazi { color: #0b1630; }
+.pk-dugme--birincil:active { background-color: #c3dd2c; }
+.pk-dugme--pasif { background-color: rgba(0, 0, 0, 0); border-width: 1.5px; border-color: rgba(244, 241, 234, 0.7); min-height: 56px; }
+.pk-dugme--ikon { width: 48px; height: 48px; padding: 0; }
+.pk-dugme--ikon:active { background-color: #143f85; }
+.pk-yakinda { min-height: 48px; margin-top: 8px; border-radius: 10px; border-width: 1.5px; border-color: rgba(244, 241, 234, 0.55); flex-direction: row; align-items: center; justify-content: center; padding-left: 12px; padding-right: 12px; }
+.pk-yakinda .pk-yazi { color: #f4f1ea; opacity: 0.85; }
+
+/* ---- ortak parçalar ---- */
+.pk-cizgi { height: 1.5px; background-color: #f4f1ea; margin-top: 12px; margin-bottom: 12px; flex-shrink: 0; }
+.pk-satirlar { flex-direction: row; align-items: center; }
+.pk-esnek { flex-grow: 1; flex-shrink: 1; }
+.pk-stat { flex-grow: 1; flex-basis: 0; padding-right: 8px; }
+.pk-stat--ayrac { padding-left: 12px; border-left-width: 1.5px; border-left-color: #f4f1ea; }
+.pk-panel { background-color: #143f85; border-radius: 12px; overflow: hidden; }
+.pk-onizleme { flex-shrink: 0; margin-top: 8px; margin-bottom: 8px; }
+
+/* jeton glifi: kodda çizilen halka (emoji ya da yazı tipi glifi yok); köşe yarıçapı boyuta göre koddan (USS yüzdesine güvenilmedi) */
+.pk-jeton { background-color: #f4f1ea; border-width: 1.5px; border-color: #0b1630; justify-content: center; align-items: center; flex-shrink: 0; margin-right: 5px; }
+.pk-jeton-ic { border-width: 1.5px; border-color: #0b1630; }
+/* ok (önceki / sonraki): kenarlıkları çizilmiş, 45° döndürülmüş kare */
+.pk-ok { width: 12px; height: 12px; border-left-width: 3px; border-top-width: 3px; border-color: #f4f1ea; }
+
+/* seviye ve kariyer şeridi: dolu / boş kutu (şekil + sayı; yalnız renk değil) */
+.pk-pipler { flex-direction: row; }
+.pk-pip { width: 22px; height: 10px; border-radius: 2px; border-width: 1.5px; border-color: #f4f1ea; margin-right: 4px; }
+.pk-pip--dolu { background-color: #f4f1ea; }
+
+/* Karakter listesi */
+.pk-satir { min-height: 48px; flex-direction: row; align-items: center; border-bottom-width: 1.5px; border-bottom-color: rgba(244, 241, 234, 0.45); padding-left: 8px; padding-right: 8px; }
+.pk-satir--secili { background-color: #143f85; border-width: 1.5px; border-color: #d7f23c; border-radius: 8px; }
+.pk-satir-durum { flex-direction: row; align-items: center; flex-shrink: 0; margin-left: 8px; }
+
+/* Yetenek şeridi */
+.pk-kolonlar { flex-direction: row; margin-top: 10px; }
+.pk-kolon { flex-grow: 1; flex-basis: 0; min-height: 56px; align-items: center; justify-content: flex-start; padding-top: 4px; padding-bottom: 4px; border-bottom-width: 3px; border-bottom-color: rgba(0, 0, 0, 0); }
+.pk-kolon--secili { border-bottom-color: #d7f23c; }
+.pk-cip { flex-direction: row; align-items: center; border-width: 1.5px; border-color: #f4f1ea; border-radius: 12px; padding-left: 9px; padding-right: 9px; min-height: 26px; }
+
+/* Maç sonu kartı: menü zemininde tam ekran, tek birincil eylem "Devam" */
+.pk-sonuc { position: absolute; left: 0; top: 0; right: 0; bottom: 0; flex-direction: column; }
+.pk-odul { min-height: 40px; flex-direction: row; align-items: center; border-bottom-width: 1.5px; border-bottom-color: rgba(244, 241, 234, 0.45); }
