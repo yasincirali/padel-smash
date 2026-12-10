@@ -1,0 +1,55 @@
+EkranTuru padel 6000.0.58f2 390x845 llvmpipe (LLVM 22.1.2, 256 bits)
+kare 0a_acilis
+acilis sure_sn 13.5
+kare 40_menu_oyna
+kare 41_menu_karakter
+kare 42_menu_yetenek
+sporcu 0 oyuncak · klip 73 · açık parça 6 · saç kisa · raket eksen ölçüldü · ayak işi ölçülen 13/14 run 1.91m chasse_r 0.74m p_geri_r 0.78m · alt katman 14
+sporcu 1 oyuncak · klip 73 · açık parça 8 · saç atkuyrugu · raket eksen ölçüldü · ayak işi ölçülen 13/14 run 1.91m chasse_r 0.74m p_geri_r 0.78m · alt katman 14
+sporcu 2 oyuncak · klip 73 · açık parça 8 · saç yan · raket eksen ölçüldü · ayak işi ölçülen 13/14 run 1.91m chasse_r 0.74m p_geri_r 0.78m · alt katman 14
+sporcu 3 oyuncak · klip 73 · açık parça 8 · saç topuz · raket eksen ölçüldü · ayak işi ölçülen 13/14 run 1.91m chasse_r 0.74m p_geri_r 0.78m · alt katman 14
+kare 00_ilk_kare
+kare 01_servis
+kare ralli_00
+kare ralli_01
+kare 02_cam_sonrasi
+kare 50_top_isaret
+kare ralli_02
+kare ralli_03
+kare ralli_04
+kare 03_sayi
+kare ralli_05
+kare ralli_06
+kare ralli_07
+perf kare 313 ort_ms 133.4 en_uzun_ms 374.7 tahsis_bayt_kare 7524 cop_toplama 2 (kare çekimi dahil; yazılım GL, yalnız göreli)
+ayak 0 63.1 -> 0.1 cm/sn adim 22
+ayak 1 56.9 -> 10.5 cm/sn adim 27
+ayak 2 36.2 -> 0.1 cm/sn adim 33
+ayak 3 60.2 -> 6.1 cm/sn adim 27
+kamera kamera kayma 0.28 yaw 0.3 ileri 0.12 egim 0.0 alcak 0.00 sars 0.000 olcek 0.4
+gosterge inis 3 halka 0 tik 0 kare51_yok
+mac sayi 1 vurus 8 skor_oyun 0-0
+kare 43_mac_sonu
+kare 51_vurus_halkasi
+gosterge_ek halka 1 tik 0
+kare 20_egim_54
+kare 20_egim_46
+kare 20_egim_38
+kare 30_tema_0
+tema 0 Gece mavi
+kare 30_tema_1
+tema 1 Yeşil kulüp
+kare 30_tema_2
+tema 2 Toprak rengi
+kare 30_tema_3
+tema 3 Sahil
+kare 30_tema_4
+tema 4 Salon
+10_tablet 768x1024
+kare 10_tablet
+11_kucuk_telefon 320x568
+kare 11_kucuk_telefon
+kare 44_menu_kucuk_oyna
+kare 45_menu_kucuk_karakter
+menu uss_kural 51 font NotInter-Regular yazi_tasma 0
+hata_sayisi 0
