@@ -1,16 +1,11 @@
-Dördüncü deneme sürümü. Menü hâlâ yok, oyun açılınca doğrudan bir maç başlar.
+Beşinci deneme sürümü. Artık menü var: oyun açılınca ana ekran gelir.
 
 Ne değişti, ne denemeli:
-1. Ayaklar: sporcular artık zeminde kaymamalı, adımlar gidilen yöne dönmeli. Koşarken, yana kayarken ve cama çekilirken ayaklara bak.
-2. Kamera: sabit değil. Ralli boyunca topu yumuşakça izler, serviste alçalır, sert cam vuruşunda hafif sarsılır, sayı bitince kazanana yaklaşır. Oynamayı zorlaştırıyor mu, başını döndürüyor mu bak.
-3. Tek parmak kontrol: yalnız dokunmak güvenli vuruş. Hızlı kaydırma sert vuruş, yavaş kaydırma yumuşak bırakma, aşağı doğru kaydırma kesik vuruş. Yüksek topta hızlı kaydırma smaç, yavaş kaydırma bandeja olur. Doğru anda vurursan top daha iyi gider.
-4. Vuruş hissi: her vuruşun sesi, titreşimi ve top izi farklı. Smaç, kesik vuruş, bırakma ve vole birbirinden ayırt ediliyor mu bak. Titreşim telefonda hissediliyor mu söyle.
-5. Zemin ve top: top yere değdiğinde iz ve toz, cama değdiğinde dalga görünür. Yeterli mi, fazla mı bak.
-6. Kortlar: her açılışta ve her yeni maçta sıradaki kort gelir. Gece mavi, yeşil kulüp, toprak rengi, sahil ve salon. Top ve çizgiler her zeminde rahat görünüyor mu bak.
-7. Yeni hareketler: smaç, yüksek backhand, bırakma, alçak karşılama ve hızlı cama çekilme.
+1. Top: artık daha büyük ve koyu kenarlı. Havadayken altında ince bir çizgi ve gölge yüksekliğini gösterir. Rakip vurduğunda topun senin tarafta düşeceği yerde bir halka belirir. Topun nerede olduğunu ve nereye düşeceğini rahat anlıyor musun?
+2. Ne zaman vurmalı: top sana gelirken ayağının dibinde bir halka daralır. Halka içteki halkaya oturduğunda vur. Tam anda kısa bir ses ve titreşim gelir. Topun çevresindeki hale parmağını nereden başlatacağını gösterir. Vuruştan sonra "Tam zamanında", "İyi", "Erken" ya da "Geç" yazar. Bu işaretler yeterli mi, fazla mı, söyle.
+3. Menü: üstte üç sayfa var, Oyna, Karakter ve Yetenekler. Sekmelere dokunarak ya da yana kaydırarak geç. Yazılar okunaklı mı, bir şey taşıyor ya da üst üste biniyor mu bak.
+4. Kariyer: Oyna'ya bas, mahalle kortundan başlarsın. Kazandıkça basamak atlar, yeni kortlara geçersin. Maç bitince kazandıkların görünür, Devam ile menüye dönersin.
+5. Karakter: saç, kıyafet, raket ve aksesuar seç. Jetonla satın al, giy, maçta üzerinde gör.
+6. Yetenekler: maçlardan yetenek puanı kazanırsın. Servis, smaç gücü, kesik vuruş, cam oyunu ve ayak hızını yükselt. Etkisi bilerek küçük, doğru zamanlama her zaman daha önemli.
+7. Önceki sürümden: top düşüşü ve sekmesi doğal mı, ağır çekim kısa ve hafif mi, kamera açısı rahat mı, rakipler adil mi.
 8. Genel: oyun akıcı mı, takılıyor mu, telefon ısınıyor mu.
-9. Yeni: kamera açısı biraz alçaldı, sporcuların gövdesi ve vuruş kolu daha iyi görünür. Uzak yarıyı okumak zorlaştı mı bak.
-10. Yeni: rakipler artık zayıf topu cezalandırıyor. Yanlış anda ya da topa uymayan vuruş (alçak topa sert vuruş, arkadan smaç) zayıf gider, fileye ya da cama takılabilir. Rastgele kaydırarak kazanmak zor olmalı, doğru zamanlamayla kazanmak mümkün olmalı. Zorluk adil mi söyle.
-11. Yeni: üst üste üç tam zamanlı vuruş skorun altındaki üç noktayı doldurur ve "Güç hazır" yazar. Sonraki vuruşun daha hızlı ve çizgiye yakın gider. Camdan dönen topla ya da kort dışına çıkan smaçla sayı alırsan özel yazı çıkar. Uzun rallide sağ üstte vuruş sayacı görünür.
-12. Yeni, top: ağır çekim artık yalnız vuruştan hemen önce kısa süre açılır ve daha hafiftir, top havada asılı kalmamalı. Top titremeden akmalı. Sert vuruş alçak ve hızlı gider, smaç yerden lastik gibi fırlamaz, kesik vuruş yerde alçak kalır ve yavaşlar, bırakma sekince ölür, yüksek top arka camdan geri döner. Sekme ve düşüş doğal mı, vuruşa yetişecek zaman kalıyor mu söyle.
-13. Yeni, kurallar: fileye değip kutuya düşen servis tekrar edilir, ama sonra tele değerse hatadır. Top fileyi geçmeden vurulursa sayı rakibe gider.

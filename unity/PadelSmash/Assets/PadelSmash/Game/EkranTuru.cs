@@ -106,7 +106,7 @@ namespace PadelSmash.Game
                     root.YeniMac(new MacAyar { tohum = th++, insanBot = true }); float mb = Time.unscaledTime;
                     while (!halkaCekildi && Time.unscaledTime - mb < 15)
                     {
-                        if (gos.HalkaGorunur && root.Mac.IdealKalan > 0 && root.Mac.IdealKalan <= .25f) { halkaCekildi = true; yield return Cek("51_vurus_halkasi"); }
+                        if (gos.HalkaGorunur && root.Mac.IdealKalan <= .6f)   // r21: yazılım GL'de kare 130 ms, dar aralık hiç denk gelmedi { halkaCekildi = true; yield return Cek("51_vurus_halkasi"); }
                         else yield return null;
                     }
                 }
