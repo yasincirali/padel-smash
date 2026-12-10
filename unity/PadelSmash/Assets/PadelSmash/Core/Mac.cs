@@ -12,7 +12,19 @@ namespace PadelSmash.Core
     public enum Ev { Vurus, Zemin, Cam, Tel, File, Bant, Disari, Sayi, ServisHata, CiftHata, Let, Oyun, Set, Mac, Pencere, ServisHazir }
     public enum Isabet { Kotu, Iyi, TamOrta }
 
-    public struct Olgu { public Ev tur; public int kim; public Vurus vurus; public Isabet isabet; public Neden neden; public float x, y, z, a; }
+    // jest ve kalite (2026-12-10) yalnız oyuncunun kaydırmayla vurduğu Vurus olayında dolar; YZ ve servis için Jest.Yok / 0.
+    // kalite: isabetin sürekli hâli (0 kötü … 1 tam orta; TamOrta ≥ .75, Iyi .4–.75, Kotu < .4), geri bildirim yayı için.
+    // kesik: kavisli kaydırmayla kesilmiş top (slice vole/yer vuruşu; víbora zaten kesiktir, orada false).
+    public struct Olgu { public Ev tur; public int kim; public Vurus vurus; public Isabet isabet; public Neden neden; public float x, y, z, a; public Jest jest; public float kalite; public bool kesik; }
+
+    // Tanınan kaydırma sınıfı (2026-12-10, yasin "tek parmakla rahat kontrol"; tablo docs'taki yayımlanan tasarım):
+    // tür = sınıf × bölge (file önü / dip / baş üstü). Görünüm "ne anladık"ı bununla gösterir.
+    public enum Jest { Yok, Dokunus, Hizli, Orta, Yavas, Asagi, Kavis }
+    // Yardım kademesi (Birdie adları: Yardımlı · Yarı yardımlı · Pro). Padelde koşu hep otomatik; kademe erişimi, yavaşlamayı,
+    // tam orta halkasını, "kötü yok" notunu ve yön düzeltmesini ayarlar.
+    public enum Yardim { Yardimli, YariYardimli, Pro }
+    // Kaydırmanın vuruş planı: canlı önizleme ve gerçek vuruş aynı planı kullanır (Birdie ShotPlan ilkesi).
+    public struct AtisPlani { public Vurus tur; public Jest jest; public bool kesik, guvenli; public float tx, ty, guc; }
 
     // Kaydırma girdisi (Birdie SwipeInput ile aynı anlam): dx, dy 640 px referans yükseklikte ekran pikseli (yukarı = dy < 0),
     // speed px/ms, dist = dokunuşun topun ekrandaki merkezine uzaklığı, R = isabet yarıçapı.
@@ -29,13 +41,16 @@ namespace PadelSmash.Core
         public Vurus vurus, hazir; public bool ters; public float sw, hazirT = -1;
         public float split;               // rakip vururken küçük sıçrama (1 → 0)
         public bool duvarCikisi;          // son vuruş cam sonrası alındı (klip seçimi)
+        public Jest jest; public bool kesik;   // son vuruşun kaydırma sınıfı ve kesik (slice) olup olmadığı (2026-12-10)
     }
 
     public class MacAyar
     {
         public SkorAyar skor = new SkorAyar { altinPuan = true, setOyun = 4, kazanilacakSet = 1, tieBreak = 5 };   // mobil kısa maç; mağaza sürümü ayarı sonra
         public uint tohum = 1;
-        public bool kolay = true;         // yardım kademesi: geniş erişim, derin yavaşlama (Birdie "Kolay")
+        public Yardim yardim = Yardim.Yardimli;
+        // Eski ad (2026-12-10'a kadar tek bayrak): true = Yardımlı, false = Pro. Okuyan/yazan kod kırılmasın diye özellik.
+        public bool kolay { get { return yardim == Yardim.Yardimli; } set { yardim = value ? Yardim.Yardimli : Yardim.Pro; } }
         public bool insanBot;             // oyuncuyu da yapay zekâ oynatır (bot maçı, vitrin)
         public float ortakBeceri = .6f, rakipBeceri = .5f, insanBeceri = .6f;
         public int ilkServis = 0;
@@ -117,22 +132,26 @@ namespace PadelSmash.Core
             if (Kort.TarafOf(top.y) != a.taraf || top.z < .15f || top.z > 2.9f) return false;
             if (kural.servis && kural.sek == 0) return false;                       // servis sekmeden karşılanmaz
             if (kural.servis && a != Karsilayan()) return false;                     // servisi yalnız çaprazdaki karşılar
-            float d = Hyp(top.x - a.x, top.y - a.y), r1 = a.insan && ayar.kolay ? 1.5f : 1.2f, r2 = a.insan && ayar.kolay ? 2.2f : 1.8f;
+            float d = Hyp(top.x - a.x, top.y - a.y), r1 = a.insan ? ERISIM_IC[(int)ayar.yardim] : 1.2f, r2 = a.insan ? ERISIM_DIS[(int)ayar.yardim] : 1.8f;
             if (d <= r1) return true;
             if (d <= r2 && top.z < 1.4f) { uzanma = true; return true; }
             return false;
         }
+        // Kademe başına erişim (Yardımlı, Yarı, Pro). Yardımlı ve Pro eski Kolay/Usta değerleri; Yarı ikisinin arası (2026-12-10).
+        public static readonly float[] ERISIM_IC = { 1.5f, 1.35f, 1.2f }, ERISIM_DIS = { 2.2f, 2.0f, 1.8f };
         Sporcu Karsilayan() { int rt = 1 - kural.vuran; return s[rt * 2 + (kural.servisSagdan ? 0 : 1)]; }
 
         // ---- Vuruş penceresi (Birdie ile aynı sabitler) ----
         public const float PENCERE_KOLAY = .45f, PENCERE_USTA = .6f, PENCERE_IN = .12f, PENCERE_OUT = .15f, PENCERE_VURUS_OUT = .05f;
+        public const float PENCERE_YARI = .52f;   // 2026-12-10: Yarı yardımlı, Kolay ile Usta tabanının ortası
+        public float PencereTaban() { return ayar.yardim == Yardim.Yardimli ? PENCERE_KOLAY : ayar.yardim == Yardim.YariYardimli ? PENCERE_YARI : PENCERE_USTA; }
         public float pencereK = 1; bool pencereVurus, pencereAcik;
         void PencereAdim(float dt)
         {
             bool uz; bool pencere = !ayar.insanBot && Erisim(s[0], out uz);
             if (pencere && !pencereAcik) Yay(Ev.Pencere, 0, top.x, top.y, top.z, 0);
             pencereAcik = pencere;
-            float taban = ayar.kolay ? PENCERE_KOLAY : PENCERE_USTA, hedef = pencere ? taban : 1, aralik = 1 - taban;
+            float taban = PencereTaban(), hedef = pencere ? taban : 1, aralik = 1 - taban;
             if (pencere) pencereVurus = false;
             if (pencereK > hedef) pencereK = Math.Max(hedef, pencereK - aralik * dt / PENCERE_IN);
             else if (pencereK < hedef) pencereK = Math.Min(hedef, pencereK + aralik * dt / (pencereVurus ? PENCERE_VURUS_OUT : PENCERE_OUT));
@@ -227,22 +246,25 @@ namespace PadelSmash.Core
 
         // ---- Vuruş ----
         // Tüm vuruşların tek çıkışı (oyuncu, ortak, rakip, servis). sapma: hedefe eklenecek hata (m, standart sapma).
-        void Vur(Sporcu a, Vurus tur, float tx, float ty, float guc, float sapma, Isabet isabet)
+        // spin: NaN = tablonun dönüşü, değilse kesik vuruşun dönüşü. dikeyK: yükseklik hatasının sapmaya oranı (YZ .8; oyuncuda
+        // isabete göre daha küçük, 2026-12-10: kötü vuruş zayıf ve kısa olsun, rastgele fileye gitmesin).
+        void Vur(Sporcu a, Vurus tur, float tx, float ty, float guc, float sapma, Isabet isabet, float spin = float.NaN, float dikeyK = .8f, Jest jest = Jest.Yok, float kalite = 0)
         {
             bool servis = tur == Vurus.Servis;
             float hx = tx + Gauss() * sapma, hy = ty + Gauss() * sapma * 1.3f;
             // Hedef hep karşı yarıda kalsın (hata topu fileye ya da dışarı taşıyabilir; kendi sahasına nişan almaz).
             float ys = YSign(a.taraf); if (hy * ys > -.4f) hy = -.4f * ys;
             float vx, vy, vz, wx, wy, wz;
-            Atis.Coz(tur, top.x, top.y, top.z, hx, hy, guc, out vx, out vy, out vz, out wx, out wy, out wz);
-            vz += Gauss() * sapma * .8f;   // yükseklik hatası: fileye takılan ve uzun kaçan toplar buradan doğar
+            Atis.Coz(tur, top.x, top.y, top.z, hx, hy, guc, spin, out vx, out vy, out vz, out wx, out wy, out wz);
+            vz += Gauss() * sapma * dikeyK;   // yükseklik hatası: fileye takılan ve uzun kaçan toplar buradan doğar
             top.durdu = false; top.yuvar = false; top.vx = vx; top.vy = vy; top.vz = vz; top.wx = wx; top.wy = wy; top.wz = wz;
             a.duvarCikisi = !servis && kural.duvarSonrasi;
             if (servis) kural.ServisBasla(a.taraf, skor.ServisSagdan); else kural.Vurus(a.taraf);
-            a.vurus = tur; a.sw = 1; a.hazirT = -1; a.hazir = Vurus.Yok;
+            a.vurus = tur; a.sw = 1; a.hazirT = -1; a.hazir = Vurus.Yok; a.jest = jest; a.kesik = !float.IsNaN(spin);
             a.ters = !servis && (top.x - a.x) * SagX(a.taraf) < -.05f;   // top gövdenin solundaysa ters el (raket hep sağ elde)
             ralliVurus++; toplamVurus++;
-            Yay(Ev.Vurus, Array.IndexOf(s, a), top.x, top.y, top.z, top.Hiz()); olgu[olguN - 1].vurus = tur; olgu[olguN - 1].isabet = isabet;
+            int n0 = olguN; Yay(Ev.Vurus, Array.IndexOf(s, a), top.x, top.y, top.z, top.Hiz());
+            if (olguN > n0) { olgu[n0].vurus = tur; olgu[n0].isabet = isabet; olgu[n0].jest = jest; olgu[n0].kalite = kalite; olgu[n0].kesik = a.kesik; }   // kuyruk doluysa başka olayın üstüne yazma
             if (a.insan) pencereVurus = true;
             // Çiftin konumu: lob ve chiquita fileye çıkış vuruşudur; servis atan da çıkar. Sert/derin vuruşta olduğu yerde kalır.
             // Chiquita ve blok yerinde bırakır: fileyi ancak rakibi geri iten vuruş (lob) ya da rakip dipteyken derin vuruş kazandırır.
@@ -385,45 +407,122 @@ namespace PadelSmash.Core
         }
 
         // ---- Oyuncu girdisi ----
-        // Kaydırmadan tür + hedef. Canlı önizleme ve gerçek vuruş aynı fonksiyonu kullanır (Birdie ShotPlan ilkesi).
-        public Vurus KaydirmaTuru(Kaydirma sw)
+        // Kaydırma → vuruş (2026-12-10, yasin TestFlight sonrası: "tek parmakla rahat kontrol; kesme, backhand, drop, slice, smash
+        // vuruşları ayırt edebilmeliyiz"). Koşu otomatik, oyuncu yalnız kaydırır. Tür iki şeyden çıkar, başka hiçbir şeyden değil:
+        //   1) jest sınıfı (JestOku): dokunuş · aşağı · kavis · hızlı · orta · yavaş — öncelik bu sırayla;
+        //   2) bölge: baş üstü (top > 1,9 m) · file önü (sekmemiş top, fileye < 6 m) · dip (geri kalan her şey; cam sonrası dahil).
+        // Eskiden aynı jest bağlama göre değişiyordu (dipte yavaş = lob ama rakip filedeyse orta hız chiquita, baş üstünde yavaş =
+        // drop, file önünde aşağı = blok, dokunuş = vole): oyuncu ne çıkacağını bilemiyordu. Forehand/backhand seçim değildir,
+        // topun gövdenin hangi yanına geldiği belirler (Vur → ters). Yatay bileşen topun gideceği yanı seçer.
+        //            | Dokunuş        | Hızlı yukarı      | Orta yukarı | Yavaş yukarı   | Aşağı     | Kavis
+        //   file önü | Blok (güvenli) | Volea sert, kısa  | Volea       | Volea derin    | Dejada    | Volea kesik
+        //   dip      | güvenli dönüş¹ | Sert (camdan Bajada²) | Drive   | Globo          | Chiquita  | Drive kesik (slice)
+        //   baş üstü | Bandeja        | Remate (camdan Bajada) | Bandeja | Bandeja     | Dejada    | Víbora
+        //   ¹ rakip filedeyse Globo, değilse Drive; ortaya, derine, dar sapmayla. ² cam sonrası ve top > 1,5 m.
+        // Eşikler Birdie'den (Match.ShotPlan): hızlı > 1,7 px/ms (smaç/drive), yavaş < 0,75 px/ms (drop/clear ayrımı).
+        public const float KAYDIR_HIZLI = 1.7f, KAYDIR_YAVAS = .75f;
+        // Aşağı: dikey bileşen yatayın en az 0,6'sı (yataydan ≥ 31° aşağı). Neredeyse yatay kaydırma "aşağı" sayılmaz; yan seçen
+        // ileri vuruş olur (eskiden dy > 0 yetiyordu, hafif aşağı kayan yan kaydırma drop/blok çıkarıyordu).
+        public const float ASAGI_ORAN = .6f;
+        public const float BAS_USTU_Z = 1.9f, FILE_ONU = 6f;
+        // İsabet halkaları (dist / R): tam orta yarıçapın içi; Pro'da dar (Birdie'de tam orta .4·tatli, Usta tarzlarda daralır).
+        public const float TAM_ORTA = .4f, TAM_ORTA_PRO = .3f;
+        // Kademe başına yön düzeltmesi: hedefin enine sınırı (yarı en 5 m), en derin hedef ve sapma çarpanı (Yardımlı, Yarı, Pro).
+        // Yardımlı geniş düzeltir: uç kaydırma bile yan cama/tele yakın düşmez, derin top arka cama doğrudan gitmez.
+        public static readonly float[] YON_SINIR = { 3.3f, 3.9f, 4.5f }, DERIN_SINIR = { 8.6f, 9.0f, 9.4f }, SAPMA_K = { .75f, .9f, 1f };
+
+        public static Jest JestOku(Kaydirma sw)
         {
-            float z = top.z, yf = Math.Abs(top.y), sp = sw.speed; bool asagi = sw.dy > 0, vole = kural.sek == 0, rakipFilede = filede[1];
-            if (z > 1.9f)
-            {
-                if (asagi) return Vurus.Dejada;
-                if (sw.tap) return Vurus.Bandeja;
-                if (sp > 1.7f) return kural.duvarSonrasi ? Vurus.Bajada : Vurus.Remate;
-                if (sw.curved) return Vurus.Vibora;
-                return sp < .75f ? Vurus.Dejada : Vurus.Bandeja;
-            }
-            if (vole && yf < 6f)
-            {
-                if (asagi) return Vurus.Blok;
-                if (sw.tap) return Vurus.Volea;
-                if (sp < .75f) return Vurus.Dejada;
-                return Vurus.Volea;
-            }
-            if (asagi) return Vurus.Blok;
-            if (sw.tap) return rakipFilede ? Vurus.Globo : Vurus.Drive;
-            if (sp > 1.7f) return kural.duvarSonrasi && z > 1.5f ? Vurus.Bajada : Vurus.Sert;
-            if (sp < .75f) return Vurus.Globo;
-            return rakipFilede ? Vurus.Chiquita : Vurus.Drive;
+            if (sw.tap) return Jest.Dokunus;
+            if (sw.dy > 0 && sw.dy >= Math.Abs(sw.dx) * ASAGI_ORAN) return Jest.Asagi;
+            if (sw.curved) return Jest.Kavis;   // kavis hızdan önce: yay çizmek bilinçli bir harekettir, hızlı düz fiske yay sayılmaz (görünüm eşiği 46°)
+            return sw.speed > KAYDIR_HIZLI ? Jest.Hizli : sw.speed < KAYDIR_YAVAS ? Jest.Yavas : Jest.Orta;
         }
 
+        // Kaydırmadan plan (tür, hedef, güç). Canlı önizleme ve gerçek vuruş aynı fonksiyonu kullanır.
+        public AtisPlani KaydirmaPlani(Kaydirma sw)
+        {
+            float z = top.z, yf = Math.Abs(top.y), sp = sw.speed; bool vole = kural.sek == 0, cam = kural.duvarSonrasi, rakipFilede = filede[1];
+            var p = new AtisPlani { jest = JestOku(sw), guc = 1 };
+            bool ust = z > BAS_USTU_Z, on = !ust && vole && yf < FILE_ONU;
+            float hizliGuc = Clamp(1f + (sp - KAYDIR_HIZLI) * .2f, 1f, 1.15f);   // hızlı kaydırmanın gücü (eski .85 tabanı kalktı: hızlı = hep sert)
+            float derin;
+            switch (p.jest)
+            {
+                case Jest.Dokunus:
+                    p.guvenli = true;
+                    p.tur = ust ? Vurus.Bandeja : on ? Vurus.Blok : rakipFilede ? Vurus.Globo : Vurus.Drive; break;
+                case Jest.Asagi:
+                    p.tur = ust || on ? Vurus.Dejada : Vurus.Chiquita; break;
+                case Jest.Kavis:
+                    if (ust) p.tur = Vurus.Vibora;
+                    else { p.tur = on ? Vurus.Volea : Vurus.Drive; p.kesik = true; p.guc = on ? .95f : .9f; }
+                    break;
+                case Jest.Hizli:
+                    p.tur = ust ? (cam ? Vurus.Bajada : Vurus.Remate) : on ? Vurus.Volea : (cam && z > 1.5f ? Vurus.Bajada : Vurus.Sert);
+                    p.guc = on ? hizliGuc * 1.1f : hizliGuc; break;
+                case Jest.Yavas:
+                    p.tur = ust ? Vurus.Bandeja : on ? Vurus.Volea : Vurus.Globo;
+                    if (on) p.guc = .7f; break;   // derin vole: yavaş ve yay çizerek arkaya (≈12 m/s), rakibi geri iter
+                default:
+                    p.tur = ust ? Vurus.Bandeja : on ? Vurus.Volea : Vurus.Drive; break;
+            }
+            // Derinlik: tablonun varsayılanı; file önü voleleri jeste göre. Sert vole de derine (8,4 m) nişan alır: çözücü fileyi geçen
+            // en alçak açıyı arar, kısa hedefte sert topu yavaşlatıyordu (ölçüm: 20 m/s istenen vole 6,6 m'de 15,6 m/s çıktı). Sekip
+            // arka cama giden sert vole padelde zaten geçerli ve rakibe zor top. Yavaş vole yay çizip 8,8 m'ye; kesik vole ortaya.
+            derin = Atis.Tanim(p.tur).derin;
+            if (p.tur == Vurus.Volea) derin = p.jest == Jest.Hizli ? 8.4f : p.jest == Jest.Yavas ? 8.8f : p.jest == Jest.Kavis ? 6.9f : 7.4f;
+            else if (p.kesik) derin = 7.2f;
+            // Uzaktan drop/blok (2026-12-10 ölçüm: cam sonrası 8 m'den baş üstü drop 7,5 m/s ile fileyi hiç geçmiyordu, %0): tablo hızı
+            // file önü içindir; fileden 3,5 m'nin ötesinde her metre için %12 hız eklenir. Top yine kısa ve kesik düşer.
+            if ((p.tur == Vurus.Dejada || p.tur == Vurus.Blok) && yf > 3.5f) p.guc *= 1 + (yf - 3.5f) * .12f;
+            p.ty = derin;
+            if (p.guvenli) p.tx = Clamp(top.x * .4f, -1.4f, 1.4f);   // güvenli: ortaya (iki rakibin arası, çizgiden uzak)
+            else
+            {   // Yön = parmağın yönü: top vuruş noktasından o doğrultuda gider (Birdie 2026-11-22 "yön tutarlılığı").
+                float r = Clamp(sw.dx / Math.Max(50, Math.Abs(sw.dy)), -1.3f, 1.3f);
+                p.tx = top.x + r * (p.ty - top.y) * .75f;
+            }
+            return p;
+        }
+        public Vurus KaydirmaTuru(Kaydirma sw) { return KaydirmaPlani(sw).tur; }
+
+        // İsabet (Birdie SwipeShot): dokunuşun topun ekrandaki merkezine uzaklığı / R. Pencere ağır çekimdeyken top akar; topa
+        // denk getirmek zamanlamadır. Sürekli kalite (0..1) görünüm için; kademe sınırları Isabet ile aynı.
+        public Isabet IsabetOku(Kaydirma sw, bool uzanma, out float kalite)
+        {
+            if (sw.tap) { kalite = .5f; return Isabet.Iyi; }   // dokunuş hep "iyi": güvenli vuruşun bedeli tam ortayı kaçırmak
+            float cq = sw.R > 0 ? sw.dist / sw.R : 0, ic = ayar.yardim == Yardim.Pro ? TAM_ORTA_PRO : TAM_ORTA;
+            Isabet q = cq < ic ? Isabet.TamOrta : cq <= 1 || ayar.yardim == Yardim.Yardimli ? Isabet.Iyi : Isabet.Kotu;
+            kalite = cq < ic ? 1 - .25f * cq / ic : cq <= 1 ? .75f - .35f * (cq - ic) / (1 - ic) : .4f * Clamp(2 - cq, 0, 1);
+            if (q == Isabet.Iyi) kalite = Clamp(kalite, .4f, .74f);   // Yardımlı'da halka dışı da "iyi" bandında
+            if (uzanma && q == Isabet.TamOrta) { q = Isabet.Iyi; kalite = .74f; }
+            return q;
+        }
+
+        // İsabetin etkisi (2026-12-10; yasin "tam orta daha hızlı ve isabetli, kötü daha zayıf; haksız ıska olmasın"):
+        //   TamOrta: güç ×1,08, sapma .10, derin vuruş +0,3 m (sınır içinde)
+        //   Iyi:     güç ×1,   sapma .35
+        //   Kotu:    güç ×0,85, sapma .70; derin vuruş 1,4 m kısa düşer (rakibe hazır top), kısa vuruş (drop/blok/chiquita) 1 m uzun
+        //            "kalkar". Yükseklik hatası küçük (dikeyK .35): kötü vuruşun cezası zayıf top, rastgele file değil.
+        // Eskiden Kotu sapma 1,1 + yükseklik hatası .8·sapma idi: aynı kaydırma bazen içeri, bazen fileye gidiyordu.
+        public const float TO_GUC = 1.08f, KOTU_GUC = .85f, KOTU_KISA = 1.4f, KOTU_UZUN = 1f, UZANMA_SAPMA = .35f;
         public bool Kaydir(Kaydirma sw)
         {
             var a = s[0]; bool uz; if (!Erisim(a, out uz)) return false;
-            Vurus tur = KaydirmaTuru(sw); var t = Atis.Tanim(tur);
-            // Yön = parmağın yönü: top vuruş noktasından o doğrultuda gider (Birdie 2026-11-22 "yön tutarlılığı").
-            float r = sw.tap ? 0 : Clamp(sw.dx / Math.Max(50, Math.Abs(sw.dy)), -1.3f, 1.3f);
-            float ty = t.derin, tx = Clamp(top.x + r * (ty - top.y) * .75f, -4.4f, 4.4f);
-            float cq = sw.R > 0 ? sw.dist / sw.R : 0;
-            Isabet q = sw.tap ? Isabet.Iyi : cq < .4f ? Isabet.TamOrta : cq <= 1 || ayar.kolay ? Isabet.Iyi : Isabet.Kotu;
-            if (uz && q == Isabet.TamOrta) q = Isabet.Iyi;
-            float sapma = (q == Isabet.TamOrta ? .12f : q == Isabet.Iyi ? .4f : 1.1f) + (uz ? .45f : 0);
-            float guc = (tur == Vurus.Sert || tur == Vurus.Remate || tur == Vurus.Volea) ? Clamp(.85f + (sw.speed - 1.7f) * .2f, .85f, 1.15f) * (q == Isabet.TamOrta ? 1.06f : 1) : 1;
-            Vur(a, tur, tx, ty, guc, sapma, q);
+            var p = KaydirmaPlani(sw); float kalite; Isabet q = IsabetOku(sw, uz, out kalite);
+            int y = (int)ayar.yardim; bool kisa = Atis.Tanim(p.tur).derin < 4f;
+            float guc = p.guc, ty = p.ty, sapma, dikey;
+            if (q == Isabet.TamOrta) { guc *= TO_GUC; sapma = .10f; dikey = .3f; if (!kisa) ty += .3f; }
+            else if (q == Isabet.Iyi) { sapma = .35f; dikey = .5f; }
+            else { guc *= KOTU_GUC; sapma = .7f; dikey = .35f; ty += kisa ? KOTU_UZUN : -KOTU_KISA; }
+            if (p.guvenli) sapma *= .7f;
+            if (uz) sapma += UZANMA_SAPMA;
+            sapma *= SAPMA_K[y];
+            ty = Math.Min(ty, DERIN_SINIR[y]);
+            float tx = Clamp(p.tx, -YON_SINIR[y], YON_SINIR[y]);
+            float spin = p.kesik ? (p.tur == Vurus.Volea ? Atis.KESIK_SPIN_VOLE : Atis.KESIK_SPIN_YER) : float.NaN;
+            Vur(a, p.tur, tx, ty, guc, sapma, q, spin, dikey, p.jest, kalite);
             return true;
         }
 
@@ -436,7 +535,7 @@ namespace PadelSmash.Core
             float tx = Clamp(xs * 2.5f + r * 2.2f, xs > 0 ? .3f : -4.6f, xs > 0 ? 4.6f : -.3f);
             float ty = Clamp(4.6f + speed * .7f, 3.5f, 6.5f);
             faz = Faz.Ralli;
-            Vur(a, Vurus.Servis, tx, ty, Clamp(.8f + speed * .15f, .8f, 1.15f), ayar.kolay ? .2f : .35f, Isabet.Iyi);
+            Vur(a, Vurus.Servis, tx, ty, Clamp(.8f + speed * .15f, .8f, 1.15f), ayar.yardim == Yardim.Yardimli ? .2f : ayar.yardim == Yardim.YariYardimli ? .28f : .35f, Isabet.Iyi);
             return true;
         }
     }

@@ -184,7 +184,7 @@ namespace PadelSmash.Game
                     case Ev.Vurus:
                     {   // üç kanal tek yerden (His): vuruş türü + el + cam çıkışı ses, titreşim ve görseli seçer
                         var sv = mac.s[e.kim];
-                        if (sv.insan) his.Zamanlama(e.isabet == Isabet.TamOrta ? 1f : e.isabet == Isabet.Iyi ? .5f : 0f);   // Vurus'tan ÖNCE: perde ve titreşim ona göre
+                        if (sv.insan) his.Zamanlama(e.jest != Jest.Yok ? e.kalite : e.isabet == Isabet.TamOrta ? 1f : e.isabet == Isabet.Iyi ? .5f : 0f);   // Vurus'tan ÖNCE: perde ve titreşim ona göre
                         his.Vurus(e.vurus, sv.ters, sv.duvarCikisi, e.a, Kit.W(e.x, e.y, e.z), sv.insan);
                         break;
                     }

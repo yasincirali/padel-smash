@@ -747,6 +747,83 @@ p_geri_r=p_geri(1); p_geri_l=p_geri(-1)
 PADEL.update(p_hazir=p_hazir,p_ayar=p_ayar,p_geri_r=p_geri_r,p_geri_l=p_geri_l)
 CLIPS.update(PADEL)
 KEYS.update(pha=[p_hazir[0],p_hazir[2]],pay=[p_ayar[1],p_ayar[5]],pgr=[p_geri_r[0],p_geri_r[4]],pge=[p_geri_l[0],p_geri_l[4]])
+# --- 3. tur (2026-12-10; yasin: "animasyonlar sporun doğasına uygun; anatomik olarak akıcı, tüm gövde; kalas gibi tek uzuv pozu
+#     olmaz"). Remate, yüksek backhand, dejada, chiquita, bajada ve cama hızlı çekilme hâlâ badminton kliplerini ödünç alıyordu
+#     (smash, bh_over, net/bh_net, low/bh_low, kill/bh_kill, geri_r/l). Hepsi raket SAĞ elde; backhand kendi klibi, ayna yok.
+#  - p_remate (vitrin vuruşu): yan duruşta yüklenme (dizler bükük, kalça ve göğüs ~50/80° dönük), boş kol topu gösterir; bacak
+#    itişiyle küçük sıçrama (ayaklar ~10 poz cm havada), havada raket sırtın arkasına düşer, temas başın üstünde ve hafif
+#    önde, bilek kırılır (yüz aşağı-öne); iniş ÖN (sol) ayağa, sağ bacak arkada dengeleyip sonra öne gelir. Smaç ızgarası
+#    (14 kare, temas 9) ki hazırlıktan geçişte zaman ölçeği bandeja ile aynı kalsın. Sıçrama klibin içinde: padel oyunu kök
+#    yüksekliği eklemez (Birdie'nin jump'ında oyun ekliyordu).
+#  - p_alto_bh (yüksek backhand vole / backhand overhead): badmintonun bh_over'ı sırtı tamamen fileye çevirir (twist −105…−125)
+#    ve uzun yay çizer; padelde cam yakın ve top yavaş: omuz ~70° döner, DİRSEK ÖNDEN gider, temas sol omzun üstünde ve önde,
+#    kısa "tık" takip. Bandeja/víbora/remate/bajada'nın backhand karşılığı.
+#  - p_dejada / p_dejada_bh (stop vole): volenin hazırlığı ama yüz AÇIK ve el yumuşak; temasta raket geri esner (bilek önde
+#    değil yerinde kalır), takip neredeyse yok, dizler yumuşak (kök biraz iner). Temasa yavaşlayarak girer (yavas).
+#  - p_chiquita / p_chiquita_bh (rakibin ayağına yavaş alçak top): geniş ve alçak duruş, kısa geri salınım (raket başı elin
+#    altında), temas diz hizasında önde, kısa kaldırma takibi (raket bel hizasında biter). Low/bh_low'un hamlesi yok.
+#  - p_bajada (arka camdan dönen topa yüksekten hücum): gövde topla birlikte döner (cama yan, bakış arkadan gelen topta),
+#    raket yüksekte geride hazır, ön (sol) ayakla içeri adım, baş hizasında DÜZ ve aşağı vuruş, takip sol kalçaya. Salida
+#    ızgarası (12 kare, bekleme karesi 2 kez: oyun top camdan dönerken hold'da bekler).
+#  - p_cekil_r / p_cekil_l (cama hızlı yan çekilme): adım düzeni ve döngü boyu geri()'nin BİREBİR aynısı (adım-kapa, ayaklar
+#    çaprazlanmaz; FBX adım ölçüsü aynı çıkar), yalnız üst gövde farklı: geri_*'de raket baş üstü hazırlıkta (lob/bandeja
+#    için doğru), camdan çıkışta raket ALÇAKTA ve GERİDE hazırlanır ("armar"), boş kol denge için önde.
+RM_PREP=D(BJ_PREP,root=(0,-0.05,0.38),twist=80,pelvis=50,lean=(0,-0.06,0.01),wrR=(0.24,-0.22,0.90),elR=(1,-0.6,0.3),rk=(-0.15,-0.30,0.94),rkFace=(-1,0,0.15),burgu=1.,
+          wrL=(-0.08,0.30,1.02),elL=(-1,0.2,0),anR=(0.17,-0.18,0.05),anL=(-0.10,0.18,0.05),ftR=(0.95,0.3,0),ftL=(0.35,0.95,0),knR=(0.8,0.6,0),knL=(0.3,1,0),look=(0,0.5,0.85))
+RM_TAKE=D(RM_PREP,root=(0,-0.04,0.355),lean=(0,-0.02,0.0),wrR=(0.24,-0.18,0.86),fpR=-12,fpL=-6)   # bacak yüklenir: itişten hemen önce en alçak
+RM_DROP=D(S_DROP,root=(0,-0.01,0.45),lean=(0,-0.04,0.02),twist=48,pelvis=8,wrR=(0.20,-0.04,0.88),elR=(0.6,0.6,0.6),rk=(0.10,-0.25,-0.96),rkFace=(-1,-0.4,0),wrL=(-0.14,0.24,0.84),elL=(-1,0.1,-0.2),
+          anR=(0.15,-0.13,0.13),anL=(-0.10,0.12,0.15),ftR=(0.8,0.6,0),ftL=(0.3,0.95,0),knR=(0.5,0.85,0),knL=(0.2,1,0),fpR=-30,fpL=-25,look=(0,0.55,0.85))
+RM_HIT=D(READY,root=(0,0.03,0.47),lean=(0,0.07,0.02),twist=-10,pelvis=-26,wrR=(0.12,0.32,1.24),elR=(1,0.2,0.3),rk=(0.02,0.62,0.78),rkFace=(0.2,1,-0.25),burgu=1.,
+         wrL=(-0.18,0.12,0.62),elL=(-1,-0.3,-0.4),anR=(0.12,-0.16,0.20),anL=(-0.08,0.15,0.14),ftR=(0.4,0.9,0),ftL=(0.1,1,0),knR=(0.1,1,0),knL=(0,1,0),fpR=-35,fpL=-20,look=(0,0.7,0.7))
+RM_LAND=D(S_FOL,root=(0,0.09,0.38),lean=(0,0.14,-0.02),twist=-40,pelvis=-34,anL=(-0.08,0.21,0.05),fpL=0,ftL=(-0.2,1,0),knL=(-0.1,1,0),
+          anR=(0.11,-0.06,0.13),fpR=-30,ftR=(0.3,1,0),knR=(0.1,1,0),look=(0,1,-0.1))
+p_remate=sample([(0,READY),(OV(2),RM_PREP),(OV(4),RM_TAKE),(OV(6),RM_DROP),(OV(9),RM_HIT),(OV(11),RM_LAND),(1,READY)],14,hit=4,hold=1,drop=3,lead=1)
+AB_PREP=D(READY,root=(-0.02,-0.04,0.39),lean=(-0.02,-0.03,0.01),twist=-78,pelvis=-48,wrR=(-0.16,-0.12,0.90),elR=(-0.3,0.3,1),rk=(-0.30,-0.35,0.89),rkFace=(-0.2,1,0),
+          wrL=(0.0,0.14,0.70),elL=(-1,-0.2,-0.4),anR=(-0.03,0.14,0.05),anL=(-0.15,-0.08,0.05),ftR=(-0.8,0.6,0),knR=(-0.8,0.6,0),ftL=(-0.6,0.8,0),knL=(-0.6,0.8,0),look=(-0.5,0.6,0.65))
+AB_HIT=D(AB_PREP,root=(-0.03,0.0,0.40),lean=(-0.03,0.02,0.02),twist=-58,pelvis=-38,wrR=(-0.30,0.24,1.10),elR=(-0.4,-0.4,1),rk=(-0.28,0.52,0.81),rkFace=(0,-1,0.15),burgu=1.,
+         wrL=(-0.05,-0.36,0.66),elL=(-0.3,-1,0),fpL=-12,look=(-0.4,0.8,0.5))
+AB_HIT=bukuk(AB_HIT,155)   # dirsek önden gelir: temasta kol kilitli düz değil
+AB_FOL=bukuk(D(AB_HIT,twist=-52,wrR=(-0.28,0.32,1.02),rk=(-0.22,0.78,0.58),rkFace=(0.15,-1,-0.1)),150)
+p_alto_bh=sample([(0,READY),(2/9,AB_PREP),(5/9,AB_HIT),(6/9,AB_FOL),(1,READY)],10,hit=2,hold=1,lead=1)
+DJ_PREP=D(VO_PREP,root=(0,0.0,0.395),rk=(0.30,0.10,0.95),rkFace=(0.1,0.7,0.7),look=(0.2,1,0.05))
+DJ_HIT=D(VO_HIT,root=(0,0.05,0.37),wrR=(0.34,0.34,0.63),rk=(0.36,0.42,0.83),rkFace=(0,0.55,0.84),knR=(0.25,1,0),knL=(-0.2,1,0),look=(0.15,1,-0.05))
+DJ_FOL=D(DJ_HIT,root=(0,0.055,0.365),wrR=(0.33,0.33,0.61),rk=(0.35,0.36,0.86),rkFace=(0,0.4,0.92))   # raket geri esner: bilek öne gitmez
+p_dejada=sample([(0,READY),(0.3,DJ_PREP),(0.55,DJ_HIT),(0.72,DJ_FOL),(1,READY)],8,hit=2,hold=1,lead=1,yavas=True)
+DB_PREP=D(VB2_PREP,root=(0,0.0,0.395),rk=(-0.32,0.08,0.94),rkFace=(-0.1,0.7,0.7))
+DB_HIT=D(VB2_HIT,root=(0,0.05,0.37),wrR=(-0.18,0.34,0.63),rk=(-0.34,0.40,0.85),rkFace=(0,0.55,0.84),knR=(0.25,1,0),knL=(-0.2,1,0),look=(-0.15,1,-0.05))
+DB_FOL=D(DB_HIT,root=(0,0.055,0.365),wrR=(-0.18,0.33,0.61),rk=(-0.33,0.34,0.88),rkFace=(0,0.4,0.92))
+p_dejada_bh=sample([(0,READY),(0.3,DB_PREP),(0.55,DB_HIT),(0.72,DB_FOL),(1,READY)],8,hit=2,hold=1,lead=1,yavas=True)
+CQ_PREP=D(READY,root=(0,0.02,0.35),lean=(0.01,0.10,-0.02),twist=24,pelvis=10,wrR=(0.37,0.08,0.46),elR=(1,-0.3,-0.2),rk=(0.60,-0.60,-0.30),rkFace=(0.2,0.6,0.75),
+          wrL=(-0.12,0.24,0.50),elL=(-1,-0.2,-0.4),anR=(0.18,-0.02,0.05),anL=(-0.10,0.17,0.05),ftR=(0.4,0.9,0),ftL=(0.1,1,0),knR=(0.4,1,0),knL=(-0.1,1,0),look=(0.2,1,-0.35))
+CQ_HIT=D(CQ_PREP,root=(0,0.05,0.34),twist=6,pelvis=0,wrR=(0.28,0.38,0.37),elR=(1,0,-0.3),rk=(0.20,0.94,-0.18),rkFace=(0,0.85,0.5),wrL=(-0.24,0.04,0.48),fpR=-14,look=(0.1,1,-0.35))
+CQ_HIT=bukuk(CQ_HIT,150)
+CQ_FOL=D(CQ_HIT,root=(0,0.06,0.35),twist=0,wrR=(0.24,0.46,0.42),rk=(0.12,0.85,0.50),rkFace=(0,0.6,0.8),look=(0.05,1,-0.2))
+p_chiquita=sample([(0,READY),(0.3,CQ_PREP),(0.55,CQ_HIT),(0.75,CQ_FOL),(1,READY)],8,hit=2,hold=1,lead=1,yavas=True)
+CB_PREP=D(READY,root=(-0.02,0.02,0.35),lean=(-0.01,0.10,-0.02),twist=-46,pelvis=-24,wrR=(-0.22,0.12,0.48),elR=(0.3,1,-0.2),rk=(-0.50,-0.60,-0.30),rkFace=(0,0.6,0.8),
+          wrL=(-0.16,0.20,0.48),elL=(-1,-0.2,-0.4),anR=(0.04,0.17,0.05),anL=(-0.16,-0.03,0.05),ftR=(-0.4,0.9,0),ftL=(-0.2,1,0),knR=(-0.4,1,0),knL=(-0.3,1,0),look=(-0.2,1,-0.35))
+CB_HIT=D(CB_PREP,root=(-0.02,0.05,0.34),twist=-26,pelvis=-14,wrR=(-0.20,0.40,0.37),elR=(0.3,1,0),rk=(-0.25,0.94,-0.18),rkFace=(0,0.85,0.5),wrL=(-0.12,-0.16,0.46),elL=(-1,-0.5,-0.2),fpL=-14,look=(-0.1,1,-0.35))
+CB_HIT=bukuk(CB_HIT,150)
+CB_FOL=D(CB_HIT,root=(-0.02,0.06,0.35),twist=-20,wrR=(-0.14,0.48,0.42),rk=(-0.12,0.85,0.50),rkFace=(0,0.6,0.8),look=(-0.05,1,-0.2))
+p_chiquita_bh=sample([(0,READY),(0.3,CB_PREP),(0.55,CB_HIT),(0.75,CB_FOL),(1,READY)],8,hit=2,hold=1,lead=1,yavas=True)
+BA_PREP=D(READY,root=(0,-0.06,0.39),lean=(0.01,-0.03,0.01),twist=80,pelvis=55,wrR=(0.34,-0.30,0.84),elR=(1,-0.6,0.0),rk=(0.15,-0.45,0.88),rkFace=(1,0,0.1),
+          wrL=(0.02,0.24,0.84),elL=(-1,0.2,-0.2),anR=(0.17,-0.20,0.05),anL=(-0.08,0.13,0.05),ftR=(0.95,0.3,0),ftL=(0.5,0.85,0),knR=(0.9,0.4,0),knL=(0.5,0.85,0),look=(0.6,-0.2,0.6))
+BA_HIT=D(READY,root=(0,0.06,0.39),lean=(0.01,0.08,0.01),twist=16,pelvis=-4,wrR=(0.32,0.30,0.98),elR=(1,0,0.3),rk=(0.36,0.56,0.75),rkFace=(0,0.9,-0.4),burgu=1.,
+         wrL=(-0.20,0.16,0.62),elL=(-1,-0.3,-0.4),anR=(0.17,-0.18,0.05),fpR=-20,ftR=(0.8,0.6,0),knR=(0.6,0.8,0),anL=(-0.06,0.30,0.05),ftL=(0.2,1,0),knL=(0.1,1,0),look=(0.25,1,0.25))
+BA_FOL=D(BA_HIT,root=(0,0.08,0.38),lean=(0,0.12,-0.01),twist=-30,pelvis=-24,wrR=(-0.12,0.40,0.52),elR=(1,0.5,-0.3),rk=(-0.50,0.70,-0.50),rkFace=(0.3,0.5,-0.8),
+         wrL=(-0.24,0.0,0.48),fpR=-28,look=(0,1,-0.1))
+p_bajada=sample([(0,READY),(0.25,BA_PREP),(0.42,BA_PREP),(0.6,BA_HIT),(0.8,BA_FOL),(1,READY)],12,hit=3,hold=1,lead=1)
+def cekil(sgn):
+    if sgn>0: kol=dict(wrR=(0.32,-0.10,0.50),elR=(1,-0.5,0.1),rk=(0.45,-0.55,0.70),rkFace=(1,0.2,0),wrL=(-0.36,0.18,0.62),elL=(-1,0.1,-0.5))
+    else: kol=dict(wrR=(-0.28,-0.02,0.46),elR=(0.3,1,0.4),rk=(-0.65,-0.50,0.55),rkFace=(0,1,0),wrL=(-0.20,0.30,0.62),elL=(-1,-0.2,-0.4))
+    ust=D(READY,root=(0,0,0.41),twist=18*sgn,lean=(sgn*0.03,0.03,0),look=(-0.5*sgn,0.4,0.4),**kol)
+    on,arka=('R','L') if sgn>0 else ('L','R')
+    return dongu(8,(sgn,0),.90,.35,.3,.07,{on:(sgn*0.20,-0.01),arka:(-sgn*0.20,0.05)},ust,root=.41,bob=.02,once=on,   # geri() ile aynı adım
+                 kn=((0.25,1,0),(-0.25,1,0)),ft=((0.2,1,0),(-0.2,1,0)))
+p_cekil_r=cekil(1); p_cekil_l=cekil(-1)
+PADEL3=dict(p_remate=p_remate,p_alto_bh=p_alto_bh,p_dejada=p_dejada,p_dejada_bh=p_dejada_bh,p_chiquita=p_chiquita,p_chiquita_bh=p_chiquita_bh,p_bajada=p_bajada,p_cekil_r=p_cekil_r,p_cekil_l=p_cekil_l)
+PADEL.update(PADEL3); CLIPS.update(PADEL3)
+KEYS.update(prm=[RM_PREP,RM_TAKE,RM_DROP,RM_HIT,RM_LAND],pab=[AB_PREP,AB_HIT,AB_FOL],pdj=[DJ_PREP,DJ_HIT,DJ_FOL],pdb=[DB_PREP,DB_HIT,DB_FOL],pcq=[CQ_PREP,CQ_HIT,CQ_FOL],
+            pcb=[CB_PREP,CB_HIT,CB_FOL],pba=[BA_PREP,BA_HIT,BA_FOL],pcr=[p_cekil_r[0],p_cekil_r[4]],pcl=[p_cekil_l[0],p_cekil_l[4]])
 if os.environ.get('BS_KEYS'): KEYS={k:KEYS[k] for k in os.environ['BS_KEYS'].split(',')}   # önizleme: yalnız bu poz grupları
 
 # ---------- sahne ----------

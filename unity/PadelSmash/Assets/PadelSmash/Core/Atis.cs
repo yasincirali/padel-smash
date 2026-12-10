@@ -68,8 +68,16 @@ namespace PadelSmash.Core
         // varılamıyor; yine de en yakın atış yazılır (çağıran vurur, top kısa ya da uzun düşer: kötü konumun bedeli).
         public static bool Coz(Vurus tur, float x0, float y0, float z0, float tx, float ty, float guc,
                                out float vx, out float vy, out float vz, out float wx, out float wy, out float wz)
+        { return Coz(tur, x0, y0, z0, tx, ty, guc, float.NaN, out vx, out vy, out vz, out wx, out wy, out wz); }
+
+        // Kesik (slice) dönüş (2026-12-10, yasin "kesme, slice ... ayırt edebilmeliyiz"): kavisli kaydırma vuruşun türünü
+        // değiştirmez (klip aynı drive/vole), topun dönüşünü değiştirir. spin NaN değilse tablonun spin'i yerine o kullanılır;
+        // çözücü aynı dönüşle uçurduğu için hedef korunur, top daha alçak ve süzülerek gider, sekince "tutar" (MU_ZEMIN).
+        public const float KESIK_SPIN_YER = -150f, KESIK_SPIN_VOLE = -220f;
+        public static bool Coz(Vurus tur, float x0, float y0, float z0, float tx, float ty, float guc, float spinUst,
+                               out float vx, out float vy, out float vz, out float wx, out float wy, out float wz)
         {
-            var t = T[(int)tur];
+            var t = T[(int)tur]; if (!float.IsNaN(spinUst)) t.spin = spinUst;
             float dx = tx - x0, dy = ty - y0, D = (float)Math.Sqrt(dx * dx + dy * dy); if (D < .5f) { D = .5f; dy = y0 < 0 ? .5f : -.5f; dx = 0; }
             float ux = dx / D, uy = dy / D;
             // File bu atışın yolunda mı ve ne kadar uzakta (y = 0 düzlemi)?

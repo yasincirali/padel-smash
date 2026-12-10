@@ -513,6 +513,98 @@
    "hold": null,
    "drop": null,
    "adim": 0.3382
+  },
+  {
+   "name": "p_remate",
+   "first": 1878,
+   "last": 1917,
+   "loop": false,
+   "poses": 14,
+   "hitK": 9,
+   "hold": 2,
+   "drop": 6
+  },
+  {
+   "name": "p_alto_bh",
+   "first": 1927,
+   "last": 1954,
+   "loop": false,
+   "poses": 10,
+   "hitK": 5,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_dejada",
+   "first": 1964,
+   "last": 1985,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_dejada_bh",
+   "first": 1995,
+   "last": 2016,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_chiquita",
+   "first": 2026,
+   "last": 2047,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_chiquita_bh",
+   "first": 2057,
+   "last": 2078,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_bajada",
+   "first": 2088,
+   "last": 2121,
+   "loop": false,
+   "poses": 12,
+   "hitK": 7,
+   "hold": 3,
+   "drop": null
+  },
+  {
+   "name": "p_cekil_r",
+   "first": 2131,
+   "last": 2155,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.6482
+  },
+  {
+   "name": "p_cekil_l",
+   "first": 2165,
+   "last": 2189,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.6482
   }
  ],
  "model": "oyuncak",

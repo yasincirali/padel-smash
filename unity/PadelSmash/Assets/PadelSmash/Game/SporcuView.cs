@@ -163,13 +163,16 @@ namespace PadelSmash.Game
                 case Vurus.Servis: return "p_servis";
                 case Vurus.Drive: case Vurus.Sert: return duvar ? (ters ? "p_salida_bh" : "p_salida") : ters ? "bh_drive" : "drive";
                 case Vurus.Globo: return duvar ? (ters ? "p_salida_bh" : "p_salida") : ters ? "p_globo_bh" : "p_globo";
-                case Vurus.Chiquita: return ters ? "bh_low" : "low";
+                // 2026-12-10 (3. klip turu): chiquita, dejada, remate, bajada ve yüksek backhand artık padel klipleri; badmintonun
+                // low/net/smash/kill/bh_over'ı ödünç alınmıyor. Baş üstü vuruşların hepsinin backhand'i p_alto_bh (omuz ~70° döner,
+                // dirsek önde, temas sol omzun üstünde); bh_over sırtı fileye çevirip uzun yay çizdiği için padelde yanlış okunuyordu.
+                case Vurus.Chiquita: return ters ? "p_chiquita_bh" : "p_chiquita";
                 case Vurus.Volea: case Vurus.Blok: return ters ? "p_volea_bh" : "p_volea";
-                case Vurus.Dejada: return ters ? "bh_net" : "net";
-                case Vurus.Bandeja: return ters ? "bh_over" : "p_bandeja";
-                case Vurus.Vibora: return ters ? "bh_over" : "p_vibora";
-                case Vurus.Remate: return ters ? "bh_over" : "smash";
-                case Vurus.Bajada: return ters ? "bh_kill" : "kill";
+                case Vurus.Dejada: return ters ? "p_dejada_bh" : "p_dejada";
+                case Vurus.Bandeja: return ters ? "p_alto_bh" : "p_bandeja";
+                case Vurus.Vibora: return ters ? "p_alto_bh" : "p_vibora";
+                case Vurus.Remate: return ters ? "p_alto_bh" : "p_remate";
+                case Vurus.Bajada: return ters ? "p_alto_bh" : "p_bajada";
             }
             return ters ? "bh_drive" : "drive";
         }
@@ -269,7 +272,7 @@ namespace PadelSmash.Game
         const float TUR_MAX = 4.2f;   // döngü/sn: üstünde ayak pırpır okunur; aşan pay AyakKilit'e kalır
         const float DON_ON = 60, DON_PAY = 8, DON_ARKA = 35, DON_V0 = .9f, DON_V1 = 1.8f, DON_HIZ = 18, DON_AZAMI = 900, DON_TEMAS0 = .2f, DON_TEMAS1 = .45f, DON_KALCA = 60, TERS_V = 1.5f, AYAK_KALIS = .05f;
         const float ALT_V0 = .3f, ALT_V1 = .9f, ALT_HIZ = 14f;
-        static readonly string[] AYAK_KLIP = { "run", "fwd", "chasse_r", "chasse_l", "kros_r", "kros_l", "geri_r", "geri_l", "back_r", "back_l", "p_geri_r", "p_geri_l" };
+        static readonly string[] AYAK_KLIP = { "run", "fwd", "chasse_r", "chasse_l", "kros_r", "kros_l", "geri_r", "geri_l", "back_r", "back_l", "p_geri_r", "p_geri_l", "p_cekil_r", "p_cekil_l" };
         // Klip → (gidiş x, döngü boyu m, gidiş z), gövde (yon) çerçevesinde: +x sağ, +z ileri. Model başına bir kez ölçülür.
         static readonly Dictionary<string, Vector3> ayakEksen = new Dictionary<string, Vector3>();
         static bool ayakOlculdu; static string ayakOlcTani = "";
@@ -281,10 +284,10 @@ namespace PadelSmash.Game
         static void KlipEkseni(string c, out float yan, out float ileri)
         {
             yan = ileri = 0;
-            if (c == "chasse_r" || c == "kros_r" || c == "geri_r") yan = 1; else if (c == "chasse_l" || c == "kros_l" || c == "geri_l") yan = -1;
+            if (c == "chasse_r" || c == "kros_r" || c == "geri_r" || c == "p_cekil_r") yan = 1; else if (c == "chasse_l" || c == "kros_l" || c == "geri_l" || c == "p_cekil_l") yan = -1;
             else if (c == "fwd" || c == "run") ileri = 1; else ileri = -1;   // back_*, p_geri_*: düz geri (karakter.py eksen (0, −1))
         }
-        static string Aile(string c) { return c == "run" ? "fwd" : c == "kros_r" || c == "geri_r" ? "chasse_r" : c == "kros_l" || c == "geri_l" ? "chasse_l" : c == "p_geri_r" ? "back_r" : c == "p_geri_l" ? "back_l" : c; }
+        static string Aile(string c) { return c == "run" ? "fwd" : c == "kros_r" || c == "geri_r" || c == "p_cekil_r" ? "chasse_r" : c == "kros_l" || c == "geri_l" || c == "p_cekil_l" ? "chasse_l" : c == "p_geri_r" ? "back_r" : c == "p_geri_l" ? "back_l" : c; }
         static string YonKlibi(float gy, float gi) { return Mathf.Abs(gy) > Mathf.Abs(gi) * 1.15f ? (gy > 0 ? "chasse_r" : "chasse_l") : gi > 0 ? "fwd" : (gy >= 0 ? "back_r" : "back_l"); }
         // Kendi çerçevedeki (yan, ileri) vektörün donus derece sağa dönük gövdenin çerçevesine dönüşü.
         static void GovdeCerceve(float yan, float ileri, float don, out float gy, out float gi)
@@ -338,12 +341,14 @@ namespace PadelSmash.Game
             // ters dönüş (fileden hemen geri çekilme): anlık hız şimdiki klibin eksenine karşıysa yön klibi beklemesiz, anlık hızdan
             bool ters = ayakKlip != null && yol < -.3f * vAn && vAn > TERS_V;
             if (ters) aday = YonKlibi(gy, gi);
-            bool kosu = ayakKlip == "run", kros = ayakKlip == "kros_r" || ayakKlip == "kros_l", geri = ayakKlip == "geri_r" || ayakKlip == "geri_l";
+            bool kosu = ayakKlip == "run", kros = ayakKlip == "kros_r" || ayakKlip == "kros_l", geri = ayakKlip == "geri_r" || ayakKlip == "geri_l" || ayakKlip == "p_cekil_r" || ayakKlip == "p_cekil_l";
             // geri çekilme: gövde yan dönmüş ve gidiş arka cama doğruysa yan klip geri_* (ayaklar çaprazlanmadan uzun yan sıçrama)
             bool geriYon = donSektor != 0 && sileri < -(geri ? GERI_CIK : GERI_GIR) * sp && vAn > DON_V0;
             if (aday == "chasse_r" || aday == "chasse_l")
             {
-                if (geriYon && durum.ContainsKey("geri_r")) aday = aday == "chasse_r" ? "geri_r" : "geri_l";
+                // cama hızlı çekilme: baş üstü top (lob) gelmiyorsa raketi alçakta hazırlayan p_cekil_*, geliyorsa baş üstü hazırlıklı geri_*
+                if (geriYon && !ustten && durum.ContainsKey("p_cekil_r")) aday = aday == "chasse_r" ? "p_cekil_r" : "p_cekil_l";
+                else if (geriYon && durum.ContainsKey("geri_r")) aday = aday == "chasse_r" ? "geri_r" : "geri_l";
                 else if (vAn > (kros ? KROS_CIK : KROS_GIR) && durum.ContainsKey("kros_r")) aday = aday == "chasse_r" ? "kros_r" : "kros_l";
             }
             else if (aday == "fwd") { if (vAn > (kosu ? KOSU_CIK : KOSU_GIR) || !durum.ContainsKey("fwd")) aday = "run"; }
