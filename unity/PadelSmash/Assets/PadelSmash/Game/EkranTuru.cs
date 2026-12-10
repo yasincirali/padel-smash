@@ -64,6 +64,8 @@ namespace PadelSmash.Game
             }
             rap.AppendLine("perf kare " + kare + " ort_ms " + (dtTop / Mathf.Max(1, kare) * 1000).ToString("0.0") + " en_uzun_ms " + (dtMax * 1000).ToString("0.0")
                 + " tahsis_bayt_kare " + (tahsis / Mathf.Max(1, kare)) + " cop_toplama " + (System.GC.CollectionCount(0) - cop0) + " (kare çekimi dahil; yazılım GL, yalnız göreli)");
+            for (int i = 0; i < 4; i++) rap.AppendLine("ayak " + i + " " + root.AyakTani(i));
+            rap.AppendLine("kamera " + root.KameraTani());
             rap.AppendLine("mac sayi " + mac.sayiNo + " vurus " + mac.toplamVurus + " skor_oyun " + mac.skor.SetOyunu(0) + "-" + mac.skor.SetOyunu(1));
             // Başka oranlar: tablet (3:4) ve küçük telefon (9:16). Kadraj ekran oranına göre yeniden çözülür.
             yield return Boyut(768, 1024, "10_tablet");

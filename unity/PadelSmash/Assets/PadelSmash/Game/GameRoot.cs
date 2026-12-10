@@ -14,6 +14,9 @@ namespace PadelSmash.Game
         Camera cam; Mac mac; TopView topV; public Mac Mac { get { return mac; } }  readonly SporcuView[] sporcuV = new SporcuView[4]; Sfx sfx;
         string mesaj = ""; float mesajT; bool duraklat;
         Acilis acilis; public bool AcilisAcik { get { return acilis != null && acilis.Acik; } } public string SporcuTani(int i) { return sporcuV[i] != null ? sporcuV[i].Tani : "yok"; }
+        // CI ekran turu için: ayak kayması (kilit öncesi → sonrası, cm/sn), prosedürel adım sayısı ve kamera durumu.
+        public string AyakTani(int i) { var v = sporcuV[i]; return v == null ? "yok" : v.TaniHamKayma.ToString("0.0") + " -> " + v.TaniKayma.ToString("0.0") + " cm/sn adim " + v.TaniAdim; }
+        public string KameraTani() { return kamera != null ? kamera.Tani() : "yok"; }
         public int AcilisLamba { get { return acilis != null ? acilis.YananLamba : 4; } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -37,6 +40,7 @@ namespace PadelSmash.Game
             Physics.autoSimulation = false;
 #endif
             KortView.Build(transform); CevreView.Build(transform); topV = TopView.Build(transform); sfx = Sfx.Build(transform);
+            his = His.Build(transform, sfx, cam, topV); kamera = Kamera.Build(cam);
             if (EkranTuru.Dizin() != null)
             {   // Yalnız CI (-bsekran <klasör>). xvfb'de pencere odak almaz ve ekran 0 Hz'dir: arka planda çalışma ve dikey
                 // eşitleme kapalı olmazsa oyuncu ilk karede bekler (PR 1 ilk koşusu: tur başladı, hiç kare çekilmedi).
@@ -66,7 +70,7 @@ namespace PadelSmash.Game
         // ekran oranına göre aranır (düz perspektif; Birdie tuzağı: kaydırılmış izdüşüm kortu çarpıtır).
         // 2026-12-08 ilk gerçek render (ekran-sonuc r2): 40° eğim + 55° açıyla kort telefonda ekranın yalnız orta üçte
         // birini dolduruyordu (genişlik sınırlıyor, boy kısalıyor). 54° eğim + 40° açı kortu boyuna ~%68'e çıkarır.
-        int kadrajW, kadrajH;
+        int kadrajW, kadrajH; His his; Kamera kamera;
         void KadrajKur()
         {
             kadrajW = Screen.width; kadrajH = Screen.height;
@@ -79,6 +83,9 @@ namespace PadelSmash.Game
                 Vector3 pos = hedef - ileri * d; cam.transform.position = pos;
                 if (Sigar(new Vector3(Kort.YARI_EN + .4f, 0, -Kort.YARI_BOY - .6f), tx * .97f, ty * .9f) && Sigar(new Vector3(Kort.YARI_EN, Kort.ARKA_UST, Kort.YARI_BOY), tx * .97f, ty * .74f)) break;
             }
+            // Çözülen poz dinamik kameranın TABANIDIR (2026-12-10, yasin TestFlight 1: "Dinamik kamera açıları olmalı"):
+            // Kamera bu pozun çevresinde topu izler, serviste alçalır, sayıda yaklaşır; kortun görünürlüğü tabana göre korunur.
+            if (kamera != null) kamera.Taban(cam.transform.position, cam.transform.rotation, cam.fieldOfView);
         }
         bool Sigar(Vector3 nokta, float tx, float ty)
         {
@@ -93,11 +100,17 @@ namespace PadelSmash.Game
             if (!duraklat && !AcilisAcik)
             {
                 if (!mac.ayar.insanBot) Girdi();
-                mac.Guncelle(dt);
+                // Vuruş duraklaması (hit-stop): His sert vuruşta zamanı kısa süre durdurur; benzetim ve pozlar onunla ölçeklenir.
+                float sdt = dt * his.ZamanOlcegi;
+                mac.Guncelle(sdt);
                 Olaylar();
+                topV.Ciz(mac.top);
+                for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac, i, sdt);
             }
-            topV.Ciz(mac.top);
-            for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac, i, dt);
+            else { topV.Ciz(mac.top); for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac, i, 0); }
+            // Sıra önemli: önce kamera tabanını yazar, sonra His sarsıntıyı üstüne ekler. İkisi de duraklatmada da çalışır
+            // (Birdie 2026-12-07: duraklatılınca sönmeyen sarsıntı ekranı titretiyordu).
+            kamera.Guncelle(mac, dt); his.Guncelle(dt);
             if (mesajT > 0) mesajT -= dt;
         }
 
@@ -168,12 +181,18 @@ namespace PadelSmash.Game
                 var e = mac.olgu[i];
                 switch (e.tur)
                 {
-                    case Ev.Vurus: sfx.Vurus(e.a); if (e.kim == 0 && e.isabet == Isabet.TamOrta) Mesaj("Tam orta!", .7f); break;
-                    case Ev.Zemin: sfx.Zemin(e.a); break;
-                    case Ev.Cam: sfx.Cam(e.a); break;
-                    case Ev.Tel: sfx.Tel(e.a); break;
-                    case Ev.File: case Ev.Bant: sfx.File(); break;
-                    case Ev.Sayi: sfx.Sayi(e.kim == 0); Mesaj(NedenYazi(e.neden, e.kim == 0), 1.1f); break;
+                    case Ev.Vurus:
+                    {   // üç kanal tek yerden (His): vuruş türü + el + cam çıkışı ses, titreşim ve görseli seçer
+                        var sv = mac.s[e.kim];
+                        if (sv.insan) his.Zamanlama(e.isabet == Isabet.TamOrta ? 1f : e.isabet == Isabet.Iyi ? .5f : 0f);   // Vurus'tan ÖNCE: perde ve titreşim ona göre
+                        his.Vurus(e.vurus, sv.ters, sv.duvarCikisi, e.a, Kit.W(e.x, e.y, e.z), sv.insan);
+                        break;
+                    }
+                    case Ev.Zemin: his.Zemin(Kit.W(e.x, e.y, e.z), e.a); break;
+                    case Ev.Cam: his.Cam(Kit.W(e.x, e.y, e.z), e.a); kamera.Sars(e.a * .6f); break;
+                    case Ev.Tel: his.Tel(Kit.W(e.x, e.y, e.z), e.a); break;
+                    case Ev.File: case Ev.Bant: his.File(Kit.W(e.x, e.y, e.z)); break;
+                    case Ev.Sayi: his.Sayi(e.kim == 0); kamera.SayiBitti(e.kim); Mesaj(NedenYazi(e.neden, e.kim == 0), 1.1f); break;
                     case Ev.ServisHata: Mesaj("Servis hatası", .8f); break;
                     case Ev.CiftHata: Mesaj("Çift hata", 1f); break;
                     case Ev.Let: Mesaj("Tekrar", .8f); break;

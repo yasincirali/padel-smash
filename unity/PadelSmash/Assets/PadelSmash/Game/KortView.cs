@@ -1,5 +1,11 @@
 // Kort görünümü: zemin, çizgiler, file, cam ve tel paneller. Ölçüler Core/Kort'tan okunur (tek kaynak): duvar düzeni
 // değişirse görüntü de değişir. Bu ilk iskelettir; padele özgü görsel kimlik (renk, tribün, ışık) ayrı tasarım turunda.
+// 2026-12-10 his turu (yasin: "Zemin ve top hissi çok kritik"): zemin düz mavi dolguydu, yüzey gibi okunmuyordu. Koddan üretilen
+// kumlu suni çim dokusu (ince kum tanesi + hafif lif yönü + iki oktav düşük frekans dalgalanma, 256² döşenir, mipmap + anizotropik
+// 4: eğik kamerada parıldamasın). Doku gri tonlu ve ortalaması ~0,9: malzeme rengi #1a5fc4 / ortalama alınır ki renk ailesi ve
+// ortalama parlaklık değişmesin. Anahtar sözcük (detail map, normal map) kullanılmadı: Standard'ın yalnız _MainTex varyantı
+// gerekir, yapıda ek shader varyantı istemez. Duvar dibine 0,6 m'lik yumuşak koyu şerit (ortam gölgesi taklidi): zemin camla
+// "birleşir", kort havada durmaz; dört ince şerit, ihmal edilebilir overdraw. Çizgiler saf beyaz yerine boyalı beyaz.
 using UnityEngine;
 using PadelSmash.Core;
 
@@ -10,14 +16,24 @@ namespace PadelSmash.Game
         public static Transform Build(Transform parent)
         {
             var kok = new GameObject("kort").transform; kok.SetParent(parent, false);
-            var zemin = Kit.Lit(Kit.Hex("#1a5fc4"), .05f);   // açılış görselindeki gece mavisi
-             var cizgi = Kit.Unlit(Color.white);
+            if (zeminTex == null) zeminTex = CimTex(out zeminOrt);
+            var mavi = Kit.Hex("#1a5fc4");   // açılış görselindeki gece mavisi
+            var zemin = Kit.Lit(new Color(Mathf.Min(1, mavi.r / zeminOrt), Mathf.Min(1, mavi.g / zeminOrt), Mathf.Min(1, mavi.b / zeminOrt)), .05f);
+            zemin.mainTexture = zeminTex; zemin.mainTextureScale = new Vector2(2 * Kort.YARI_EN / DOSEME_M, 2 * Kort.YARI_BOY / DOSEME_M);
+            var cizgi = Kit.Unlit(new Color(.94f, .96f, .97f));
             Kit.Prim(PrimitiveType.Cube, "zemin", kok, new Vector3(0, -.05f, 0), new Vector3(2 * Kort.YARI_EN, .1f, 2 * Kort.YARI_BOY), zemin);
             // Çizgiler 5 cm: servis çizgileri ve orta servis çizgisi (padelde dış sınırı duvar çizer).
             const float K = .05f, Y = .004f;
             for (int s = -1; s <= 1; s += 2)
                 Kit.Prim(PrimitiveType.Cube, "servis", kok, new Vector3(0, Y, s * Kort.SERVIS_CIZGI), new Vector3(2 * Kort.YARI_EN, .002f, K), cizgi);
             Kit.Prim(PrimitiveType.Cube, "orta", kok, new Vector3(0, Y, 0), new Vector3(K, .002f, 2 * Kort.SERVIS_CIZGI), cizgi);
+            // Duvar dibi şeritleri: dokunun +v kenarı opak, şerit yerel +y'si duvara bakar (Euler(90, yaw, 0): yerel y → yaw yönü).
+            if (dipTex == null) dipTex = DipTex();
+            var dipM = Kit.Clear(new Color(0, 0, 0, DIP_ALFA), dipTex);
+            Serit(kok, dipM, new Vector3(0, .0035f, Kort.YARI_BOY - DIP_M / 2), 2 * Kort.YARI_EN, 0);
+            Serit(kok, dipM, new Vector3(0, .0035f, -Kort.YARI_BOY + DIP_M / 2), 2 * Kort.YARI_EN, 180);
+            Serit(kok, dipM, new Vector3(Kort.YARI_EN - DIP_M / 2, .0035f, 0), 2 * Kort.YARI_BOY, 90);
+            Serit(kok, dipM, new Vector3(-Kort.YARI_EN + DIP_M / 2, .0035f, 0), 2 * Kort.YARI_BOY, -90);
 
             // File: yarı saydam bant + üst şerit; direklerde 0,92, ortada 0,88 (görselde düz 0,90 yeter).
             var fileM = Kit.Clear(new Color(1, 1, 1, .32f), Kit.TelTex()); fileM.mainTextureScale = new Vector2(60, 6);
@@ -50,6 +66,59 @@ namespace PadelSmash.Game
             Kit.Prim(PrimitiveType.Cube, "file_direk", kok, new Vector3(-Kort.YARI_EN, .46f, 0), new Vector3(.08f, .92f, .08f), direk);
             Kit.Prim(PrimitiveType.Cube, "file_direk", kok, new Vector3(Kort.YARI_EN, .46f, 0), new Vector3(.08f, .92f, .08f), direk);
             return kok;
+        }
+
+        const float DOSEME_M = 2.5f;            // doku bir karesinin kortta kapladığı boy (m)
+        const float DIP_M = .6f, DIP_ALFA = .3f;  // duvar dibi şeridi genişliği ve en koyu alfa
+        static Texture2D zeminTex, dipTex; static float zeminOrt = .9f;   // statik: UnloadUnusedAssets düşürmesin, yeniden kurulumda tekrar üretilmez
+
+        static void Serit(Transform kok, Material m, Vector3 pos, float en, float yaw)
+        {
+            var g = Kit.Prim(PrimitiveType.Quad, "duvar_dibi", kok, pos, new Vector3(en, DIP_M, 1), m);
+            g.transform.localRotation = Quaternion.Euler(90, yaw, 0);
+        }
+
+        // Kumlu suni çim: döşenebilir (tüm gürültüler 256'yı bölen ızgarada sarılır). Değer 0,78–1 arası gri.
+        static Texture2D CimTex(out float ort, int n = 256)
+        {
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, true); t.wrapMode = TextureWrapMode.Repeat;
+            t.filterMode = FilterMode.Trilinear; t.anisoLevel = 4;
+            var px = new Color32[n * n]; double top = 0;
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                float dalga = Deger(x, y, 8, n) * .55f + Deger(x, y, 32, n) * .45f;            // geniş, yumuşak dalgalanma
+                float lif = Hash((uint)(x / 2), (uint)y * 7u) * .5f + Hash((uint)(x / 2 + 1), (uint)y * 7u) * .5f;   // dikey ince lif
+                float kum = Hash((uint)x, (uint)y);                                               // kum tanesi
+                float v = .9f + (dalga - .5f) * .06f + (lif - .5f) * .035f + (kum - .5f) * .07f;
+                if (kum > .985f) v += .07f;                                                       // seyrek parlak tane
+                v = Mathf.Clamp(v, .78f, 1f); top += v;
+                byte b = (byte)(v * 255); px[y * n + x] = new Color32(b, b, b, 255);
+            }
+            ort = (float)(top / (n * n));
+            t.SetPixels32(px); t.Apply(true, true); return t;
+        }
+
+        static float Hash(uint x, uint y)
+        {
+            uint h = x * 374761393u + y * 668265263u; h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16; return (h & 0xFFFFFF) / 16777215f;
+        }
+        // Sarılan değer gürültüsü: hucre = ızgara adımı (piksel), n'e bölünmeli.
+        static float Deger(int x, int y, int hucre, int n)
+        {
+            int m = n / hucre; int gx = x / hucre, gy = y / hucre; float fx = (x % hucre) / (float)hucre, fy = (y % hucre) / (float)hucre;
+            fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+            float a = Hash((uint)(gx % m), (uint)(gy % m) + 999u), b = Hash((uint)((gx + 1) % m), (uint)(gy % m) + 999u);
+            float c = Hash((uint)(gx % m), (uint)((gy + 1) % m) + 999u), d = Hash((uint)((gx + 1) % m), (uint)((gy + 1) % m) + 999u);
+            return Mathf.Lerp(Mathf.Lerp(a, b, fx), Mathf.Lerp(c, d, fx), fy);
+        }
+
+        // Dikey alfa gradyanı (alt 0 → üst 1, karesel): duvar dibi şeridi.
+        static Texture2D DipTex(int n = 32)
+        {
+            var t = new Texture2D(4, n, TextureFormat.RGBA32, false); t.wrapMode = TextureWrapMode.Clamp;
+            var px = new Color32[4 * n];
+            for (int y = 0; y < n; y++) { float a = y / (float)(n - 1); byte b = (byte)(a * a * 255); for (int x = 0; x < 4; x++) px[y * 4 + x] = new Color32(255, 255, 255, b); }
+            t.SetPixels32(px); t.Apply(false, true); return t;
         }
 
         static void Panel(Transform kok, string ad, Vector3 pos, float en, float boy, float yaw, Material m, float doseme)
