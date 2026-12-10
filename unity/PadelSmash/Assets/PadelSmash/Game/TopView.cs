@@ -15,6 +15,16 @@
 //  - Hız izi: tek TrailRenderer (yerel, yönetilen bellek ayırmaz). Renk/genişlik/ömür son vuruşun imzasından (His.Vurus →
 //    IzAyarla); kare başına yalnız float/Color atanır. 5 m/sn altında iz kapanır (yuvarlanan top çizgi bırakmasın); top
 //    ışınlanınca (yeni servis) iz temizlenir.
+// 2026-12-10 fizik turu (yasin build 2: "top mekaniği gerçekçi değil"):
+//  - Ara değerleme: Core 240 Hz adımlar, kare başına adım sayısı tamsayı. 60 fps'te gerçek hızda 4 ± 1, ağır çekimde (.45)
+//    1 ya da 2 adım: son adımı çizmek topu kare kare iki kat hız değiştirerek takılan, yayı bozan bir harekete çeviriyordu.
+//    Şimdi önceki adımla son adım arasında birikim oranıyla (Top.araOran) doğrusal ara değer çizilir; gecikme en çok bir adım
+//    (4 ms oyun zamanı), yol değişmez. Işınlanmada (Koy) önceki = şimdiki, sıçrama olmaz.
+//  - Yerden kaldırma: çizilen küre fizik topunun 2,6 katı. Eskiden merkez max(z, R·2,6)'ya kırpılıyordu: top z = 3,3 cm'de
+//    sekerken görünen top 3,3–8,5 cm arasında yerde "yapışık" duruyordu (sekme anı birkaç kare düz). Şimdi tüm yol (2,6 − 1)·R
+//    = 5,2 cm yukarı kaydırılır: görünen topun altı tam fizik temas anında zemine değer, yayın biçimi aynı.
+//  - Dönüş ve ez sayacı His'in duraklamasıyla birlikte vuruş penceresinin ağır çekimiyle de akar (Top.zamanK): ağır çekimde
+//    top yavaşlarken dönüşü gerçek hızda kalıp "kayan" bir top gibi görünüyordu.
 using UnityEngine;
 using PadelSmash.Core;
 
@@ -99,8 +109,10 @@ namespace PadelSmash.Game
 
         public void Ciz(Top t)
         {
-            float dtGercek = Mathf.Min(Time.unscaledDeltaTime, .05f), dt = dtGercek * ZamanOlcegi;
-            yer = Kit.W(t.x, t.y, Mathf.Max(t.z, Top.R * OLCEK));
+            float dtGercek = Mathf.Min(Time.unscaledDeltaTime, .05f), dt = dtGercek * ZamanOlcegi * Mathf.Clamp01(t.zamanK);
+            float a = Mathf.Clamp01(t.araOran);
+            float ax = t.onX + (t.x - t.onX) * a, ay = t.onY + (t.y - t.onY) * a, az = t.onZ + (t.z - t.onZ) * a;
+            yer = Kit.W(ax, ay, Mathf.Max(az, Top.R) + Top.R * (OLCEK - 1f));
             Vector3 hizV = Kit.W(t.vx, t.vy, t.vz); float hiz = hizV.magnitude;
 
             // ---- dönüş ----
@@ -138,12 +150,12 @@ namespace PadelSmash.Game
             golge.gameObject.SetActive(icerde); cekirdek.gameObject.SetActive(icerde);
             if (icerde)
             {
-                float k = Mathf.Clamp01(1 - t.z / 6f);
-                golge.localPosition = Kit.W(t.x, t.y, .012f);
+                float k = Mathf.Clamp01(1 - az / 6f);
+                golge.localPosition = Kit.W(ax, ay, .012f);
                 golge.localScale = Vector3.one * Mathf.Lerp(.55f, .26f, k);
                 golgeM.color = new Color(0, 0, 0, Mathf.Lerp(.12f, .42f, k));
-                float c = Mathf.Clamp01(1 - t.z / CEKIRDEK_YUK); c *= c;
-                cekirdek.localPosition = Kit.W(t.x, t.y, .013f);
+                float c = Mathf.Clamp01(1 - az / CEKIRDEK_YUK); c *= c;
+                cekirdek.localPosition = Kit.W(ax, ay, .013f);
                 cekirdek.localScale = Vector3.one * Mathf.Lerp(.2f, .1f, c);
                 cekirdekM.color = new Color(0, 0, 0, .62f * c);
             }

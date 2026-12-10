@@ -1,4 +1,5 @@
 // Top fiziği ölçümleri: FIP sekme testi, duvar düzeni, dönüşün sekmeye etkisi, sınır ve NaN taraması.
+// 2026-12-10: hıza bağlı geri sekme, dönüşe bağlı sekme yüksekliği/hız kaybı, vuruş hız/uçuş bantları, görünüm ara değeri (6b).
 using System;
 using PadelSmash.Core;
 
@@ -9,6 +10,29 @@ namespace PadelSmash.Test
         static Yuzey[] gor = new Yuzey[64]; static int gorN;
         static void Kos(Top t, float sn) { gorN = 0; int n = (int)(sn / Top.DT); for (int i = 0; i < n; i++) { t.Adim(); for (int k = 0; k < t.temasN && gorN < gor.Length; k++) gor[gorN++] = t.temas[k].yuzey; } }
         static bool Var(Yuzey y) { for (int i = 0; i < gorN; i++) if (gor[i] == y) return true; return false; }
+
+        struct Atisim { public float v, t1, tepe, tepe2, cam; public bool disari; }
+        // Çözücünün atışını canlı topla uçurur: ilk hız, ilk sekmeye kadar süre ve tepe, sekmeden sonraki tepe, sekme sonrası cam yüksekliği.
+        static Atisim Vur(Vurus v, float x0, float y0, float z0, float tx, float ty)
+        {
+            float vx, vy, vz, wx, wy, wz; Atis.Coz(v, x0, y0, z0, tx, ty, 1, out vx, out vy, out vz, out wx, out wy, out wz);
+            var t = new Top(); t.Koy(x0, y0, z0); t.vx = vx; t.vy = vy; t.vz = vz; t.wx = wx; t.wy = wy; t.wz = wz;
+            var a = new Atisim { v = t.Hiz(), tepe = z0, cam = -1 }; int sek = 0; float sure = 0;
+            for (int i = 0; i < 240 * 6 && sek < 2 && !t.durdu; i++)
+            {
+                t.Adim(); sure += Top.DT;
+                if (sek == 0 && t.z > a.tepe) a.tepe = t.z; if (sek == 1 && t.z > a.tepe2) a.tepe2 = t.z;
+                for (int k = 0; k < t.temasN; k++)
+                {
+                    var c = t.temas[k];
+                    if (c.yuzey == Yuzey.Zemin) { sek++; if (sek == 1) a.t1 = sure; }
+                    else if (c.yuzey == Yuzey.Cam && sek == 1 && a.cam < 0) a.cam = c.z;
+                    else if (c.yuzey == Yuzey.Disari) a.disari = true;
+                }
+                if (t.disarda) { a.disari = true; break; }
+            }
+            return a;
+        }
 
         public static int Kos()
         {
@@ -43,6 +67,45 @@ namespace PadelSmash.Test
             t.Koy(4, 7, 1.2f); t.vx = 10; t.vz = 1; Kos(t, .3f); h += T.Dogru(gor[0] == Yuzey.Cam, "ara panel alt kısmı cam değil");
             // Cam canlı: dik gelen top hızının en az %70'iyle döner.
             t.Koy(0, 8, 1.2f); t.vy = 12; t.vz = 1; Kos(t, .25f); h += T.Dogru(t.vy < -12 * .7f * .9f, "arka cam ölü: " + t.vy);
+
+            // 6b) 2026-12-10 fizik turu (yasin build 2: "top mekaniği gerçekçi değil"). Bantlar Top.cs/Atis.cs karar kayıtlarındaki
+            // kaynaklardan; kaynaksızlar "tahmin" ve oynanış bandıdır.
+            // Hıza bağlı geri sekme: 1 m bırakış FIP oranında (≈ 0,58 m), 20 m/s dik çarpma ölü (Dignall 2005: ≈ 0,6).
+            t.Koy(0, -3, 1f + Top.R); tepe = 0; sekti = false;
+            for (int i = 0; i < 240 * 2; i++) { t.Adim(); if (t.temasN > 0) { if (sekti) break; sekti = true; } if (sekti && t.z > tepe) tepe = t.z; }
+            h += T.Dogru(tepe - Top.R > .53f && tepe - Top.R < .62f, "1 m bırakış 0,53–0,62 m dışında: " + (tepe - Top.R));
+            t.Koy(0, -3, 3f); t.vz = -20; float vz0 = 0; for (int i = 0; i < 240; i++) { vz0 = t.vz; t.Adim(); if (t.temasN > 0) break; }
+            h += T.Yakin(-t.vz / vz0, .61, .05, "20 m/s dik çarpmada geri sekme");
+            // Düz yer vuruşu sekmesi (15 m/s, ≈ 21°): yatay hızın %30–45'i gider (kumlu çim yavaş-orta); topspin daha az kaybeder ve
+            // en az düz kadar yüksek seker; kesik daha çok kaybeder ve belirgin alçak kalır (≥ %15).
+            float[] kay = new float[3], tp = new float[3];
+            for (int k = 0; k < 3; k++)
+            {
+                t.Koy(0, -6, .5f); t.vy = 15; t.vz = -5; t.wx = -ws[k]; float vyi = 0;
+                for (int i = 0; i < 480; i++) { vyi = t.vy; t.Adim(); if (t.temasN > 0) break; }
+                kay[k] = 1 - t.vy / vyi; tp[k] = 0;
+                for (int i = 0; i < 480; i++) { t.Adim(); if (t.z > tp[k]) tp[k] = t.z; if (t.temasN > 0) break; }
+            }
+            h += T.Dogru(kay[1] > .3f && kay[1] < .45f, "düz sekmede yatay kayıp %30–45 dışında: " + kay[1]);
+            h += T.Dogru(kay[0] < kay[1] && kay[2] > kay[1], "yatay kayıp sırası topspin < düz < kesik değil: " + kay[0] + " " + kay[1] + " " + kay[2]);
+            h += T.Dogru(tp[0] >= tp[1] - .01f && tp[2] < tp[1] * .85f, "sekme yüksekliği topspin ≥ düz > kesik (%15) değil: " + tp[0] + " " + tp[1] + " " + tp[2]);
+
+            // Vuruş hız bantları ve yay biçimi (Atis çözücüsü, tipik konumlardan; Remate bandı Rivilla-García 2019 radar ölçümü
+            // 105–133 km/h, diğerleri tahmin): yumuşak vuruş yay çizer ve ölür, sert vuruş düz ve hızlı gider.
+            var dj = Vur(Vurus.Dejada, 1, -2.7f, 1.1f, -1, 1.6f); var bl = Vur(Vurus.Blok, 1, -2.7f, 1f, 0, 3.2f);
+            var ch = Vur(Vurus.Chiquita, 1, -8, .9f, 0, 3f); var bd = Vur(Vurus.Bandeja, 1, -4.5f, 2.3f, -2, 8.2f);
+            var vo = Vur(Vurus.Volea, 1, -2.7f, 1.1f, -2, 7.4f); var dr = Vur(Vurus.Drive, 1, -8, .9f, -2, 7.6f);
+            var se = Vur(Vurus.Sert, 1, -8, 1f, -2, 7.8f); var re = Vur(Vurus.Remate, 0, -3, 2.6f, 0, 5.2f); var gl = Vur(Vurus.Globo, 1, -8, .9f, -2, 8.3f);
+            h += T.Dogru(dj.v < bl.v && bl.v < ch.v && ch.v < bd.v && bd.v < vo.v && vo.v < dr.v && dr.v < se.v && se.v < re.v, "vuruş hız sırası bozuk: drop " + dj.v + " blok " + bl.v + " chiq " + ch.v + " band " + bd.v + " vole " + vo.v + " drive " + dr.v + " sert " + se.v + " smaç " + re.v);
+            h += T.Dogru(dj.v < 10 && ch.v > 10 && ch.v < 14 && dr.v > 16 && dr.v < 21 && se.v > 22 && se.v < 28 && re.v >= 29 && re.v <= 37, "vuruş hız bantları dışında");
+            h += T.Dogru(se.t1 < dr.t1 && dr.t1 < gl.t1 && se.tepe < 1.6f && gl.t1 > 2f && gl.t1 < 3.2f && gl.tepe > 6 && gl.tepe < 10, "uçuş süresi/tepe bantları: sert " + se.t1 + "/" + se.tepe + " drive " + dr.t1 + " lob " + gl.t1 + "/" + gl.tepe);
+            h += T.Dogru(dj.tepe2 < .6f && bd.tepe2 < 1.1f, "kısa/kesik top sekmeden sonra alçak kalmıyor: drop " + dj.tepe2 + " bandeja " + bd.tepe2);
+            h += T.Dogru(gl.cam > 1.2f && gl.cam < 3f && gl.tepe2 > 2.5f, "lob sekip arka camdan yüksek dönmüyor: cam " + gl.cam + " tepe " + gl.tepe2);
+            // Smaç sekip arka camdan döner (bajada/duvar çıkışı topu); x3 olağan smaçta olmaz (dışarı çıkmaz), testi 4 dik smaçta olur.
+            h += T.Dogru(re.cam > 1f && re.cam < 3f && re.tepe2 > 2.5f && re.tepe2 < 6f && !re.disari, "smaç sekmesi: cam " + re.cam + " tepe " + re.tepe2 + " dışarı " + re.disari);
+
+            // Görünüm ara değerlemesi: Adim önceki konumu yazar, Koy ikisini eşitler.
+            t.Koy(0, -5, 1); t.vy = 20; float x0 = t.y; t.Adim(); h += T.Dogru(t.onY == x0 && t.y > x0, "önceki konum (onY) yazılmıyor");
 
             // 7) Tarama: rastgele 4000 atış. NaN yok, kort içindeyken sınır aşılmaz, temasta hız artmaz.
             uint s = 12345; Func<float> r = () => { s = s * 1664525u + 1013904223u; return (s >> 8) / (float)(1 << 24); };

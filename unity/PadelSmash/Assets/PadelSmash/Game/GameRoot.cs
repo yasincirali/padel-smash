@@ -233,6 +233,7 @@ namespace PadelSmash.Game
             {
                 case Neden.DisariCikti: return benim ? "Kort dışına çıkardın!" : "Top kort dışına çıktı";
                 case Neden.File: return "Fileye takıldı";
+                case Neden.FileUstu: return "Top fileyi geçmeden vuruldu";
                 case Neden.Aut: case Neden.DuvarDogrudan: return "Dışarıda";
                 case Neden.KendiTeli: case Neden.KendiZemini: return "Hatalı vuruş";
                 default: return benim ? "Sayı sizin" : "Sayı rakibin";

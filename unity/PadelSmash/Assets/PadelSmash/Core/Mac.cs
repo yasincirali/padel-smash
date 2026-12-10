@@ -109,6 +109,7 @@ namespace PadelSmash.Core
             for (int i = 0; i < 4; i++) s[i] = new Sporcu { taraf = i / 2, no = i % 2 };
             s[0].insan = true; s[0].beceri = a.insanBeceri; s[1].beceri = a.ortakBeceri; s[2].beceri = s[3].beceri = a.rakipBeceri;
             skor.Sifirla(a.skor, a.ilkServis);
+            kural.letErtele = true;   // 2026-12-10 kural denetimi (FIP Kural 9): file servisi kararı ikinci sekmeye/tele kadar bekler
             ServisKur(.6f);
         }
 
@@ -160,16 +161,36 @@ namespace PadelSmash.Core
         Sporcu Karsilayan() { int rt = 1 - kural.vuran; return s[rt * 2 + (kural.servisSagdan ? 0 : 1)]; }
 
         // ---- Vuruş penceresi (Birdie ile aynı sabitler) ----
-        public const float PENCERE_KOLAY = .45f, PENCERE_USTA = .6f, PENCERE_IN = .12f, PENCERE_OUT = .15f, PENCERE_VURUS_OUT = .05f;
-        public const float PENCERE_YARI = .52f;   // 2026-12-10: Yarı yardımlı, Kolay ile Usta tabanının ortası
+        public const float PENCERE_KOLAY = .56f, PENCERE_USTA = .72f, PENCERE_IN = .12f, PENCERE_OUT = .15f, PENCERE_VURUS_OUT = .05f;
+        public const float PENCERE_YARI = .64f;   // 2026-12-10: Yarı yardımlı, Kolay ile Usta tabanının ortası
         public float PencereTaban() { return ayar.yardim == Yardim.Yardimli ? PENCERE_KOLAY : ayar.yardim == Yardim.YariYardimli ? PENCERE_YARI : PENCERE_USTA; }
         public float pencereK = 1; bool pencereVurus, pencereAcik;
+        // Pencere yalnız vuruş anının çevresinde (2026-12-10, yasin build 2: "yerçekimi ... sorunlu"). Ağır çekim k, görünen
+        // yerçekimini k² ile çarpar (Yardımlı .45 → 0,2 g). Eskiden pencere top erişimde olduğu sürece açıktı: dipteki oyuncuya
+        // gelen top sekmeden önce erişime girip sekme, yükseliş ve iniş boyunca ağır çekimde kalıyordu; zeminle etkileşimin en
+        // okunur anı "ay yerçekimi"nde oynuyordu. Birdie'nin tüy topu dirençle zaten süzülür, orada bu fark görünmez; padel topu
+        // balistiktir. Şimdi: oyuncu bu topu planlanan alıcıysa (alan == 0, yetişir) pencere planlanan temastan PENCERE_ONCE oyun
+        // saniyesi önce açılır, sekme gerçek hızda görünür; giriş rampası Birdie'deki gibi (PencereYakin, 2026-10-27) temastan
+        // PENCERE_ONCE + PencereOn önce başlar ki pencere açıldığında taban tam olsun. Oyuncu planlanmamışsa (ortağın topuna
+        // atlama, beklenmedik dönüş) eski kural: erişimde açık. Taban sabitleri Birdie'yle aynı kalır (telefonda kaydırmaya
+        // yetişmek için gerekli; bilerek gerçeklikten sapma). Vuruşla erken kaydırmak serbest, yalnız ağır çekimsiz.
+        // .22 sn (tahmin): Yardımlı'da ≈ .5 sn gerçek zaman. Ölçüm (20 maç, plan anında kaydıran bot): oyuncu vuruşlarının %96'sı
+        // ağır çekimde (önce %94); oyuncu yarısındaki zemin sekmelerinin ağır çekimde görüneni %21 → %6.
+        // 2026-12-10 yasin (build 2): "top mekaniği gerçekçi değil ... yerçekimi". 0,45 tabanda görünen yerçekimi gerçeğin
+        // %20'siydi (g ∝ ölçek²), top sekmede asılı kalıyordu. Taban .56/.64/.72'ye çıktı (görünen yerçekimi %31-52); tenis de
+        // aynı bulguyla tabanını yükseltti. Tepki süresi daralır: cihazda denenecek, gerekirse pencere öne alınır.
+        public const float PENCERE_ONCE = .22f;
+        public float PencereOn() { return PENCERE_IN * (1 + PencereTaban()) / 2; }
         void PencereAdim(float dt)
         {
-            bool uz; bool pencere = !ayar.insanBot && Erisim(s[0], out uz);
+            bool uz; bool erisir = !ayar.insanBot && Erisim(s[0], out uz);
+            bool planli = !ayar.insanBot && alan == 0 && planYetisir && faz == Faz.Ralli && kural.canli;
+            float kalan = planT - saat;
+            bool pencere = erisir && (!planli || kalan <= PENCERE_ONCE);
+            bool rampa = planli && !pencere && kalan <= PENCERE_ONCE + PencereOn() && kalan > -.3f;
             if (pencere && !pencereAcik) Yay(Ev.Pencere, 0, top.x, top.y, top.z, 0);
             pencereAcik = pencere;
-            float taban = PencereTaban(), hedef = pencere ? taban : 1, aralik = 1 - taban;
+            float taban = PencereTaban(), hedef = pencere || rampa ? taban : 1, aralik = 1 - taban;
             if (pencere) pencereVurus = false;
             if (pencereK > hedef) pencereK = Math.Max(hedef, pencereK - aralik * dt / PENCERE_IN);
             else if (pencereK < hedef) pencereK = Math.Min(hedef, pencereK + aralik * dt / (pencereVurus ? PENCERE_VURUS_OUT : PENCERE_OUT));
@@ -185,11 +206,13 @@ namespace PadelSmash.Core
             birikim += dt * pencereK; int n = 0;
             while (birikim >= Top.DT && n++ < 16) { birikim -= Top.DT; Adim(); }
             if (birikim > Top.DT) birikim = 0;   // uzun kare (duraklama dönüşü): arayı kapatmaya çalışma
+            top.araOran = Clamp(birikim / Top.DT, 0, 1); top.zamanK = pencereK;   // yalnız sunum (TopView ara değerleme)
         }
 
         void Adim()
         {
             const float dt = Top.DT; saat += dt;
+            top.onX = top.x; top.onY = top.y; top.onZ = top.z;   // Ara/servis adımında top durur: ara değerleme titremesin
             for (int i = 0; i < 4; i++) Yuru(s[i], dt);
             switch (faz)
             {
@@ -278,6 +301,10 @@ namespace PadelSmash.Core
         void Vur(Sporcu a, Vurus tur, float tx, float ty, float guc, float sapma, Isabet isabet, float spin = float.NaN, float dikeyK = .8f, Jest jest = Jest.Yok, float kalite = 0, float payEk = 0, float zayif = 0, bool gucVurus = false, bool fileHata = false)
         {
             bool servis = tur == Vurus.Servis;
+            // 2026-12-10 kural denetimi: hakemin vuruş kararı (file üstünden vuruş, çift vuruş, bekleyen let) artık uygulanır;
+            // eskiden dönüş değeri yok sayılıyordu, karar çıksa canli kapanır ama top uçmaya devam ederdi (ralli asılı kalırdı).
+            a.duvarCikisi = !servis && kural.duvarSonrasi;
+            if (!servis) { Karar vk = kural.Vurus(a.taraf, top.y); if (vk != Karar.Yok) { KararUygula(vk); return; } }
             float hx = tx + Gauss() * sapma, hy = ty + Gauss() * sapma * 1.3f;
             // Hedef hep karşı yarıda kalsın (hata topu fileye ya da dışarı taşıyabilir; kendi sahasına nişan almaz).
             float ys = YSign(a.taraf); if (hy * ys > -.4f) hy = -.4f * ys;
@@ -288,8 +315,7 @@ namespace PadelSmash.Core
             // daha da geciktirir, yani daha alçak geçer: hata kesin kalır). Hız ve yön aynı; görüntü "fileye gömdü".
             if (fileHata) { float tf = Math.Abs(top.y) / Math.Max(1f, Math.Abs(vy)); vz = (.45f - top.z + .5f * Top.G * tf * tf) / tf; }
             top.durdu = false; top.yuvar = false; top.vx = vx; top.vy = vy; top.vz = vz; top.wx = wx; top.wy = wy; top.wz = wz;
-            a.duvarCikisi = !servis && kural.duvarSonrasi;
-            if (servis) kural.ServisBasla(a.taraf, skor.ServisSagdan); else kural.Vurus(a.taraf);
+            if (servis) kural.ServisBasla(a.taraf, skor.ServisSagdan);
             a.vurus = tur; a.sw = 1; a.hazirT = -1; a.hazir = Vurus.Yok; a.jest = jest; a.kesik = !float.IsNaN(spin);
             a.ters = !servis && (top.x - a.x) * SagX(a.taraf) < -.05f;   // top gövdenin solundaysa ters el (raket hep sağ elde)
             ralliVurus++; toplamVurus++;
@@ -467,6 +493,7 @@ namespace PadelSmash.Core
         // Aşağı: dikey bileşen yatayın en az 0,6'sı (yataydan ≥ 31° aşağı). Neredeyse yatay kaydırma "aşağı" sayılmaz; yan seçen
         // ileri vuruş olur (eskiden dy > 0 yetiyordu, hafif aşağı kayan yan kaydırma drop/blok çıkarıyordu).
         public const float ASAGI_ORAN = .6f;
+        public const float ORTA_GUC_ALT = .92f, ORTA_GUC_UST = 1.04f;
         public const float BAS_USTU_Z = 1.9f, FILE_ONU = 6f;
         // İsabet halkaları (dist / R): tam orta yarıçapın içi; Pro'da dar (Birdie'de tam orta .4·tatli, Usta tarzlarda daralır).
         public const float TAM_ORTA = .4f, TAM_ORTA_PRO = .3f;
@@ -508,7 +535,11 @@ namespace PadelSmash.Core
                     p.tur = ust ? Vurus.Bandeja : on ? Vurus.Volea : Vurus.Globo;
                     if (on) p.guc = .7f; break;   // derin vole: yavaş ve yay çizerek arkaya (≈12 m/s), rakibi geri iter
                 default:
-                    p.tur = ust ? Vurus.Bandeja : on ? Vurus.Volea : Vurus.Drive; break;
+                    p.tur = ust ? Vurus.Bandeja : on ? Vurus.Volea : Vurus.Drive;
+                    // Orta bandın içinde de kaydırma hızı topun hızını sürekli ayarlar (2026-12-10, yasin "vuruş hızına göre
+                    // aksiyonlar"; Birdie clear'inin derinliği gibi): .75 px/ms → ×.92, 1,7 px/ms → ×1,04. Bant sınırında tür değişir.
+                    p.guc = ORTA_GUC_ALT + (ORTA_GUC_UST - ORTA_GUC_ALT) * Clamp((sp - KAYDIR_YAVAS) / (KAYDIR_HIZLI - KAYDIR_YAVAS), 0, 1);
+                    break;
             }
             // Derinlik: tablonun varsayılanı; file önü voleleri jeste göre. Sert vole de derine (8,4 m) nişan alır: çözücü fileyi geçen
             // en alçak açıyı arar, kısa hedefte sert topu yavaşlatıyordu (ölçüm: 20 m/s istenen vole 6,6 m'de 15,6 m/s çıktı). Sekip

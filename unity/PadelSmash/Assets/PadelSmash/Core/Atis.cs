@@ -25,15 +25,15 @@ namespace PadelSmash.Core
         {
             var t = new VurusTanim[13];
             t[(int)Vurus.Servis]   = new VurusTanim { hiz = 16f,  aci = float.NaN, spin = -60,  derin = 5.6f, pay = .25f };
-            t[(int)Vurus.Drive]    = new VurusTanim { hiz = 19f,  aci = float.NaN, spin = 80,   derin = 7.6f, pay = .30f };
-            t[(int)Vurus.Sert]     = new VurusTanim { hiz = 25f,  aci = float.NaN, spin = 60,   derin = 7.8f, pay = .18f };
+            t[(int)Vurus.Drive]    = new VurusTanim { hiz = 19f,  aci = float.NaN, spin = 120,   derin = 7.6f, pay = .30f };
+            t[(int)Vurus.Sert]     = new VurusTanim { hiz = 25f,  aci = float.NaN, spin = 100,  derin = 7.8f, pay = .18f };
             t[(int)Vurus.Chiquita] = new VurusTanim { hiz = 12f,  aci = float.NaN, spin = 50,   derin = 3.0f, pay = .15f };   // file önündekinin ayağına
             t[(int)Vurus.Globo]    = new VurusTanim { hiz = 0,    aci = 1.02f,     spin = 30,   derin = 8.3f, pay = 1.5f };   // lob: fileye çıkmış çiftin üstünden
             t[(int)Vurus.Volea]    = new VurusTanim { hiz = 17.5f,  aci = float.NaN, spin = -120, derin = 7.4f, pay = .20f };
             t[(int)Vurus.Dejada]   = new VurusTanim { hiz = 7.5f, aci = float.NaN, spin = -160, derin = 1.6f, pay = .15f };
             t[(int)Vurus.Bandeja]  = new VurusTanim { hiz = 15f,  aci = float.NaN, spin = -190, derin = 8.2f, pay = .30f };   // kesik, derin, alçak seker: fileyi korur
             t[(int)Vurus.Vibora]   = new VurusTanim { hiz = 19f,  aci = float.NaN, spin = -150, yan = 170, derin = 7.6f, pay = .22f };
-            t[(int)Vurus.Remate]   = new VurusTanim { hiz = 30f,  aci = float.NaN, spin = 60,   derin = 5.2f, pay = .15f };   // sert smaç: sekip duvardan döner ya da üstünden çıkar
+            t[(int)Vurus.Remate]   = new VurusTanim { hiz = 33f,  aci = float.NaN, spin = 60,   derin = 5.2f, pay = .15f };   // sert smaç: sekip duvardan döner ya da üstünden çıkar
             t[(int)Vurus.Bajada]   = new VurusTanim { hiz = 23f,  aci = float.NaN, spin = 40,   derin = 7.0f, pay = .20f };   // arka camdan dönen yüksek topa inen vuruş
             t[(int)Vurus.Blok]     = new VurusTanim { hiz = 9f,   aci = float.NaN, spin = -60,  derin = 3.2f, pay = .20f };
             return t;
