@@ -68,7 +68,7 @@ namespace PadelSmash.Game
             h.telM = Kit.Clear(Color.white, h.telTex); h.telM.mainTextureScale = new Vector2(5, 5); h.isinM = Kit.Clear(Color.white, h.isinTex);
             h.halkaH = h.Havuz("halka", 12, h.halkaM); h.radyalH = h.Havuz("radyal", 18, h.radyalM);
             h.telH = h.Havuz("tel", 4, h.telM); h.isinH = h.Havuz("isin", 16, h.isinM);
-            h.AyarOku(); Titresim.Hazirla();
+            h.AyarOku(); Titresim.Hazirla(); h.TikHazirla();
             return h;
         }
 
@@ -182,6 +182,26 @@ namespace PadelSmash.Game
             if (top != null) top.Darbe(n, .12f);
         }
         public void File() { sfx.File(); }
+
+        // Zamanlama tıkı (2026-12-10, yasin "tam ne zaman vurmalıyım"; Birdie GameRoot: pencere açılınca sfx.Tik() + Yerel.Hap("tick")).
+        // Gösterge, oyuncunun tam orta aralığı açıldığı anda bir kez çağırır: kısa, tiz, kısık bir tık (vuruş ve zemin seslerinden
+        // ayrı perde) + hafif titreşim. Sfx'e dokunmamak için klip burada bir kez sentezlenir, kendi kaynağından çalar.
+        // Hareketi azalt sesi ve titreşimi kesmez (H12); titreşim padel_titresim anahtarına uyar (Titresim.Acik).
+        AudioSource tikKaynak; AudioClip tikKlip;
+        void TikHazirla()
+        {   // Build'de bir kez (ralli sırasında tahsisat olmasın)
+            const int HZ = 44100; int n = (int)(.028f * HZ); var d = new float[n];
+            for (int i = 0; i < n; i++) { float t = i / (float)HZ; d[i] = Mathf.Sin(2 * Mathf.PI * 2350f * t) * Mathf.Exp(-t * 160f) * Mathf.Min(1, i / 40f) * .9f; }
+            tikKlip = AudioClip.Create("zaman_tik", n, 1, HZ, false); tikKlip.SetData(d, 0);
+            tikKaynak = gameObject.AddComponent<AudioSource>(); tikKaynak.playOnAwake = false; tikKaynak.spatialBlend = 0; tikKaynak.volume = .32f;
+        }
+        public void ZamanTik()
+        {
+            if (tikKlip != null) tikKaynak.PlayOneShot(tikKlip);
+            HapIste(Hap.Hafif, .3f, Hap.Yok, 0);
+        }
+        // Gösterge için: hareketi azalt açık mı (genişleyen/nabız atan süs kapanır, bilgi taşıyan halka kalır).
+        public bool Azalt { get { return azalt; } }
 
         public void Sayi(bool benim)
         {

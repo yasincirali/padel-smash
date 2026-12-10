@@ -105,6 +105,34 @@ namespace PadelSmash.Core
         // Plan: karşılayan çiftte topu kim, nerede, ne zaman alacak.
         public int alan = -1; public float planT, planX, planY, planZ; public bool planVole, planDuvar, planYetisir; public float planBaski;   // baski: yetişmek için gereken hız / sporcunun hızı (0 rahat, 1 son anda)
 
+        // ---- Gösterge verisi (2026-12-10, yasin cihaz testi: "padelde top perspektifini anlayamıyorum"; "ikisinde de tam ne
+        // zaman vurmalıyım oyuncu bunu anlayabilmeli"). YALNIZ OKUNUR: Tahmin/Planla vuruş başına bir kez yazar, Kaydir son
+        // kaydırmanın sonucunu yazar. Rastgele sayı çekmez, hiçbir oyun alanını değiştirmez (core_test bantları aynı kalır).
+        // Görünüm (Game/Gosterge) karede yeniden benzetim yapmaz, bu alanları okur.
+        // Zamanlamanın gerçeği: kademe (TamOrta/Iyi/Kotu) dokunuşun topun ekrandaki yerine uzaklığından gelir (IsabetOku);
+        // zaman iki yoldan girer: (1) Erisim: top erişimde değilse kaydırma hiç vurmaz; (2) uzanma: top iç erişimin (r1)
+        // dışında, dış erişimde (r2, alçak top) ise tam orta Iyi'ye düşer. Yani zaman çizgisi üç bölgedir:
+        //   [planErisBas, planTamBas)  yalnız Iyi (uzanma, erken)   [planTamBas, planTamSon]  tam orta mümkün
+        //   (planTamSon, planErisSon]  yalnız Iyi (uzanma, geç)      dışı: kaydırma vurmaz ("erken"/"geç")
+        // planT bu bölgenin önerilen ortasıdır (planlayıcının seçtiği en rahat temas; YZ de burada vurur).
+        // Erişim aralığı alıcının durma noktasından (tx, ty) ölçülür; sporcu oraya koşarken gerçek konumu biraz farklıdır (yaklaşık).
+        public int planNo { get; private set; }               // her Planla'da artar (görünüm "yeni plan" anlar)
+        public float planTamBas, planTamSon, planErisBas, planErisSon;
+        public bool planTamVar;                                 // planlanan temas anında top iç erişimde (r1) mi
+        public bool inisVar; public float inisX, inisY, inisT;  // alıcı yarıda tahmin edilen ilk zemin sekmesi (oyun saati)
+        public float IdealKalan { get { return planT - saat; } }                       // planlanan temasa kalan oyun saniyesi
+        public bool InsanAlici { get { return alan == 0 && planYetisir && faz == Faz.Ralli && kural.canli; } }   // s[0] planlanan alıcı (insanBot'ta da doğru)
+        public bool PencereAcik { get { return pencereAcik; } }                        // ağır çekim penceresi (insanBot'ta hep false)
+        public float TamOrtaOran { get { return ayar.yardim == Yardim.Pro ? TAM_ORTA_PRO : TAM_ORTA; } }   // isabet halkası (dist / R)
+        // Son oyuncu kaydırması (Kaydir yazar). sonKaydirmaFark = saat − planT (oyun sn; − erken, + geç), plan oyuncunun değilse NaN.
+        // sonKaydirmaBolge: −2 erişimden önce (vurmadı), −1 uzanma bölgesi erken, 0 tam orta bölgesi, +1 uzanma geç, +2 erişimden
+        // sonra (vurmadı); plan yoksa 0. Kademe sonKaydirmaIsabet'te (vurduysa).
+        public int sonKaydirmaNo { get; private set; }
+        public bool sonKaydirmaVurdu { get; private set; }
+        public Isabet sonKaydirmaIsabet { get; private set; }
+        public float sonKaydirmaFark { get; private set; }
+        public int sonKaydirmaBolge { get; private set; }
+
         uint rs;
         float R01() { rs ^= rs << 13; rs ^= rs >> 17; rs ^= rs << 5; return (rs & 0xFFFFFF) / (float)0x1000000; }
         float Gauss() { return (R01() + R01() + R01() - 1.5f) * 1.4f; }
@@ -409,7 +437,7 @@ namespace PadelSmash.Core
             if (enA < 0)
             {   // Kimse yetişemiyor: en yakın olan yine de koşar (görüntü: uzanır, kaçırır).
                 int son = -1; for (int i = pN - 1; i >= 0; i--) if (Kort.TarafOf(py[i]) == rt) { son = i; break; }
-                if (son < 0) return;
+                if (son < 0) { inisVar = false; planTamVar = false; planNo++; return; }   // gösterge: plan yok
                 float da = Hyp(px[son] - s[rt * 2].x, py[son] - s[rt * 2].y), db = Hyp(px[son] - s[rt * 2 + 1].x, py[son] - s[rt * 2 + 1].y);
                 enA = rt * 2 + (da <= db ? 0 : 1); if (kural.servis) enA = Array.IndexOf(s, Karsilayan()); enI = son;
             }
@@ -423,6 +451,34 @@ namespace PadelSmash.Core
             // Top çiftin üstünden aşıp dipte alınacaksa çift geri çekilir; karşı çift fileyi alır.
             if (!planVole && Math.Abs(planY) > 6.2f) { if (filede[rt]) filede[1 - rt] = true; filede[rt] = false; }
             for (int i = 0; i < 4; i++) { if (i == alan) continue; float hx, hy; EvKonumu(s[i], out hx, out hy); s[i].tx = hx; s[i].ty = hy; }
+            GostergeKur(rt, enI, al);
+        }
+
+        // Gösterge verisi (yalnız okunur alanlar; yukarıdaki not). Tahmin dizisini bir kez tarar: alıcı yarıdaki ilk sekme ve
+        // planlanan temasın çevresinde Erisim'in iki halkasıyla aynı koşullardan erişim/tam orta aralıkları. Oyun durumu değişmez.
+        void GostergeKur(int rt, int enI, Sporcu al)
+        {
+            planNo++;
+            inisVar = false; int sek0 = kural.sek;
+            for (int i = 0; i < pN; i++) if (psek[i] > sek0) { if (Kort.TarafOf(py[i]) == rt) { inisVar = true; inisX = px[i]; inisY = py[i]; inisT = pBas + (i + 1) * TDT; } break; }
+            float r1 = al.insan ? ERISIM_IC[(int)ayar.yardim] : 1.2f, r2 = al.insan ? ERISIM_DIS[(int)ayar.yardim] : 1.8f;
+            int ti0 = -1, ti1 = -1, ei0 = -1, ei1 = -1;
+            if (enI >= 0 && enI < pN)
+            {
+                if (ErisimOrnek(enI, rt, al, r1, r2, true)) { ti0 = ti1 = enI; while (ti0 > 0 && ErisimOrnek(ti0 - 1, rt, al, r1, r2, true)) ti0--; while (ti1 < pN - 1 && ErisimOrnek(ti1 + 1, rt, al, r1, r2, true)) ti1++; }
+                if (ErisimOrnek(enI, rt, al, r1, r2, false)) { ei0 = ei1 = enI; while (ei0 > 0 && ErisimOrnek(ei0 - 1, rt, al, r1, r2, false)) ei0--; while (ei1 < pN - 1 && ErisimOrnek(ei1 + 1, rt, al, r1, r2, false)) ei1++; }
+            }
+            planTamVar = ti0 >= 0;
+            planTamBas = planTamVar ? pBas + (ti0 + 1) * TDT : planT; planTamSon = planTamVar ? pBas + (ti1 + 1) * TDT : planT;
+            planErisBas = ei0 >= 0 ? pBas + (ei0 + 1) * TDT : planTamBas; planErisSon = ei0 >= 0 ? pBas + (ei1 + 1) * TDT : planTamSon;
+        }
+        // Erisim'in koşulları tahmin örneğinde (sporcu durma noktasında varsayılır). tam: yalnız iç halka (uzanmasız).
+        bool ErisimOrnek(int i, int rt, Sporcu a, float r1, float r2, bool tam)
+        {
+            if (Kort.TarafOf(py[i]) != rt || pz[i] < .15f || pz[i] > 2.9f) return false;
+            if (kural.servis && psek[i] == 0) return false;
+            float d = Hyp(px[i] - a.tx, py[i] - a.ty);
+            return d <= r1 || (!tam && d <= r2 && pz[i] < 1.4f);
         }
 
         // ---- Yapay zekâ ----
@@ -659,7 +715,12 @@ namespace PadelSmash.Core
 
         public bool Kaydir(Kaydirma sw)
         {
-            var a = s[0]; bool uz; if (!Erisim(a, out uz)) return false;
+            var a = s[0]; bool uz;
+            // Gösterge (yalnız okunur): kaydırmanın plana göre zamanı, vursa da vurmasa da. Oyun durumu değişmez.
+            bool planli = alan == 0 && planYetisir && faz == Faz.Ralli;
+            sonKaydirmaNo++; sonKaydirmaVurdu = false; sonKaydirmaFark = planli ? saat - planT : float.NaN;
+            sonKaydirmaBolge = !planli ? 0 : saat < planErisBas ? -2 : saat < planTamBas ? -1 : saat <= planTamSon ? 0 : saat <= planErisSon ? 1 : 2;
+            if (!Erisim(a, out uz)) return false;
             var p = KaydirmaPlani(sw); float kalite; Isabet q = IsabetOku(sw, uz, out kalite); float zaman = kalite;
             int y = (int)ayar.yardim; bool kisa = Atis.Tanim(p.tur).derin < 4f;
             // Uyumsuz jest kaliteyi düşürür; Yardımlı'da "kötü yok" kuralı sürer (acemi cezalandırılmaz, Iyi bandında kalır).
@@ -705,6 +766,7 @@ namespace PadelSmash.Core
             if (gv) { gucHazir = false; zincir = 0; }
             else if (q == Isabet.TamOrta && !sw.tap) { zincir++; if (zincir >= ZINCIR_GUC) gucHazir = true; }
             else zincir = 0;
+            sonKaydirmaVurdu = true; sonKaydirmaIsabet = q;
             Vur(a, p.tur, tx, ty, guc, sapma, q, spin, dikey, p.jest, kalite, payEk, Clamp(zayif, 0, 1), gv, fileHata);
             return true;
         }

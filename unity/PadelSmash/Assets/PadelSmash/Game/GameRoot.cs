@@ -14,6 +14,9 @@ namespace PadelSmash.Game
 {
     public class GameRoot : MonoBehaviour
     {
+        Gosterge gosterge; public Gosterge Gosterge { get { return gosterge; } }
+        // Ekran turu: bot maçında (insanBot) da oyuncunun (slot 0) vuruş halkası ve halesi çizilsin (kareler ve sayaçlar için).
+        [System.NonSerialized] public bool GostergeHep;
         Camera cam; Mac mac; TopView topV; public Mac Mac { get { return mac; } }  readonly SporcuView[] sporcuV = new SporcuView[4]; Sfx sfx;
         string mesaj = ""; float mesajT; bool duraklat;
         Acilis acilis; public bool AcilisAcik { get { return acilis != null && acilis.Acik; } } public string SporcuTani(int i) { return sporcuV[i] != null ? sporcuV[i].Tani : "yok"; }
@@ -56,6 +59,8 @@ namespace PadelSmash.Game
             ilerleme = Ilerleme.Yukle(Tur ? null : PlayerPrefs.GetString(KAYIT, ""));
             TemaKur(Tur ? 0 : Ilerleme.BasamakKort(ilerleme.basamak)); topV = TopView.Build(transform); sfx = Sfx.Build(transform);
             his = His.Build(transform, sfx, cam, topV); kamera = Kamera.Build(cam);
+            // Göstergeler (2026-12-10, yasin "top perspektifi", "tam ne zaman vurmalıyım"): iniş halkası, vuruş halkası, hale, ok.
+            topV.Kam = cam; gosterge = Gosterge.Build(transform, this, cam, topV, his);
             if (EkranTuru.Dizin() != null)
             {   // Yalnız CI (-bsekran <klasör>). xvfb'de pencere odak almaz ve ekran 0 Hz'dir: arka planda çalışma ve dikey
                 // eşitleme kapalı olmazsa oyuncu ilk karede bekler (PR 1 ilk koşusu: tur başladı, hiç kare çekilmedi).
@@ -215,10 +220,10 @@ namespace PadelSmash.Game
                 float sdt = dt * his.ZamanOlcegi;
                 mac.Guncelle(sdt);
                 Olaylar();
-                topV.Ciz(mac.top);
+                topV.Ciz(mac.top); gosterge.Ciz(mac);
                 for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac, i, sdt);
             }
-            else { topV.Ciz(mac.top); for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac, i, 0); }
+            else { topV.Ciz(mac.top); gosterge.Ciz(mac); for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac, i, 0); }
             // Sıra önemli: önce kamera tabanını yazar, sonra His sarsıntıyı üstüne ekler. İkisi de duraklatmada da çalışır
             // (Birdie 2026-12-07: duraklatılınca sönmeyen sarsıntı ekranı titretiyordu).
             kamera.Guncelle(mac, dt); his.Guncelle(dt);

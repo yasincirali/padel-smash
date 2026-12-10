@@ -7,6 +7,10 @@
 // sonra 43 maç sonu kartı, en sonda küçük telefonda 44–45 menü; rapora "menu uss_kural <n> font <ad|YOK> yazi_tasma <n>"
 // satırı: ilk gerçek render stilin ve yazı tipinin yüklenip yüklenmediğini ve yazı taşmasını söyler. Bot maçı kareleri eski
 // görünümle (varsayılan ilerleme) çekilir ki önceki koşularla kıyaslanabilsin.
+// 2026-12-10 göstergeler (yasin "top perspektifi", "tam ne zaman vurmalıyım"): bot maçından itibaren GameRoot.GostergeHep açık
+// (insanBot'ta oyuncu slotunu da YZ oynar; vuruş halkası ve hale yine çizilsin). Kareler: 50_top_isaret (rakip topu havada,
+// iniş halkası + yükseklik çubuğu), 51_vurus_halkasi (oyuncunun planlanan temasına ≤ .15 oyun sn: halka hedefe oturmak üzere).
+// Rapor: "gosterge inis <n> halka <n> tik <n>" (40 sn maçta her birinin kaç plan/vuruşta göründüğü).
 using System.Collections;
 using System.IO;
 using System.Text;
@@ -55,11 +59,14 @@ namespace PadelSmash.Game
             }
             root.TurIlerleme(Ilerleme.Yukle(null));   // bot maçı varsayılan görünümle
             // Sabit tohumlu bot maçı: dört sporcuyu da yapay zekâ oynatır, kareler koşudan koşuya karşılaştırılabilir.
+            root.GostergeHep = true;
             root.YeniMac(new MacAyar { tohum = 20261208, insanBot = true });
+            if (root.Gosterge != null) root.Gosterge.SayacSifirla();
             for (int i = 0; i < 10; i++) yield return null;
             for (int i = 0; i < 4; i++) rap.AppendLine("sporcu " + i + " " + root.SporcuTani(i));
             yield return Cek("00_ilk_kare");
-            var mac = root.Mac; bool camCekildi = false, sayiCekildi = false, servisCekildi = false; int ralliNo = 0; float sonKare = -10, bas = Time.unscaledTime;
+            var mac = root.Mac; var gos = root.Gosterge; bool isaretCekildi = false, halkaCekildi = false;
+            bool camCekildi = false, sayiCekildi = false, servisCekildi = false; int ralliNo = 0; float sonKare = -10, bas = Time.unscaledTime;
             int kare = 0; float dtTop = 0, dtMax = 0; long bellek0 = System.GC.GetTotalMemory(false), tahsis = 0; int cop0 = System.GC.CollectionCount(0);
             // 40 sn gerçek zaman: ralli kareleri 3 sn arayla; olay kareleri ilk görüldükleri anda.
             while (Time.unscaledTime - bas < 40)
@@ -72,6 +79,8 @@ namespace PadelSmash.Game
                 if (vurus && !servisCekildi) { servisCekildi = true; yield return Cek("01_servis"); }
                 else if (cam && !camCekildi) { camCekildi = true; yield return Cek("02_cam_sonrasi"); }
                 else if (sayi && !sayiCekildi) { sayiCekildi = true; yield return Cek("03_sayi"); }
+                else if (!isaretCekildi && gos != null && gos.InisGorunur && mac.top.z > 1.2f) { isaretCekildi = true; yield return Cek("50_top_isaret"); }
+                else if (!halkaCekildi && gos != null && gos.HalkaGorunur && mac.IdealKalan > 0 && mac.IdealKalan <= .15f) { halkaCekildi = true; yield return Cek("51_vurus_halkasi"); }
                 else if (mac.faz == Faz.Ralli && Time.unscaledTime - sonKare > 3 && ralliNo < 8) { sonKare = Time.unscaledTime; yield return Cek("ralli_" + (ralliNo++).ToString("00")); }
                 else yield return null;
                 float dt = Time.unscaledDeltaTime; kare++; dtTop += dt; if (dt > dtMax && kare > 5) dtMax = dt;
@@ -81,6 +90,7 @@ namespace PadelSmash.Game
                 + " tahsis_bayt_kare " + (tahsis / Mathf.Max(1, kare)) + " cop_toplama " + (System.GC.CollectionCount(0) - cop0) + " (kare çekimi dahil; yazılım GL, yalnız göreli)");
             for (int i = 0; i < 4; i++) rap.AppendLine("ayak " + i + " " + root.AyakTani(i));
             rap.AppendLine("kamera " + root.KameraTani());
+            if (gos != null) rap.AppendLine("gosterge inis " + gos.InisSayi + " halka " + gos.HalkaSayi + " tik " + gos.TikSayi + (isaretCekildi ? "" : " kare50_yok") + (halkaCekildi ? "" : " kare51_yok"));
             rap.AppendLine("mac sayi " + mac.sayiNo + " vurus " + mac.toplamVurus + " skor_oyun " + mac.skor.SetOyunu(0) + "-" + mac.skor.SetOyunu(1));
             // Maç sonu kartı: tur ilerlemesine bir galibiyet (günün ilki, basamak atlar); kart yalnız gösterilir, kayıt yok.
             { var il2 = Ilerleme.Yukle(TUR_IL); var od = il2.MacBitti(true, 20000); root.TurIlerleme(il2); root.SonucGoster(od); }

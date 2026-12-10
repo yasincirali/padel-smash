@@ -1,4 +1,5 @@
-// Top görünümü. Top mobil ekranda okunabilsin diye gerçek çapının 2,6 katı (r2 karesinde 1,7 kat telefonda 2-3 piksel kalıyordu)
+// Top görünümü. Top mobil ekranda okunabilsin diye gerçek çapının OLCEK katı (r2 karesinde 1,7 kat telefonda 2-3 piksel kalıyordu;
+// 2,6 idi, 2026-12-10'dan beri 4,2, aşağıdaki okunurluk turu)
 // çizilir (fizik gerçek çapla hesaplanır). Yalnız SUNUM: konum, hız ve dönüş Core/Top'tan okunur, hiçbiri geri yazılmaz.
 // 2026-12-10 his turu (yasin: "Zemin ve top hissi çok kritik"):
 //  - Gölge iki katman: geniş yumuşak leke (yüksekte büyük ve soluk) + temas çekirdeği (top 1,2 m altına inince belirip
@@ -25,6 +26,16 @@
 //    = 5,2 cm yukarı kaydırılır: görünen topun altı tam fizik temas anında zemine değer, yayın biçimi aynı.
 //  - Dönüş ve ez sayacı His'in duraklamasıyla birlikte vuruş penceresinin ağır çekimiyle de akar (Top.zamanK): ağır çekimde
 //    top yavaşlarken dönüşü gerçek hızda kalıp "kayan" bir top gibi görünüyordu.
+// 2026-12-10 okunurluk turu (yasin cihaz testi: "padelde top perspektifini anlayamıyorum"; r16/r19 karelerinde top 4-6 px nokta):
+//  - Çizim ölçeği 2,6 → 4,2 (×1,6; G6). Fizik çapı aynı; yerden kaldırma formülü ölçekle birlikte değişir (görünen topun altı
+//    temas anında zemine değer). Birdie tüy topu ×3,2 çizer; padel topu küre olduğu için aynı ekran boyuna 4,2 ile gelir.
+//  - Kenar (rim): topun arkasında kameraya dönük tek quad, koyu lacivert halka + ince açık dış kenar. Kürenin derinliği halkanın
+//    ortasını örter, yalnız dış bandı görünür: kum (Sahil) gibi açık zeminde koyu bant, gece mavisi gibi koyu zeminde açık kenar
+//    topu ayırır (G5). Ek shader yok (Sprites/Default + koddan doku), karede yalnız konum/dönüş atanır.
+//  - Yükseklik çubuğu (Birdie ShuttleView hLine: "z > .25'te kesikli yükseklik çizgisi"): topun altından tam altındaki
+//    gölgeye ince dikey çizgi. 46° kamerada yükseklik ile derinlik aynı ekran yönüne düşer; çubuk ikisini ayırır (çubuğun dibi =
+//    topun kort üstündeki yeri, boyu = yüksekliği). 0,35 m altında söner, 0,75 m'de tam (yere yakın topta gölge zaten bitişik).
+//  - Gölge hiçbir yükseklikte kaybolmaz: yüksekteki en soluk alfa .12 → .26 (koyu zeminde de seçilsin).
 using UnityEngine;
 using PadelSmash.Core;
 
@@ -32,15 +43,17 @@ namespace PadelSmash.Game
 {
     public class TopView : MonoBehaviour
     {
-        const float OLCEK = 2.6f;
+        public const float OLCEK = 4.2f;          // çizim/fizik çap oranı (2026-12-10: 2,6 → 4,2)
+        const float RIM = 1.34f;                  // kenar quad'ı / görünen çap
+        const float CUBUK_ALT = .35f, CUBUK_UST = .75f;   // yükseklik çubuğunun belirip tamamlandığı yükseklik (m)
         const float CEKIRDEK_YUK = 1.2f;          // temas çekirdeğinin belirdiği yükseklik (m)
         const float SPIN_GORSEL_MAX = 15f, SPIN_YARI = 60f;   // görsel dönüş doyumu (rad/sn)
         const float UZAMA_MAX = .22f, UZAMA_HIZ = 30f;        // uçuşta hız boyunca uzama
         const float EZ_SURE = .14f;               // ezilmenin geri gelme süresi (sn)
         const float IZ_ESIK = 5f;                 // izin açıldığı hız (m/sn)
 
-        Transform govde, kure, golge, cekirdek, izT; Material golgeM, cekirdekM; TrailRenderer iz;
-        Texture2D topTex, radyal;                 // alanlarda tutulur: Resources.UnloadUnusedAssets düşürmesin
+        Transform govde, kure, golge, cekirdek, izT, rim; Material golgeM, cekirdekM; TrailRenderer iz; LineRenderer cubuk;
+        Texture2D topTex, radyal, rimTex;                 // alanlarda tutulur: Resources.UnloadUnusedAssets düşürmesin
         Quaternion kureRot = Quaternion.identity;
         float ezT = 1f, ezGuc; Vector3 ezYon = Vector3.up; bool ezYonBekle;
         Vector3 yer, oncekiYer; bool ilk = true;
@@ -50,6 +63,9 @@ namespace PadelSmash.Game
         [System.NonSerialized] public float ZamanOlcegi = 1f;
         [System.NonSerialized] public bool Azalt;
         public Vector3 Yer { get { return yer; } }
+        // GameRoot bağlar: kenar quad'ı kameraya döner (yoksa Camera.main).
+        [System.NonSerialized] public Camera Kam;
+        public float GorunenYaricap { get { return Top.R * OLCEK; } }
 
         public static TopView Build(Transform parent)
         {
@@ -65,6 +81,12 @@ namespace PadelSmash.Game
             v.cekirdekM = Kit.Clear(new Color(0, 0, 0, 0), v.radyal);
             v.cekirdek = Kit.Prim(PrimitiveType.Quad, "golge_cekirdek", g.transform, Vector3.zero, Vector3.one * .12f, v.cekirdekM).transform;
             v.cekirdek.localRotation = Quaternion.Euler(90, 0, 0);
+
+            v.rimTex = RimTex();
+            v.rim = Kit.Prim(PrimitiveType.Quad, "kenar", g.transform, Vector3.zero, Vector3.one * Top.R * 2 * OLCEK * RIM, Kit.Clear(Color.white, v.rimTex)).transform;
+            var cg = new GameObject("yukseklik"); cg.transform.SetParent(g.transform, false); var cl = cg.AddComponent<LineRenderer>(); v.cubuk = cl;
+            cl.sharedMaterial = Kit.Clear(Color.white); cl.useWorldSpace = false; cl.positionCount = 2; cl.alignment = LineAlignment.View; cl.numCapVertices = 0;
+            cl.widthMultiplier = .022f; cl.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; cl.receiveShadows = false; cl.enabled = false;
 
             var ig = new GameObject("iz"); ig.transform.SetParent(g.transform, false); v.izT = ig.transform;
             var tr = ig.AddComponent<TrailRenderer>(); v.iz = tr;
@@ -91,6 +113,21 @@ namespace PadelSmash.Game
                 if (isaretU * isaretU + isaretV * isaretV < 16) c = koyu;                // dönüş işareti
                 if (d < 1.6f) c = Color.Lerp(Color.white, c, d / 1.6f * .6f);
                 c.a = 1; px[y * w + x] = c;
+            }
+            t.SetPixels32(px); t.Apply(true, true); return t;
+        }
+
+        // Kenar dokusu: merkezden .9'a kadar koyu lacivert (iç kısmı kürenin arkasında kalır), .9–1 açık kenar (yumuşak).
+        static Texture2D RimTex(int n = 64)
+        {
+            var t = new Texture2D(n, n, TextureFormat.RGBA32, true); t.wrapMode = TextureWrapMode.Clamp;
+            var px = new Color32[n * n]; Color koyu = new Color(.04f, .07f, .16f), acik = new Color(.96f, .97f, 1f);
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
+            {
+                float d = Mathf.Sqrt((x - n / 2f + .5f) * (x - n / 2f + .5f) + (y - n / 2f + .5f) * (y - n / 2f + .5f)) / (n / 2f);
+                Color c = d < .9f ? koyu : acik; float a = d < .9f ? .88f : .7f * Mathf.Clamp01((1f - d) / .06f);
+                if (d >= .9f && d < .92f) c = Color.Lerp(koyu, acik, (d - .9f) / .02f);
+                c.a = Mathf.Clamp01(a); px[y * n + x] = c;
             }
             t.SetPixels32(px); t.Apply(true, true); return t;
         }
@@ -145,6 +182,10 @@ namespace PadelSmash.Game
             govde.localScale = new Vector3(yan, boy, yan);
             kure.rotation = kureRot;
 
+            // ---- kenar: topun arkasında (kameradan uzakta) bir yarıçap, kameraya dönük ----
+            var kam = Kam != null ? Kam : Camera.main;
+            if (kam != null) { var kt = kam.transform; rim.localPosition = yer + kt.forward * (Top.R * OLCEK); rim.rotation = kt.rotation; }
+
             // ---- gölge ----
             bool icerde = !t.disarda;
             golge.gameObject.SetActive(icerde); cekirdek.gameObject.SetActive(icerde);
@@ -152,12 +193,20 @@ namespace PadelSmash.Game
             {
                 float k = Mathf.Clamp01(1 - az / 6f);
                 golge.localPosition = Kit.W(ax, ay, .012f);
-                golge.localScale = Vector3.one * Mathf.Lerp(.55f, .26f, k);
-                golgeM.color = new Color(0, 0, 0, Mathf.Lerp(.12f, .42f, k));
+                golge.localScale = Vector3.one * Mathf.Lerp(.6f, .34f, k);   // 2026-12-10: top 4,2× çizildiği için gölge de büyüdü (yerde topun çapını geçer)
+                golgeM.color = new Color(0, 0, 0, Mathf.Lerp(.26f, .45f, k));
                 float c = Mathf.Clamp01(1 - az / CEKIRDEK_YUK); c *= c;
                 cekirdek.localPosition = Kit.W(ax, ay, .013f);
-                cekirdek.localScale = Vector3.one * Mathf.Lerp(.2f, .1f, c);
+                cekirdek.localScale = Vector3.one * Mathf.Lerp(.26f, .15f, c);
                 cekirdekM.color = new Color(0, 0, 0, .62f * c);
+            }
+            // ---- yükseklik çubuğu: gölgeden topun altına ----
+            float ca = icerde ? Mathf.Clamp01((az - CUBUK_ALT) / (CUBUK_UST - CUBUK_ALT)) : 0;
+            cubuk.enabled = ca > .01f;
+            if (cubuk.enabled)
+            {
+                cubuk.SetPosition(0, Kit.W(ax, ay, .015f)); cubuk.SetPosition(1, yer - Vector3.up * (Top.R * OLCEK));
+                cubuk.startColor = new Color(1, 1, 1, .2f * ca); cubuk.endColor = new Color(1, 1, 1, .55f * ca);
             }
 
             // ---- iz ----
