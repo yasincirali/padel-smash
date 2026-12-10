@@ -26,12 +26,12 @@ namespace PadelSmash.Game
         {
             Application.targetFrameRate = 60; Screen.sleepTimeout = SleepTimeout.NeverSleep;
             var cg = new GameObject("kamera"); cg.transform.SetParent(transform, false); cam = cg.AddComponent<Camera>(); cg.AddComponent<AudioListener>();
-            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Kit.Hex("#050c1c"); cam.nearClipPlane = .2f; cam.farClipPlane = 120; cam.fieldOfView = 40;
-            var lg = new GameObject("isik"); lg.transform.SetParent(transform, false); var sun = lg.AddComponent<Light>(); sun.type = LightType.Directional;
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.nearClipPlane = .2f; cam.farClipPlane = 120; cam.fieldOfView = 40;
+            var lg = new GameObject("isik"); lg.transform.SetParent(transform, false); sun = lg.AddComponent<Light>(); sun.type = LightType.Directional;
             // Gece: tek yönlü ışık projektörlerin toplamını temsil eder (hafif soğuk beyaz), ortam koyu lacivert. Dört ayrı spot yerine
             // tek ışık: mobilde piksel ışığı sayısı ve gölge maliyeti artmasın.
-            sun.intensity = 1.05f; sun.color = Kit.Hex("#eaf1ff"); sun.shadows = LightShadows.Soft; sun.shadowStrength = .5f; lg.transform.rotation = Quaternion.Euler(62, -24, 0);
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = Kit.Hex("#3b4a6b");
+            // 2026-12-10: ışık, ortam ve gökyüzü rengi temadan gelir (TemaKur); tema 0 eski gece değerleridir.
+            sun.shadows = LightShadows.Soft; RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             QualitySettings.shadowDistance = 45; QualitySettings.antiAliasing = 4;
             // Fizik adımı kapalı: top ve sporcular Core'da, Rigidbody/Raycast yok (Birdie 2026-11-12 kararı).
 #if UNITY_2022_2_OR_NEWER
@@ -39,7 +39,9 @@ namespace PadelSmash.Game
 #else
             Physics.autoSimulation = false;
 #endif
-            KortView.Build(transform); CevreView.Build(transform); topV = TopView.Build(transform); sfx = Sfx.Build(transform);
+            // Kort seçim menüsü gelene kadar: her açılış ve her yeni maç sıradaki zeminde başlar (testçi beşini de görsün).
+            // Ekran turu hep tema 0 ile başlar ki kareler koşudan koşuya kıyaslanabilsin.
+            TemaKur(EkranTuru.Dizin() != null ? 0 : PlayerPrefs.GetInt(TEMA_ANAHTAR, -1) + 1); topV = TopView.Build(transform); sfx = Sfx.Build(transform);
             his = His.Build(transform, sfx, cam, topV); kamera = Kamera.Build(cam);
             if (EkranTuru.Dizin() != null)
             {   // Yalnız CI (-bsekran <klasör>). xvfb'de pencere odak almaz ve ekran 0 Hz'dir: arka planda çalışma ve dikey
@@ -54,6 +56,25 @@ namespace PadelSmash.Game
         }
 
         void YeniMac() { YeniMac(new MacAyar { tohum = (uint)System.Environment.TickCount | 1u }); }
+
+        // Kort teması (2026-12-10, yasin: "Farklı zemin kortlar bulunsun"). Zemin, cam, çevre ve ışık birlikte değişir; kort
+        // ölçüsü ve top fiziği aynıdır (padelde zemin halıdır, renk ve çevre değişir). Seçim menüsü gelene kadar son tema
+        // PlayerPrefs'te tutulur; kurulum yalnız maç arasında çağrılır (zemin dokusu üretimi onlarca ms, ralliye düşmesin).
+        const string TEMA_ANAHTAR = "ps_tema"; Light sun; Transform kortKok, cevreKok;
+        public void TemaKur(int i)
+        {
+            Tema.Sec(i % Tema.Sayi); PlayerPrefs.SetInt(TEMA_ANAHTAR, Tema.No);
+            if (kortKok != null) Destroy(kortKok.gameObject); if (cevreKok != null) Destroy(cevreKok.gameObject);
+            kortKok = KortView.Build(transform); cevreKok = CevreView.Build(transform);
+            var t = Tema.Aktif;
+            sun.color = t.IsikRenk; sun.intensity = t.IsikSiddet; sun.shadowStrength = t.GolgeGuc; sun.transform.rotation = Quaternion.Euler(t.IsikEuler);
+            RenderSettings.ambientLight = t.Ortam; cam.backgroundColor = t.Arkaplan;
+        }
+        // Kamera eğimi (2026-12-10, yasin: "açı tüm detayları, vuruşları görebileceğimiz gibi ve oynamayı zorlaştırmayan
+        // şekilde olmalı"). 54° kortu doldurur ama sporcuya tepeden bakar, vuruş kolu ve raket gövdenin altında kalır; alçak
+        // eğim vuruşu gösterir ama uzak yarı kısalır. Aday değerler ekran turunda çekilir, seçim yasin'in.
+        public float Egim = 54f;
+        public void EgimKur(float e) { Egim = Mathf.Clamp(e, 30f, 65f); KadrajKur(); }
         public void YeniMac(MacAyar ayar)
         {
             mac = new Mac(ayar);
@@ -75,7 +96,7 @@ namespace PadelSmash.Game
         {
             kadrajW = Screen.width; kadrajH = Screen.height;
             float aspect = Mathf.Max(.3f, (float)Screen.width / Mathf.Max(1, Screen.height));
-            const float EGIM = 54f; Vector3 hedef = new Vector3(0, 0, -.5f);
+            float EGIM = Egim; Vector3 hedef = new Vector3(0, 0, -.5f);
             cam.transform.rotation = Quaternion.Euler(EGIM, 0, 0); Vector3 ileri = cam.transform.forward;
             float ty = Mathf.Tan(cam.fieldOfView * .5f * Mathf.Deg2Rad), tx = ty * aspect;
             for (float d = 14; d <= 100; d += .5f)
@@ -146,7 +167,7 @@ namespace PadelSmash.Game
         {
             float k = 640f / Mathf.Max(1, Screen.height), ms = Time.unscaledTime * 1000f;
             var p = new Iz { x = ham.x * k, y = (Screen.height - ham.y) * k, t = ms };   // y aşağı artar (Core: yukarı kaydırma dy < 0)
-            if (down) { iz.Clear(); basili = true; basYer = new Vector2(p.x, p.y); basT = ms; if (mac.faz == Faz.Bitti) { YeniMac(); basili = false; return; } }
+            if (down) { iz.Clear(); basili = true; basYer = new Vector2(p.x, p.y); basT = ms; if (mac.faz == Faz.Bitti) { TemaKur(Tema.No + 1); YeniMac(); basili = false; return; } }
             if (!basili) return;
             if (iz.Count < 64) iz.Add(p); else iz[63] = p;
             if (!up) return;

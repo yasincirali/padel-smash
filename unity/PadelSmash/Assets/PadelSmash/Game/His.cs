@@ -31,7 +31,8 @@ namespace PadelSmash.Game
         const float PERDE_ISABET = .06f;          // tam isabette vuruş sesine eklenen perde (×1,06)
         const float EZ_VURUS = .3f, EZ_ZEMIN = .38f, EZ_CAM = .32f, EZ_TEL = .18f;   // ez-uzat genliği (hız 30 m/sn'de)
         const float ZEMIN_HAP_HIZ = 8f, CAM_HAP_HIZ = 10f;   // altında zemin/cam titreşmez
-        static readonly Color TOZ = new Color(.85f, .79f, .63f), IZ_RENK = new Color(.02f, .05f, .12f), CAM_RENK = new Color(.8f, .94f, 1f),
+        // 2026-12-10 tema turu: zemin tozu ve sekme izi rengi Tema.Aktif.Toz / .Iz (toz zemine uysun; tema 0 eski değerler).
+        static readonly Color CAM_RENK = new Color(.8f, .94f, 1f),
             ALTIN = new Color(1f, .84f, .3f);
 
         Sfx sfx; Camera cam; TopView top;
@@ -142,8 +143,8 @@ namespace PadelSmash.Game
             sfx.Zemin(hiz, uzak);
             var z = new Vector3(yer.x, .008f, yer.z);
             // Kum savrulur: açık kum rengi yumuşak leke genişleyip söner; altında çimin fırçalandığı koyu iz daha uzun kalır.
-            if (!azalt) Duz(radyalH, ref radyalI, Kip.Toz, z, TOZ, .2f + .15f * h, .35f + .75f * h, .18f + .3f * h, TOZ_SN, Vector3.up);
-            Duz(radyalH, ref radyalI, Kip.Iz, z + Vector3.up * .001f, IZ_RENK, .14f + .1f * h, .16f + .12f * h, .18f + .22f * h, IZ_SN, Vector3.up);
+            if (!azalt) Duz(radyalH, ref radyalI, Kip.Toz, z, Tema.Aktif.Toz, .2f + .15f * h, .35f + .75f * h, .18f + .3f * h, TOZ_SN, Vector3.up);
+            Duz(radyalH, ref radyalI, Kip.Iz, z + Vector3.up * .001f, Tema.Aktif.Iz, .14f + .1f * h, .16f + .12f * h, .18f + .22f * h, IZ_SN, Vector3.up);
             if (top != null) top.Darbe(Vector3.up, Mathf.Clamp01(hiz / 25f) * EZ_ZEMIN);
             if (!uzak && hiz > ZEMIN_HAP_HIZ) HapIste(Hap.Yumusak, .25f + .4f * h, Hap.Yok, 0);
         }

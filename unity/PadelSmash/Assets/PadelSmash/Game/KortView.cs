@@ -6,6 +6,10 @@
 // ortalama parlaklık değişmesin. Anahtar sözcük (detail map, normal map) kullanılmadı: Standard'ın yalnız _MainTex varyantı
 // gerekir, yapıda ek shader varyantı istemez. Duvar dibine 0,6 m'lik yumuşak koyu şerit (ortam gölgesi taklidi): zemin camla
 // "birleşir", kort havada durmaz; dört ince şerit, ihmal edilebilir overdraw. Çizgiler saf beyaz yerine boyalı beyaz.
+// 2026-12-10 tema turu: her renk/doku genliği Tema.Aktif'ten okunur (tema 0 eski sabitlerle birebir). Doku temaya göre
+// bir kez üretilir ve alanda tutulur; tema değişince eski doku ve bu sınıfın yarattığı tüm malzeme/doku Destroy edilir
+// (tema değiştirip durmak sızıntı bırakmaz). Build kurulumda çalışır, karede iş yok.
+using System.Collections.Generic;
 using UnityEngine;
 using PadelSmash.Core;
 
@@ -16,11 +20,18 @@ namespace PadelSmash.Game
         public static Transform Build(Transform parent)
         {
             var kok = new GameObject("kort").transform; kok.SetParent(parent, false);
-            if (zeminTex == null) zeminTex = CimTex(out zeminOrt);
-            var mavi = Kit.Hex("#1a5fc4");   // açılış görselindeki gece mavisi
-            var zemin = Kit.Lit(new Color(Mathf.Min(1, mavi.r / zeminOrt), Mathf.Min(1, mavi.g / zeminOrt), Mathf.Min(1, mavi.b / zeminOrt)), .05f);
+            var T = Tema.Aktif;
+            Temizle();
+            if (zeminTex == null || zeminTema != Tema.No)
+            {
+                if (zeminTex != null) Object.Destroy(zeminTex);
+                zeminTex = CimTex(T, out zeminOrt); zeminTema = Tema.No;
+            }
+            if (dipTex == null) dipTex = DipTex();
+            var mavi = T.Zemin;   // tema 0: açılış görselindeki gece mavisi
+            var zemin = Sahip(Kit.Lit(new Color(Mathf.Min(1, mavi.r / zeminOrt), Mathf.Min(1, mavi.g / zeminOrt), Mathf.Min(1, mavi.b / zeminOrt)), T.ZeminPurus));
             zemin.mainTexture = zeminTex; zemin.mainTextureScale = new Vector2(2 * Kort.YARI_EN / DOSEME_M, 2 * Kort.YARI_BOY / DOSEME_M);
-            var cizgi = Kit.Unlit(new Color(.94f, .96f, .97f));
+            var cizgi = Sahip(Kit.Unlit(T.Cizgi));
             Kit.Prim(PrimitiveType.Cube, "zemin", kok, new Vector3(0, -.05f, 0), new Vector3(2 * Kort.YARI_EN, .1f, 2 * Kort.YARI_BOY), zemin);
             // Çizgiler 5 cm: servis çizgileri ve orta servis çizgisi (padelde dış sınırı duvar çizer).
             const float K = .05f, Y = .004f;
@@ -28,21 +39,20 @@ namespace PadelSmash.Game
                 Kit.Prim(PrimitiveType.Cube, "servis", kok, new Vector3(0, Y, s * Kort.SERVIS_CIZGI), new Vector3(2 * Kort.YARI_EN, .002f, K), cizgi);
             Kit.Prim(PrimitiveType.Cube, "orta", kok, new Vector3(0, Y, 0), new Vector3(K, .002f, 2 * Kort.SERVIS_CIZGI), cizgi);
             // Duvar dibi şeritleri: dokunun +v kenarı opak, şerit yerel +y'si duvara bakar (Euler(90, yaw, 0): yerel y → yaw yönü).
-            if (dipTex == null) dipTex = DipTex();
-            var dipM = Kit.Clear(new Color(0, 0, 0, DIP_ALFA), dipTex);
+            var dipM = Sahip(Kit.Clear(new Color(0, 0, 0, T.DipAlfa), dipTex));
             Serit(kok, dipM, new Vector3(0, .0035f, Kort.YARI_BOY - DIP_M / 2), 2 * Kort.YARI_EN, 0);
             Serit(kok, dipM, new Vector3(0, .0035f, -Kort.YARI_BOY + DIP_M / 2), 2 * Kort.YARI_EN, 180);
             Serit(kok, dipM, new Vector3(Kort.YARI_EN - DIP_M / 2, .0035f, 0), 2 * Kort.YARI_BOY, 90);
             Serit(kok, dipM, new Vector3(-Kort.YARI_EN + DIP_M / 2, .0035f, 0), 2 * Kort.YARI_BOY, -90);
 
             // File: yarı saydam bant + üst şerit; direklerde 0,92, ortada 0,88 (görselde düz 0,90 yeter).
-            var fileM = Kit.Clear(new Color(1, 1, 1, .32f), Kit.TelTex()); fileM.mainTextureScale = new Vector2(60, 6);
+            var telTex = Sahip(Kit.TelTex()); var fileM = Sahip(Kit.Clear(new Color(1, 1, 1, .32f), telTex)); fileM.mainTextureScale = new Vector2(60, 6);
             Kit.Prim(PrimitiveType.Quad, "file", kok, new Vector3(0, .45f, 0), new Vector3(2 * Kort.YARI_EN, .9f, 1), fileM);
             Kit.Prim(PrimitiveType.Cube, "bant", kok, new Vector3(0, .9f, 0), new Vector3(2 * Kort.YARI_EN, .05f, .02f), cizgi);
 
-            var cam = Kit.Clear(new Color(.75f, .9f, 1f, .13f));
-            var tel = Kit.Clear(new Color(.85f, .9f, .95f, .55f), Kit.TelTex());
-            var direk = Kit.Lit(Kit.Hex("#1b2430"), .3f);
+            var cam = Sahip(Kit.Clear(T.Cam));
+            var tel = Sahip(Kit.Clear(T.Tel, telTex));   // file ile aynı tel dokusu paylaşılır (eskiden ikinci kopya üretiliyordu; görüntü aynı)
+            var direk = Sahip(Kit.Lit(T.Direk, .3f));
             for (int s = -1; s <= 1; s += 2)
             {
                 // Arka duvar: 3 m cam + 1 m tel.
@@ -69,8 +79,16 @@ namespace PadelSmash.Game
         }
 
         const float DOSEME_M = 2.5f;            // doku bir karesinin kortta kapladığı boy (m)
-        const float DIP_M = .6f, DIP_ALFA = .3f;  // duvar dibi şeridi genişliği ve en koyu alfa
-        static Texture2D zeminTex, dipTex; static float zeminOrt = .9f;   // statik: UnloadUnusedAssets düşürmesin, yeniden kurulumda tekrar üretilmez
+        const float DIP_M = .6f;  // duvar dibi şeridi genişliği (en koyu alfa temadan)
+        static Texture2D zeminTex, dipTex; static float zeminOrt = .9f; static int zeminTema = -1;
+        static readonly List<Object> sahip = new List<Object>();   // bu sınıfın yarattığı malzeme/doku: yeniden kurulumda yok edilir   // statik: UnloadUnusedAssets düşürmesin, yeniden kurulumda tekrar üretilmez
+
+        static T Sahip<T>(T o) where T : Object { sahip.Add(o); return o; }
+        static void Temizle()
+        {
+            for (int i = 0; i < sahip.Count; i++) if (sahip[i] != null) Object.Destroy(sahip[i]);
+            sahip.Clear();
+        }
 
         static void Serit(Transform kok, Material m, Vector3 pos, float en, float yaw)
         {
@@ -79,7 +97,7 @@ namespace PadelSmash.Game
         }
 
         // Kumlu suni çim: döşenebilir (tüm gürültüler 256'yı bölen ızgarada sarılır). Değer 0,78–1 arası gri.
-        static Texture2D CimTex(out float ort, int n = 256)
+        static Texture2D CimTex(TemaVeri T, out float ort, int n = 256)
         {
             var t = new Texture2D(n, n, TextureFormat.RGBA32, true); t.wrapMode = TextureWrapMode.Repeat;
             t.filterMode = FilterMode.Trilinear; t.anisoLevel = 4;
@@ -89,8 +107,8 @@ namespace PadelSmash.Game
                 float dalga = Deger(x, y, 8, n) * .55f + Deger(x, y, 32, n) * .45f;            // geniş, yumuşak dalgalanma
                 float lif = Hash((uint)(x / 2), (uint)y * 7u) * .5f + Hash((uint)(x / 2 + 1), (uint)y * 7u) * .5f;   // dikey ince lif
                 float kum = Hash((uint)x, (uint)y);                                               // kum tanesi
-                float v = .9f + (dalga - .5f) * .06f + (lif - .5f) * .035f + (kum - .5f) * .07f;
-                if (kum > .985f) v += .07f;                                                       // seyrek parlak tane
+                float v = T.DokuTaban + (dalga - .5f) * T.DokuDalga + (lif - .5f) * T.DokuLif + (kum - .5f) * T.DokuTane;
+                if (kum > .985f) v += T.DokuParlak;                                                       // seyrek parlak tane
                 v = Mathf.Clamp(v, .78f, 1f); top += v;
                 byte b = (byte)(v * 255); px[y * n + x] = new Color32(b, b, b, 255);
             }
@@ -127,7 +145,7 @@ namespace PadelSmash.Game
             g.transform.localRotation = Quaternion.Euler(0, yaw, 0);
             if (m.mainTexture != null)
             {   // Tel dokusu panel boyuna göre döşenir; malzeme panel başına kopyalanır (kurulumda bir kez).
-                var r = g.GetComponent<Renderer>(); r.material.mainTextureScale = new Vector2(en * 5, boy * 5);
+                var r = g.GetComponent<Renderer>(); var mi = Sahip(r.material); mi.mainTextureScale = new Vector2(en * 5, boy * 5);
             }
         }
     }

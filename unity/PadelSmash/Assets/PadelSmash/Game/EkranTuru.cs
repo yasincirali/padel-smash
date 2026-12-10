@@ -67,6 +67,12 @@ namespace PadelSmash.Game
             for (int i = 0; i < 4; i++) rap.AppendLine("ayak " + i + " " + root.AyakTani(i));
             rap.AppendLine("kamera " + root.KameraTani());
             rap.AppendLine("mac sayi " + mac.sayiNo + " vurus " + mac.toplamVurus + " skor_oyun " + mac.skor.SetOyunu(0) + "-" + mac.skor.SetOyunu(1));
+            // Kamera eğimi adayları ve kort temaları (2026-12-10): ralli ortasından aynı tohumla kareler; seçim yasin'in.
+            float[] egim = { 54f, 46f, 38f };
+            for (int e = 0; e < egim.Length; e++) { root.EgimKur(egim[e]); yield return RalliKare("20_egim_" + egim[e].ToString("0")); }
+            root.EgimKur(54f);
+            for (int t = 0; t < Tema.Sayi; t++) { root.TemaKur(t); yield return RalliKare("30_tema_" + t); rap.AppendLine("tema " + t + " " + Tema.Ad(t)); }
+            root.TemaKur(0);
             // Başka oranlar: tablet (3:4) ve küçük telefon (9:16). Kadraj ekran oranına göre yeniden çözülür.
             yield return Boyut(768, 1024, "10_tablet");
             yield return Boyut(320, 568, "11_kucuk_telefon");
@@ -74,6 +80,16 @@ namespace PadelSmash.Game
             File.WriteAllText(Path.Combine(dir, "rapor.txt"), rap.ToString());
             Debug.Log("EkranTuru bitti, hata " + hata);
             Application.Quit(0);
+        }
+
+        // Aynı tohumlu bot maçında ilk ralli vuruşlarından sonraki an: adaylar aynı sahneyle kıyaslanır.
+        IEnumerator RalliKare(string ad)
+        {
+            root.YeniMac(new MacAyar { tohum = 20261208, insanBot = true });
+            float b = Time.unscaledTime;
+            while (Time.unscaledTime - b < 12 && !(root.Mac.faz == Faz.Ralli && root.Mac.ralliVurus >= 3)) yield return null;
+            for (int i = 0; i < 6; i++) yield return null;
+            yield return Cek(ad);
         }
 
         IEnumerator Boyut(int w, int h, string ad)
