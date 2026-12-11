@@ -308,7 +308,7 @@
    "hitK": null,
    "hold": null,
    "drop": null,
-   "adim": 0.6534
+   "adim": 0.6525
   },
   {
    "name": "geri_r",
@@ -616,10 +616,12 @@
   "ayk_karbon__ayakkabi",
   "ayk_klasik__ayakkabi",
   "ayk_yastik__ayakkabi",
+  "oy_aksan__aksan",
   "oy_bant__bant",
   "oy_bilek__bilek",
   "oy_forma__forma",
   "oy_govde__govde",
+  "oy_panel__panel",
   "raket_kafa__cerceve",
   "raket_koyu__koyu",
   "raket_sap__grip",
@@ -651,7 +653,7 @@
   "boy": 1.0,
   "sac": "kisa",
   "ayakkabi": "klasik",
-  "sacRenk": "#2b1d14"
+  "sacRenk": "#5A3A24"
  },
  "sac": [
   {
@@ -739,8 +741,8 @@
  "hit": {},
  "bant": {
   "dz": 0.0225,
-  "df": -0.0059,
-  "r": 0.117,
+  "df": -0.0061,
+  "r": 0.1181,
   "yan": 0.95,
   "ust": 1.12,
   "on": 1.25,

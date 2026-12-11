@@ -247,7 +247,28 @@ def _sac_kur(B,sid):
     """id → nesne (malzeme/UV/ağırlık sonra). Ölçüler gerçek metre (1,80 m tasarım), baş BAS ile büyütülmüş."""
     gm,gd,top=B.gm,B.gd,B.top; ek=[]; _HV[0]=1+(HACIM-1)*HACIM_W.get(sid,1.)
     if sid=='kisa':
-        o=kabuk(B,cizgi(B),kal_kisa(B),'sac_kisa')
+        # 2026-12-11 padel konsepti (yasin'in seçtiği karakter sayfası): kısa ama bandın üstünde kabarık, iri ve dağınık tutamlar.
+        # Kabuk kalın ve geniş oluklu (topak topak), üstüne bandın üst kenarından yukarıda kalan kalın tabanlı, uçta sivrilen ve
+        # hafif kıvrılan 18 tutam. Tutam bandın bölgesine girmez (bant her saçta aynı yerde oturur; sikistir ek parçayı ezmez).
+        o=kabuk(B,cizgi(B,alin=.061),kal_kisa(B,T=.020,percem=.010,oluk=.0065,frek=(6,11)),'sac_kisa')
+        bm=bmesh.new(); bc=Vector((0,gm.y-.085,gm.z+E('BS_OY_BANT','.050'))); bz=Vector((0,-.30,1)).normalized(); yz=Vector((0,0,1))
+        TT=[(90,1,.040)]+[(70,5,.046)]+[(52,7,.046)]+[(36,7,.038)]
+        n_=0
+        for el,adet,Lk in TT:
+            for k in range(adet):
+                az=360.*k/adet+el*1.7+(25 if el==38 else 0)
+                p,n=B.yuzey(B.yon(az,el))
+                if (p-bc).dot(bz)<.024: continue   # bandın altı/içi: tutam yok
+                t1=n.cross(yz); t1=t1.normalized() if t1.length>1e-4 else Vector((1,0,0)); t2=n.cross(t1).normalized()
+                ph=n_*2.39+el*.05; n_+=1
+                # alev biçimli tutam: kalın taban, uca doğru kıvrılıp sivrilir; yarı yatık (dik diken taç gibi, ucu deriye dönen
+                # topak karnabahar gibi duruyordu: iki deneme, 2026-12-11)
+                d=(n*.85+(t1*math.cos(ph)+t2*math.sin(ph))*.55+yz*.30).normalized()
+                L=Lk*(.85+.3*((n_*7)%5)/4)
+                kv=(t1*math.cos(ph+1.5)+t2*math.sin(ph+1.5))*.012   # uç kıvrımı
+                yol=[p-n*.010,p+d*L*.33+n*.007,p+d*L*.66+n*.005+kv*.5,p+d*L+kv*1.3]
+                tup(bm,yol,[.025,.022,.014,0.],kenar=6)
+        ek.append(_ek_nesne(bm,'sac_kisa_ek'))
     elif sid=='kazima':
         # ince kabuklarda taban payı 3,2 mm: gövde sonradan %18,5'e sadeleşir ve tepe eğrisinde tam çözünürlüklü deriden
         # ~3 mm dışarı taşar (ilk yakın planda kazıma/mohikan/örgüde ten lekeleri delip çıkıyordu)
@@ -486,7 +507,7 @@ def bant(B,mat,halka_r):
     gm=B.gm
     ez=Vector((0,-.30,1)).normalized(); cx=Vector((0,gm.y-.085,gm.z+E('BS_OY_BANT','.050')))
     pts=[B.P[i] for f in B.F['body'] for i in f if B.UW[i].get('head',0)>.8]
-    yuk,kal=.024,.0042
+    yuk,kal=E('BS_OY_BANTYUK','.031'),.0050   # 2026-12-11 konsept: geniş limon bant (2,4 → 3,1 cm)
     o=halka_r('oy_bant',cx,ez,pts,yuk,kal,mat,'bant',n=32,pay=BANT_KAL,prof=[(-.5,-.9),(-.36,1),(.36,1),(.5,-.9)])
     # halka çerçevesi (sikistir için): her açıda iç yarıçap
     ex=Vector((1,0,0)); ex=(ex-ez*ex.dot(ez)).normalized(); ey=ez.cross(ex); n=32
@@ -543,7 +564,10 @@ def sac_dokusu(yol,px=128):
 # (terlik gibi alçak ağız); iri oyuncak ayakta bacak ayakkabının topuğundan giriyor, çorap ağzı topuğun arkasına çan gibi taşıyordu.
 # Bütün çeşitlere bileği saran alçak dolgulu yaka (2,8–4 cm; bilekli 8,5 cm aynı kalır): bacak ayakkabının içine girer, topuk örtülür.
 AYK={
- 'klasik': dict(burun=.010,gen=1.00,sis=.003,duvar=.006,tasma=.0045,ust_r=(0.90,0.91,0.92),orta=(0.97,0.97,0.96),dis=(0.80,0.10,0.10),vurgu=(0.80,0.10,0.10),plaka=None,yaka=.038,serit=None),
+ # klasik 2026-12-11 padel konsepti: kırık beyaz saya ve orta taban, saha mavisi yan panel + topuk, limon dış taban; dış tabanın yan
+ # duvarında balıksırtı (koyu limon zikzak: dörtgenler dönüşümlü köşegenle bölünür, ek üçgen yok)
+ 'klasik': dict(burun=.010,gen=1.00,sis=.003,duvar=.006,tasma=.0045,ust_r=(0.905,0.879,0.823),orta=(0.905,0.879,0.823),dis=(0.680,0.890,0.045),vurgu=(0.0103,0.115,0.552),plaka=None,yaka=.038,serit=None,
+                panel=True,balik=(0.30,0.46,0.012),bagcik=(0.905,0.879,0.823)),
  'hafif':  dict(burun=.014,gen=.94,sis=.0015,duvar=.003,tasma=.0030,ust_r=(0.90,0.91,0.92),orta=(0.82,0.84,0.86),dis=(0.04,0.06,0.16),vurgu=(0.04,0.06,0.16),plaka=None,yaka=.036,serit=(0.04,0.06,0.16),bagcik=(0.04,0.06,0.16)),
  'yastik': dict(burun=.010,gen=1.04,sis=.0045,duvar=.015,tasma=.0085,ust_r=(0.90,0.91,0.92),orta=(0.97,0.97,0.96),dis=(0.10,0.10,0.11),vurgu=(0.10,0.10,0.11),plaka=None,yaka=.042,serit=None),
  'bilekli':dict(burun=.010,gen=1.02,sis=.0035,duvar=.007,tasma=.0050,ust_r=(0.90,0.91,0.92),orta=(0.93,0.91,0.86),dis=(0.42,0.26,0.12),vurgu=(0.42,0.26,0.12),plaka=None,yaka=.085,serit=None),
@@ -601,7 +625,7 @@ def _taban(ad,ayk,k,prm,mi):
         s=T*j/n; i=0
         while s>L[i] and i<len(L)-1: s-=L[i]; i+=1
         a=Vector(hull[i]); b=Vector(hull[(i+1)%len(hull)]); per.append(tuple(a+(b-a)*(s/L[i])))
-    ORT,ALT=zmin-.013,zmin-.024; ta=prm['tasma']; o_,d_,p_=mi
+    ORT,ALT=zmin-.013,zmin-.024; ta=prm['tasma']; o_,d_,p_=mi[:3]; b_=mi[3] if len(mi)>3 else None
     if prm['plaka']:
         K=[(zmin+prm['duvar'],.001,o_),(zmin-.004,ta,o_),(ORT+.002,ta,p_),(ORT-.0015,ta*.95,d_),(ALT+.003,ta*.85,d_),(ALT,.0005,None)]
     else:
@@ -610,7 +634,13 @@ def _taban(ad,ayk,k,prm,mi):
     for z,d,_ in K: hal.append([bm.verts.new((*dis(p,d),z)) for p in per])
     for j in range(len(K)-1):
         for i in range(n):
-            f=bm.faces.new((hal[j][i],hal[j][(i+1)%n],hal[j+1][(i+1)%n],hal[j+1][i])); f.material_index=K[j][2]
+            a,b,c_,d=hal[j][i],hal[j][(i+1)%n],hal[j+1][(i+1)%n],hal[j+1][i]
+            if b_ is not None and K[j][0]==ORT:   # dış taban yan duvarı: balıksırtı zikzak (alt üçgen koyu)
+                if i%2==0: t1,t2=(a,b,d),(b,c_,d)
+                else: t1,t2=(a,b,c_),(a,c_,d)
+                f=bm.faces.new(t1); f.material_index=d_; f=bm.faces.new(t2); f.material_index=b_
+                continue
+            f=bm.faces.new((a,b,c_,d)); f.material_index=K[j][2]
     f=bm.faces.new(list(reversed(hal[-1]))); f.material_index=d_
     f=bm.faces.new(hal[0]); f.material_index=o_
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
@@ -623,13 +653,14 @@ def ayakkabilar(aykco,J,an,yaka_pts,mat_f):
     """{id: nesne} — her çift tek nesne; malzeme yuvaları [ayk_ust, orta, dış, vurgu, (plaka)] (atlas sonra eşler).
     Döner (dict, ALT). mat_f(ad, renk, pürüz) → malzeme."""
     import oyuncak as O
-    ust=bpy.data.materials.get('ayk_ust') or mat_f('ayk_ust',(0.90,0.91,0.92),.45)
+    ust=bpy.data.materials.get('ayk_ust') or mat_f('ayk_ust',(0.905,0.879,0.823),.45)   # 2026-12-11: kırık beyaz (konsept #F4F1EA)
     out={}; ALT=None
     for aid in AYK_IDS:
         prm=AYK[aid]
         ms=[ust,mat_f(f'ayk_{aid}_orta',prm['orta'],.5),mat_f(f'ayk_{aid}_dis',prm['dis'],.6),mat_f(f'ayk_{aid}_vurgu',prm['vurgu'],.5)]
         ms.append(mat_f(f'ayk_{aid}_plaka',prm['plaka'] or prm['dis'],.35))
         ms.append(mat_f(f'ayk_{aid}_bagcik',prm.get('bagcik',(0.95,0.95,0.94)),.7))   # yuva 5: bağcık paneli (saya boyansa da okunur)
+        ms.append(mat_f(f'ayk_{aid}_balik',prm.get('balik',prm['dis']),.6))   # yuva 6: balıksırtı (2026-12-11; yalnız klasik kullanır)
         par=[]; sy={}
         for k,m in (('r','R'),('l','L')):
             bal=J[f'toe1-1.{m}____head']
@@ -637,7 +668,7 @@ def ayakkabilar(aykco,J,an,yaka_pts,mat_f):
             sy[k]=s; par.append(s)
         co=[sy[k].matrix_world@v.co for k in 'rl' for v in sy[k].data.vertices]
         for k in 'rl':
-            t,ALT=_taban(f'ayk_{aid}_t{k}',co,k,prm,(1,2,4 if prm['plaka'] else 2)); par.append(t)
+            t,ALT=_taban(f'ayk_{aid}_t{k}',co,k,prm,(1,2,4 if prm['plaka'] else 2,6 if prm.get('balik') else None)); par.append(t)
         for o in par:
             yi=[p.material_index for p in o.data.polygons]
             o.data.materials.clear()   # clear() yüz indekslerini sıfırlar: taban katmanları geri yazılır
@@ -654,15 +685,21 @@ def ayakkabilar(aykco,J,an,yaka_pts,mat_f):
             f_serit=lambda c: abs(c.z-zc(c))-.0065
             f_yaka=lambda c: (an[k].z+prm['yaka']-.016)-c.z
             f_bag=lambda c: max(abs(c.x-xm)-.020,an[k].y+.012-c.y,c.y-(bl.y-.008),.03-c.z)
+            def zp(c): u=(c.y-y0)/(y1-y0); return .013+.034*(1-u)   # yan panelin üst kenarı: topukta yüksek, buruna doğru iner
+            f_pan=lambda c: max(c.z-zp(c),c.y-(y1-.058))
+            yanmi=lambda c: abs(c.x-xc)>.016
             alan=[f_topuk]+([f_serit] if prm['serit'] else [])+([f_yaka] if prm['yaka'] else [])+[f_bag]
             bm=bmesh.new(); bm.from_mesh(me)
             for fn in alan: O.kes(bm,list(bm.faces),fn)
+            if prm.get('panel'):
+                for fn in (lambda c: c.z-zp(c),lambda c: c.y-(y1-.058)): O.kes(bm,[f for f in bm.faces if yanmi(f.calc_center_median())],fn)
             bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>4])
             for f in bm.faces:
                 c=f.calc_center_median(); f.smooth=True; f.material_index=0
                 if f_topuk(c)<0: f.material_index=3
                 if prm['serit'] and .016<c.z<.040 and y0+.06<c.y<y1-.07 and abs(c.x-xc)>.022 and f_serit(c)<0: f.material_index=3
                 if prm['yaka'] and f_yaka(c)<0: f.material_index=3
+                if prm.get('panel') and yanmi(c) and f_pan(c)<0 and abs(f.normal.z)<.75: f.material_index=3
                 if f_bag(c)<0 and f.normal.z>.3: f.material_index=5
             bm.to_mesh(me); bm.free()
         bpy.ops.object.select_all(action='DESELECT')

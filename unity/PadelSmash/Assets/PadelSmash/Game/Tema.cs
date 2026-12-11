@@ -3,6 +3,8 @@
 // Tema 0 "Gece mavi" bugüne kadarki görünümün birebir değerleridir (varsayılan; değiştirme). Kural: top (#d7f23c) ve
 // iki takımın kıyafeti (kırık beyaz #f2f4f7 / mercan #e4572e) her zeminde okunur kalmalı, çizgi zeminden ayrışmalı:
 // bu yüzden toprak ve sahil zemini "gerçek" rengin bir tık koyusuna çekildi (açık kum topla aynı parlaklığa düşüyordu).
+// 2026-12-11: bizim takım konsept kıyafetine geçti (lacivert forma + saha mavisi panel + limon şerit/bant, SporcuView); koyu
+// zeminlerde (Gece mavi) okunurluğu ekran turunda bakılmalı: limon şerit ve bant taşıyor, lacivert gövde zemine yakın.
 // Tema seçimi kurulumda bir kez: Sec → eski kök Destroy → KortView/CevreView.Build. Karede iş yok.
 using UnityEngine;
 

@@ -54,7 +54,7 @@ namespace PadelSmash.Test
             }
             var ks = Ilerleme.Katalog(Slot.Sac);
             for (int i = 0; i < ks.Length; i++) h += T.Dogru(Array.IndexOf(sac, ks[i].anahtar) >= 0, "saç anahtarı karakterde yok: " + ks[i].anahtar);
-            h += T.Dogru(Ilerleme.Katalog(Slot.Kiyafet)[0].renk == "#f2f4f7", "kıyafet 0 beyaz");
+            h += T.Dogru(Ilerleme.Katalog(Slot.Kiyafet)[0].renk == "#0b1630" && Ilerleme.Katalog(Slot.Aksesuar)[0].anahtar == "bant", "öğe 0 konsept görünümü (lacivert forma, limon bant)");
             var a = new Ilerleme();
             h += T.Dogru(!a.Giy(Slot.Raket, 1) && a.Giyili(Slot.Raket) == 0, "sahip olmadan giyilmez");
             h += T.Dogru(!a.Alabilir(Slot.Raket, 1) && !a.SatinAl(Slot.Raket, 1), "jetonsuz alınmaz");

@@ -2,7 +2,8 @@
 // Model Birdie'nin "oyuncak" figürü (kendi üretimimiz; taban ağ MakeHuman CC0, 37 klip tool/karakter ile bizim): Resources/karakter.
 // Klipler: Birdie'nin 37 badminton klibi + 9 padel klibi (p_*, 2026-12-09: bandeja, víbora, vole, servis, lob, cam çıkışı).
 // Ayak işi: koşu, chassé, split Birdie'nin; padel hazır duruşu (p_hazir), ayar adımları (p_ayar) ve cama çekilme (p_geri_*) kendi kliplerimiz.
-//  - Raket: FBX'teki badminton raketi gizlenir; aynı tutuş ekseninde padel raketi (dolu kafa, kısa sap) ilkel şekillerle kurulur.
+//  - Raket: FBX'teki badminton raketi gizlenir; aynı tutuş ekseninde padel raketi kurulur (2026-12-11: konseptin damla kafalı,
+//    delikli raketi, PadelRaket.Ag tek paylaşılan ağ; eskiden ilkel silindirler).
 //  - Klip zamanı Core'dan: vuruş öncesi hazirT (maç saati) temas karesine geri sayar, vuruş sonrası sw (1 → 0) takibi oynatır.
 //  - Klipler elle örneklenir (Animation.Sample; Birdie kalıbı): durum makinesi yok, iki klip arası kısa karışım var.
 //  - FBX yüklenemezse SporcuYedek (ilkel figür) çizilir; oyun durmaz.
@@ -11,7 +12,9 @@
 //    bandından seçilir, faz klibin eksenine düşen işaretli yolla ilerler, vuruş/hazırlıkta bacaklar ayak işinden (alt beden
 //    katmanı), en sonda basan ayak dünyada kilitlenir (iki kemik IK). Ayrıntı ve ölçüm "Ayak işi" bölümünde.
 //  - Oyuncunun görünümü (2026-12-10, menü Karakter): saç, forma, raket çerçevesi ve aksesuar (kafa bandı / bileklik) giyili
-//    eşyadan gelir (Gorunum, GameRoot.OyuncuKur); diğer üç sporcu eski görünümde.
+//    eşyadan gelir (Gorunum, GameRoot.OyuncuKur); diğer üç sporcu takım görünümünde.
+//  - Konsept görünümü (2026-12-11, yasin'in karakter sayfası): forma üç parça (forma / panel / aksan), bileklik hep sağ bilekte,
+//    kafa bandı varsayılan; renk kuralı Gorunum'un altındaki notta.
 using System.Collections.Generic;
 using UnityEngine;
 using PadelSmash.Core;
@@ -33,12 +36,27 @@ namespace PadelSmash.Game
         public string Tani = "";
 
         static readonly string[] SAC = { "kisa", "atkuyrugu", "yan", "topuz" };
-        static readonly string[] SAC_RENK = { "#2b1d14", "#5a3a1e", "#1a1a1e", "#8a5a2b" };
+        static readonly string[] SAC_RENK = { "#5a3a24", "#4e3220", "#1a1a1e", "#8a5a2b" };   // 0: konseptin kahvesi (2026-12-11; oyuncu kim = 0)
 
         // Oyuncunun giydikleri (2026-12-10 menü C, Karakter sayfası): yalnız insan oyuncunun görünümüne verilir, diğer üç sporcu null
         // (eski görünüm birebir). sac = katalog anahtarı (SAC listesindeki mesh adı), forma rengi Build'in renk argümanıdır.
         // aksesuar "yok" / "bant" (kafa bandı) / "bileklik": FBX'te "__bant" ve "__bilek" parçaları var; seçilmeyen gizlenir.
-        public sealed class Gorunum { public string sac = "kisa", aksesuar = "yok"; public Color raket = new Color(.165f, .176f, .204f), aksRenk = Color.white; }
+        public sealed class Gorunum { public string sac = "kisa", aksesuar = "bant"; public Color raket = new Color(.043f, .086f, .188f), aksRenk = new Color(.843f, .949f, .235f); }
+
+        // Forma deseni (2026-12-11, yasin'in seçtiği karakter sayfası): FBX'te forma üç parça: "__forma" ana renk (lacivert), "__panel"
+        // alt-sol panel (saha mavisi), "__aksan" sağ kalçadan sol göğse çapraz şerit + şort yan şeritleri (limon). Ana renk Build'in renk
+        // argümanı (takım / giyili kıyafet); panel ondan türetilir (koyu renkte açılır, açık renkte koyulaşır; varsayılan lacivertte tam
+        // konsept mavisi), aksan takımın vurgu rengi: bizim takım limon, rakip (mercan forma) kırık beyaz. Ana renk limona yakınsa
+        // aksan lacivert olur (limon formada limon şerit kaybolurdu). Kafa bandı aksan rengi, bileklik lacivert (giyili aksesuar
+        // rengi bunları ezer). Hepsi Build anında bir kez; kare başı tahsisat yok.
+        static readonly Color LACIVERT = new Color(.043f, .086f, .188f), SAHA_MAVI = new Color(.102f, .373f, .769f), LIMON = new Color(.843f, .949f, .235f), KIRIK = new Color(.957f, .945f, .918f);
+        static float Fark(Color a, Color b) { return Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b); }
+        static Color Panel(Color c)
+        {
+            if (Fark(c, LACIVERT) < .03f) return SAHA_MAVI;
+            float h, s, v; Color.RGBToHSV(c, out h, out s, out v);
+            return v < .55f ? Color.HSVToRGB(h, Mathf.Min(1, s * 1.1f), Mathf.Min(1, v + .58f)) : Color.HSVToRGB(h, s, v * .78f);
+        }
         Gorunum gor;
 
         public static SporcuView Build(Transform parent, Sporcu s, Color renk, Gorunum gorunum = null)
@@ -70,7 +88,11 @@ namespace PadelSmash.Game
             if (atlas != null) atlas.filterMode = FilterMode.Point;   // 8x8 düz renk hücresi: komşu hücreye sızmasın
             if (sacTx != null) sacTx.wrapMode = TextureWrapMode.Repeat;
             var govdeM = Kit.Lit(Color.white, .15f); if (atlas != null) govdeM.mainTexture = atlas;
-            var formaM = Kit.Lit(renk, .15f); var bantM = Kit.Lit(gor != null ? gor.aksRenk : Kit.Hex("#d7f23c"), .2f);
+            Color aksan = s.taraf == 0 ? LIMON : KIRIK; if (Fark(renk, aksan) < .35f) aksan = LACIVERT;
+            var formaM = Kit.Lit(renk, .15f); var panelM = Kit.Lit(Panel(renk), .15f); var aksanM = Kit.Lit(aksan, .2f);
+            var bantM = Kit.Lit(gor != null && gor.aksesuar == "bant" ? gor.aksRenk : aksan, .2f);
+            var bilekM = Kit.Lit(gor != null && gor.aksesuar == "bileklik" ? gor.aksRenk : LACIVERT, .2f);
+            var aykM = new[] { Kit.Lit(KIRIK, .3f), govdeM };   // ayakkabı: yuva 0 saya (kırık beyaz), yuva 1 atlas (panel, taban, balıksırtı)
             var sacM = Kit.Lit(Kit.Hex(SAC_RENK[kim % SAC_RENK.Length]), .2f); if (sacTx != null) sacM.mainTexture = sacTx;
             Renderer kafaR = null, sapR = null; int acik = 0; bool sacBulundu = false;
             foreach (var r in model.GetComponentsInChildren<Renderer>(true))
@@ -78,13 +100,12 @@ namespace PadelSmash.Game
                 string ad = r.gameObject.name, e = Etiket(ad); bool goster = true;
                 if (e == "govde") r.sharedMaterial = govdeM;
                 else if (e == "forma") r.sharedMaterial = formaM;
-                else if (e == "bant" || e == "bilek")
-                {   // giyili aksesuar: yalnız seçilen parça görünür (gor null = eski görünüm, ikisi de limon)
-                    goster = gor == null || (e == "bant" ? gor.aksesuar == "bant" : gor.aksesuar == "bileklik");
-                    if (goster) r.sharedMaterial = bantM;
-                }
+                else if (e == "panel") r.sharedMaterial = panelM;
+                else if (e == "aksan") r.sharedMaterial = aksanM;
+                else if (e == "bant") { goster = gor == null || gor.aksesuar == "bant"; if (goster) r.sharedMaterial = bantM; }   // "yok"/"bileklik": bant gizli
+                else if (e == "bilek") r.sharedMaterial = bilekM;   // 2026-12-11: sağ bilekte ter bilekliği kıyafetin parçası (konsept), aksesuar rengini değiştirir
                 else if (e == "sac") { goster = ad.StartsWith("sac_" + sac + "__"); if (goster) { r.sharedMaterial = sacM; sacBulundu = true; } }
-                else if (e == "ayakkabi") goster = ad.StartsWith("ayk_klasik__");
+                else if (e == "ayakkabi") { goster = ad.StartsWith("ayk_klasik__"); if (goster && r.sharedMaterials.Length == 2) r.sharedMaterials = aykM; }
                 else if (e == "cerceve") { kafaR = r; goster = false; }
                 else if (e == "grip") { sapR = r; goster = false; }
                 else if (e == "koyu" || e == "tel" || e == "tel2" || e == "tuy" || e == "mantar") goster = false;
@@ -122,7 +143,7 @@ namespace PadelSmash.Game
 
         // Padel raketi: 45,5 cm, kafa 26 cm, kalınlık 3,8 cm (FIP sınırları), dolu ve delikli yüz. Eksen FBX'teki badminton
         // raketinden ölçülür (sap merkezi → kafa merkezi), yüz normali kafa ağının en ince ekseni; böylece klip pozlarındaki
-        // tutuş ve yüz açısı korunur. Okunurluk için 1,15 kat çizilir.
+        // tutuş ve yüz açısı korunur. Okunurluk için 1,15 kat çizilir. Raket hep sağ elde (pivot hand_r / raket_pivot).
         void RaketKur(Transform tut, Renderer kafaR, Renderer sapR)
         {
             if (tut == null) return;
@@ -142,12 +163,14 @@ namespace PadelSmash.Game
             normal = Vector3.ProjectOnPlane(normal, eksen); if (normal.sqrMagnitude < 1e-4f) normal = Vector3.Cross(eksen, Vector3.right); normal.Normalize();
             var kok = new GameObject("padel_raket").transform; kok.position = bas - eksen * .06f; kok.rotation = Quaternion.LookRotation(eksen, normal);
             const float K = 1.15f * BUYUT;   // el ölçeğiyle birlikte büyür
-            // r5: koyu raket mavi kortta kayboluyordu; açık çerçeve + mercan yüz, koyu sap. 2026-12-10: oyuncunun çerçevesi giyili raket rengi.
-            var govde = Kit.Lit(gor != null ? gor.raket : Kit.Hex("#f2f4f7"), .45f); var yuz = Kit.Lit(Kit.Hex("#e4572e"), .35f); var sapM = Kit.Lit(Kit.Hex("#1c2230"), .1f);
-            var sap = Kit.Prim(PrimitiveType.Cylinder, "sap", kok, new Vector3(0, 0, .10f * K), new Vector3(.034f, .10f, .034f) * K, sapM, true); sap.transform.localRotation = Quaternion.Euler(90, 0, 0);
-            Kit.Prim(PrimitiveType.Cylinder, "kafa", kok, new Vector3(0, 0, .325f * K), new Vector3(.26f * K, .019f * K, .27f * K), govde, true);
-            Kit.Prim(PrimitiveType.Cylinder, "yuz", kok, new Vector3(0, 0, .325f * K), new Vector3(.215f * K, .0205f * K, .225f * K), yuz);
-            Kit.Prim(PrimitiveType.Cube, "kopru", kok, new Vector3(0, 0, .2f * K), new Vector3(.07f, .03f, .06f) * K, govde, true);
+            // 2026-12-11 konsept raketi (PadelRaket.Ag, paylaşılan tek ağ, 4 alt ağ): kenar/grip takımın aksan rengi (bizde limon),
+            // yüz giyili raket rengi (varsayılan lacivert), delikler açık gri, kayış lacivert. Eski ilkel raket (açık çerçeve +
+            // mercan yüz, r5 okunurluk kararı) konseptle değişti: limon kenar mavi kortta yüzden daha iyi ayrılıyor.
+            kok.localScale = Vector3.one * K;
+            Color aksan = sagIsaret > 0 ? LIMON : KIRIK;
+            var mf = kok.gameObject.AddComponent<MeshFilter>(); mf.sharedMesh = PadelRaket.Ag();
+            var mr = kok.gameObject.AddComponent<MeshRenderer>(); mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            mr.sharedMaterials = new[] { Kit.Lit(aksan, .35f), Kit.Lit(gor != null ? gor.raket : LACIVERT, .3f), Kit.Lit(Kit.Hex("#c9ced6"), .2f), Kit.Lit(LACIVERT, .1f) };
             kok.SetParent(tut, true);
         }
 

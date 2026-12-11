@@ -53,7 +53,7 @@ BOY=1.80                       # tasarım gerçek metrede (MakeHuman); _oran son
 #  hacim: saç hacmi (kabuk kalınlığı ve ek parçalar; biçime göre ağırlık sac_ayk.HACIM_W)
 # omuz/kalca: makro gövdenin omuz/kalça genişliği (ilk tip turu, kesimden önce); kas/kilo/boyh/cins: MakeHuman makroları.
 TIPLER={
- 'atlet':dict(cins=1.,kas=.78,kilo=.36,boyh=.5,etnik=(1/3,1/3,1/3),sac='kisa',sacRenk='#2b1d14',
+ 'atlet':dict(cins=1.,kas=.78,kilo=.36,boyh=.5,etnik=(1/3,1/3,1/3),sac='kisa',sacRenk='#5A3A24',   # 2026-12-11 konsept: kahve saç (eski #2b1d14)
               boy=1.0,bas=1.95,el=1.45,ayak=1.42,govde=(.80,1.22,1.15),kalcaR=1.,boyun=(.45,1.2),klav=1.15,kol=(.84,1.30),bacak=(.52,1.36),raket=1.0,hacim=1.6),
  'guclu':dict(cins=1.,kas=1.,kilo=.74,boyh=.4,etnik=(.25,.55,.20),omuz=1.10,kalca=1.03,sac='kazima',sacRenk='#1d1b1b',
               boy=.97,bas=1.80,el=1.62,ayak=1.52,govde=(.76,1.46,1.30),kalcaR=1.08,boyun=(.35,1.5),klav=1.35,kol=(.80,1.55),bacak=(.47,1.58),raket=1.0,hacim=1.6),
@@ -65,7 +65,8 @@ TIPLER={
 TIP_ID=os.environ.get('BS_OY_TIP','atlet'); TIP=TIPLER[TIP_ID]
 KAS,KILO=E('BS_OY_KAS',TIP['kas']),E('BS_OY_KILO',TIP['kilo'])
 BAS=E('BS_OY_BAS',TIP['bas'])       # baş büyütmesi (1 = gerçek; _oran)
-GOZ=E('BS_OY_GOZ','1.42')       # göz bölgesi büyütmesi (oyuncak oranında 1,24 → 1,42: iri başta gerçek oranlı göz küçük duruyordu)
+GOZ=E('BS_OY_GOZ','1.6')   # 2026-12-11 padel konsepti: iri göz (1,42 → 1,6; yalnız yüz ağı, kemik değişmez)
+#       # göz bölgesi büyütmesi (oyuncak oranında 1,24 → 1,42: iri başta gerçek oranlı göz küçük duruyordu)
 EL=E('BS_OY_EL',TIP['el'])
 AYAK=E('BS_OY_AYAK',TIP['ayak'])
 ORAN=E('BS_OY_ORAN','.185')      # gövde ağı sadeleştirme oranı (MakeHuman 26,7k üçgen)
@@ -103,6 +104,16 @@ def grup(ue):
 def _mat(n,c,r=.6):
     m=bpy.data.materials.new(n); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']
     b.inputs['Base Color'].default_value=(*c,1); b.inputs['Roughness'].default_value=r; m.diffuse_color=(*c,1); return m
+def _lin(h):
+    """'#rrggbb' (sRGB) → doğrusal (Blender malzeme rengi)"""
+    f=lambda x: x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4
+    return tuple(f(int(h[i:i+2],16)/255) for i in (1,3,5))
+def _hexmat(n,h,r=.6): return _mat(n,_lin(h),r)
+def _hexrenk(m,h):
+    c=_lin(h); m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(*c,1); m.diffuse_color=(*c,1)
+# Konsept paleti (yasin'in seçtiği karakter sayfası, 2026-12-11). Unity aynı değerleri SporcuView'da kullanır.
+KONSEPT=dict(forma='#0B1630',panel='#1A5FC4',aksan='#D7F23C',kirik='#F4F1EA')
+TEN=_lin('#EAB68E')   # açık bronz ten (konseptte sıcak, pembeye kaçmayan)
 def _ss(a,b,x):
     t=max(0.,min(1.,(x-a)/(b-a))) if b!=a else (1. if x>=a else 0.); return t*t*(3-2*t)
 
@@ -298,7 +309,8 @@ class Kesim:
         n=g('neck01____head'); s.yaka0=(n.z-.032,n.y); s.YAKA=.016
         # raglan biyesi: yakadan koltuk altına beyaz şerit (forma "tasarlanmış" görünsün; renk seçimi gövdede kalır)
         s.RA=Vector((.072,n.z-.050)); s.RB=Vector((.165,s.sh['r'].z-.135)); s.BIYE=.0055
-        s.SY=s.hp['r'].y; s.SERIT_S=.0065   # şort yan şeridi: kalça ekseninin yanında dikey
+        s.SY=s.hp['r'].y; s.SERIT_S=E('BS_OY_SORTSERIT','.010')   # şort yan şeridi: kalça ekseninin yanında dikey (2026-12-11 konsept: limon, 1,3 → 2 cm)
+        s.SYS=s.SY+E('BS_OY_SORTSERIT_ON','.022')   # 2026-12-11: şerit yanın önüne kayık (konseptte önden okunur; tam yanda önden görünmüyordu)
     def f_raglan(s,c):
         d=(s.RB-s.RA).normalized(); p=Vector((abs(c.x),c.z))-s.RA; return d.x*p.y-d.y*p.x
     def raglan_bolge(s,c): return s.RB.y+.035<c.z and abs(c.x)<s.RB.x and c.y<s.SY+E('BS_OY_RAGLAN_ON','-.005')
@@ -324,7 +336,7 @@ class Kesim:
         for sg in (1,-1):
             # kesim alanları kapısız (kapı sınırında sahte sıfır geçişi kırık üçgenler bırakıyordu); bölge kuralı kapılı
             L.append((('govde',),lambda c,sg=sg: s.f_raglan(c)+sg*s.BIYE))
-            L.append((('govde','bacak'),lambda c,sg=sg: c.y-s.SY+sg*s.SERIT_S))
+            L.append((('govde','bacak'),lambda c,sg=sg: c.y-s.SYS+sg*s.SERIT_S))
         L.append((('govde',),lambda c: s.f_yaka(c)))
         L.append((('govde',),lambda c: s.f_yaka(c)+s.YAKA))
         return L
@@ -340,10 +352,10 @@ class Kesim:
             if fy>0: return 'ten'
             if fy>-s.YAKA: return 'serit'
             if c.z>=s.ETEK: return 'serit' if s.raglan_bolge(c) and abs(s.f_raglan(c))<s.BIYE else 'forma'
-            return 'biye' if s.sort_yan(c) and abs(c.y-s.SY)<s.SERIT_S else 'sort'
+            return 'biye' if s.sort_yan(c) and abs(c.y-s.SYS)<s.SERIT_S else 'sort'
         # bacak
         if c.z>=s.ETEK: return 'forma'
-        if s.t_uyluk(c,k)<s.SORT: return 'biye' if s.sort_yan(c) and abs(c.y-s.SY)<s.SERIT_S else 'sort'
+        if s.t_uyluk(c,k)<s.SORT: return 'biye' if s.sort_yan(c) and abs(c.y-s.SYS)<s.SERIT_S else 'sort'
         if s.f_ayk(c,k)>0: return 'ten' if (1-s.t_baldir(c,k))*(s.an[k]-s.kn[k]).length>s.CORAP else 'corap'
         return 'ayakkabi'
 
@@ -385,7 +397,7 @@ def _goz(ad,c,r,mats):
     for k in ('goz','iris','bebek'): me.materials.append(mats[k])
     for p in me.polygons:
         d=(p.center-c).normalized().y
-        p.material_index=2 if d>E('BS_OY_BEBEK','.955') else 1 if d>E('BS_OY_IRIS','.76') else 0; p.use_smooth=True
+        p.material_index=2 if d>E('BS_OY_BEBEK','.90') else 1 if d>E('BS_OY_IRIS','.58') else 0; p.use_smooth=True   # 2026-12-11 konsept: iri koyu oval göz (iris .76 → .58, koyu kahve), ince beyaz kenar
     # arka yarı kafanın içinde, hiç görünmez: silinir (performans bütçesi 2026-10-26: göz başına 396 → ~230 üçgen)
     bm=bmesh.new(); bm.from_mesh(me)
     bmesh.ops.delete(bm,geom=[f for f in bm.faces if (f.calc_center_median()-c).normalized().y<-.25],context='FACES')
@@ -577,14 +589,21 @@ class Oyuncak:
     def __init__(s,M,stil=None):
         P,F,UW,J=_govde(); K=Kesim(J)
         insan.RAKET_LOD=dict(N=40,bev=1,tel_v=3,v=8)   # performans bütçesi: raket ~0,7k üçgen (eskisi 2,2k); uzak kamerada fark yok
-        mats=dict(forma=M['forma'],sort=_mat('oy_sort',(0.025,0.03,0.075),.7),ten=_mat('oy_ten',(0.72,0.45,0.31),.55),
-                  serit=_mat('oy_serit',(0.93,0.93,0.92),.55),corap=_mat('oy_corap',(0.94,0.94,0.93),.8),
+        # Padel konsept renkleri (2026-12-11, hedef /mnt/project-files/padel/marka/karakter_konsept_gpt.png): lacivert forma,
+        # saha mavisi alt-sol panel, limon çapraz şerit (sağ kalçadan sol göğse; sırtta devam eder), lacivert şort + limon yan
+        # şerit, kırık beyaz çorap. forma/panel/aksan ayrı parça kalır: Unity takım rengini boyar (rakip mercan, aksan kırık beyaz),
+        # buradaki renk önizleme ve FBX malzeme varsayılanıdır. Yaka ve kol ağzı şeridi (serit) artık forma rengi (konseptte
+        # beyaz yaka yok); şort yan şeridi (biye) aksan rengi.
+        mats=dict(forma=_hexmat('oy_forma_m',KONSEPT['forma'],.7),sort=_mat('oy_sort',(0.0033,0.0080,0.0296),.7),ten=_mat('oy_ten',TEN,.55),
+                  panel=_hexmat('oy_panel',KONSEPT['panel'],.7),aksan=_hexmat('oy_aksan',KONSEPT['aksan'],.65),
+                  corap=_hexmat('oy_corap',KONSEPT['kirik'],.8),
                   ayakkabi=_mat('oy_ayakkabi',(0.90,0.91,0.92),.45),orta_taban=_mat('oy_orta_taban',(0.97,0.97,0.96),.5),
                   taban=_mat('oy_taban',(0.80,0.10,0.10),.6),sac=_mat('oy_sac',(0.07,0.045,0.03),.7),
-                  goz=_mat('oy_goz',(0.95,0.95,0.94),.25),iris=_mat('oy_iris',(0.22,0.12,0.05),.25),bebek=_mat('oy_bebek',(0.015,0.012,0.01),.2),
-                  isik=_mat('oy_isik',(1,1,1),.2),kas=_mat('oy_kas',(0.10,0.065,0.045),.8),kirpik=_mat('oy_kirpik',(0.04,0.03,0.025),.8),
-                  dudak=_mat('oy_dudak',(0.64,0.35,0.27),.5),bilek=M['bilek'].copy(),bant=M['bant'].copy())
-        mats['biye']=mats['serit']   # şort yan şeridi: aynı beyaz (ayrı bölge, şortun kalınlığında)
+                  goz=_mat('oy_goz',(0.95,0.95,0.94),.25),iris=_mat('oy_iris',(0.030,0.018,0.011),.25),bebek=_mat('oy_bebek',(0.008,0.006,0.005),.2),
+                  isik=_mat('oy_isik',(1,1,1),.2),kas=_mat('oy_kas',(0.035,0.020,0.012),.8),kirpik=_mat('oy_kirpik',(0.02,0.014,0.01),.8),
+                  dudak=_mat('oy_dudak',(0.55,0.27,0.18),.5),bilek=M['bilek'].copy(),bant=M['bant'].copy())
+        mats['serit']=mats['forma']; mats['biye']=mats['aksan']
+        for k_,h_ in (('bant','aksan'),('bilek','forma')): _hexrenk(mats[k_],KONSEPT[h_])   # önizleme: limon kafa bandı, lacivert bileklik (oyunda Unity boyar)
         s.mats=mats
         # --- gövde ağı (yalnız 'body' grubu), UE ağırlıkları
         fs=F['body']; ix=sorted({i for f in fs for i in f}); yeni={o:n for n,o in enumerate(ix)}
@@ -632,10 +651,11 @@ class Oyuncak:
         # dudak (2026-10-27 oyuncak oranı): ağız köşelerinden (oris03) kurulan gülen elips alanla kesilir. Eskiden yüz yüz
         # seçiliyordu (göz altında 6,6–8,6 cm kutusu): 1,95× başta testere dişli dikdörtgen leke oluyordu, çocuk yüzü
         # karışımında da ağzın yeri kayıyordu.
-        ka_,kb_=J['oris03.L____head'],J['oris03.R____head']; ac=(ka_+kb_)/2; ax_=(ka_-kb_).length/2*E('BS_OY_DUDEN','1.2'); az_=E('BS_OY_DUDYUK','.0065')
-        egri=E('BS_OY_GULUSE','5.')
-        def f_dud(c): return (c.x/ax_)**2+((c.z-ac.z-egri*c.x*c.x+.0015)/az_)**2-1
-        on_yuz=[f for f in bm.faces if f.material_index==0 and abs(f.calc_center_median().x)<ax_*1.6 and abs(f.calc_center_median().z-ac.z)<.03 and f.calc_center_median().y>gm.y-.02]
+        ka_,kb_=J['oris03.L____head'],J['oris03.R____head']; ac=(ka_+kb_)/2; ax_=(ka_-kb_).length/2*E('BS_OY_DUDEN','1.15'); az_=E('BS_OY_DUDYUK','.0032')   # 2026-12-11 konsept: küçük ince gülüş (geniş leke bıyık gibi okunuyordu)
+        egri=E('BS_OY_GULUSE','7.')
+        dz_=E('BS_OY_DUDZ','-.008')   # 2026-12-11: ağız köşesi eklemleri sadeleştirilmiş ağın dudak çizgisinin ~1,3 cm üstünde; leke burnun altında bıyık gibi duruyordu
+        def f_dud(c): return (c.x/ax_)**2+((c.z-ac.z-dz_-egri*c.x*c.x+.0015)/az_)**2-1
+        on_yuz=[f for f in bm.faces if f.material_index==0 and abs(f.calc_center_median().x)<ax_*1.6 and abs(f.calc_center_median().z-ac.z-dz_)<.03 and f.calc_center_median().y>gm.y-.02]
         kes(bm,on_yuz,f_dud)
         for f in bm.faces:
             c=f.calc_center_median()
@@ -703,10 +723,28 @@ class Oyuncak:
             if f.normal.dot(yon)<0: f.normal_flip()
         acik=sum(1 for e in bm.edges if e.is_boundary and sira[e.link_faces[0].material_index] not in ('corap','ten','dudak'))
         print('oyuncak: sınır kenarı',len(sinir),'köprü',kopru,hata,'kıyafette açık kenar',acik)
+        # --- çapraz forma deseni (2026-12-11 konsept): limon şerit sağ yanda alçak, sol göğüste/omuzda yüksek; altı saha mavisi
+        #     panel, üstü lacivert. Düzlem y'den bağımsız: şerit sırtta aynı hatla devam eder (arkadan sol omuzda yüksek).
+        #     Kalınlık ve basamak bittikten sonra kesilir: üç parça aynı yüzeyde, basamaksız (konseptte şerit düz baskı).
+        #     Yalnız gövde yüzleri (kollar lacivert kalır). Ölçüler etek→omuz eklemi yüksekliğine oranla (oyuncak bükmesinden önce).
+        fi_=sira.index('forma'); sira+=['panel','aksan']; pi_,ai_=len(sira)-2,len(sira)-1
+        H0,H1=K.ETEK,(K.sh['r'].z+K.sh['l'].z)/2; xw=abs(K.sh['r'].x)
+        zr,zl=H0+E('BS_OY_CAPR','.50')*(H1-H0),H0+E('BS_OY_CAPL','1.06')*(H1-H0); CW=E('BS_OY_CAPW','.16')*(H1-H0)/2
+        def f_cap(c): return c.z-((zr+zl)/2+(zr-zl)/2*c.x/xw)   # >0 hattın üstü (lacivert)
+        si_=sira.index('serit')   # sırttaki raglan biyesi de forma rengi: panelin içinden lacivert çizgi geçmesin (yaka hariç)
+        def cap_yuz(f): return yuz_grup(f)=='govde' and (f.material_index==fi_ or (f.material_index==si_ and K.f_yaka(f.calc_center_median())<-K.YAKA-.002))
+        for sg in (1,-1):
+            kes(bm,[f for f in bm.faces if cap_yuz(f)],lambda c,sg=sg: f_cap(c)+sg*CW)
+        for f in bm.faces:
+            if not cap_yuz(f): continue
+            v_=f_cap(f.calc_center_median())
+            if abs(v_)<CW: f.material_index=ai_
+            elif v_<0: f.material_index=pi_
         me.materials.clear()
         for k in sira: me.materials.append(mats[k])
         bm.to_mesh(me); bm.free()
-        for p in me.polygons: p.use_smooth=True
+        ilk={}; es=[ilk.setdefault(m.name,i) for i,m in enumerate(me.materials)]   # aynı malzemeli yuvalar (forma+serit, aksan+biye) tek parça
+        for p in me.polygons: p.use_smooth=True; p.material_index=es[p.material_index]
         # --- yüz: göz küreleri, kirpik, kaş
         parca=[govde]
         hb=BVHTree.FromPolygons([P[i] for i in range(len(P))],[f for f in F['body'] if min(UW[i].get('head',0) for i in f)>.5])
@@ -717,7 +755,7 @@ class Oyuncak:
             # ışık noktası
             sx=1 if mh=='R' else -1
             # ışık: küre yerine öne bakan altıgen disk (80 → 4 üçgen; yalnız önden görünür)
-            bpy.ops.mesh.primitive_circle_add(vertices=6,fill_type='NGON',radius=r*.17,location=c+Vector((sx*.22*r,1.005*r,.30*r)),rotation=(-math.pi/2+.3,0,0))
+            bpy.ops.mesh.primitive_circle_add(vertices=8,fill_type='NGON',radius=r*.21,location=c+Vector((sx*.25*r,1.005*r,.32*r)),rotation=(-math.pi/2+.3,0,0))
             ik=bpy.context.object; ik.name='oy_isik'+mh; ik.data.materials.append(mats['isik']); ik['tag']='isik'; bpy.ops.object.shade_smooth(); parca.append(ik)
             # üst kirpik: göz kapağı kenarı boyunca ince koyu şerit (yüze oturur)
             xs=[c.x+sx*r*t for t in (-1.05,-.7,-.35,0,.35,.7,1.1)]
@@ -727,8 +765,9 @@ class Oyuncak:
             gd=(J['eye.L____head']-J['eye.R____head']).length
             us=[.16,.30,.45,.60,.75,.90]; ks=[]
             for u in us:
-                t=(u-.16)/.74; ks.append((sx*u*gd,gm.z+gd*(E('BS_OY_KASZ','.50')+.20*t-.16*t*t)))   # oyuncak oranı: kaş yukarıda (.40'ta iri gözün üstüne basıp asık bakıyordu)
-            parca.append(_serit(hb,ks,[gd*w*E('BS_OY_KASK',TIP.get('kasK',.70)) for w in (.085,.095,.09,.08,.065,.045)],.0022,'oy_kas'+mh,mats['kas'],'kas',ymin=c.y))
+                # 2026-12-11 konsept: kalın, içe doğru inen kararlı kaş (iç uç alçak, dışa düz yükselir; eski yay sakin bakıyordu)
+                t=(u-.16)/.74; ks.append((sx*u*gd,gm.z+gd*(E('BS_OY_KASZ','.43')+.22*t-.06*t*t)))   # oyuncak oranı: kaş yukarıda (.40'ta iri gözün üstüne basıp asık bakıyordu)
+            parca.append(_serit(hb,ks,[gd*w*E('BS_OY_KASK',TIP.get('kasK',1.05)) for w in (.10,.105,.10,.09,.075,.055)],.0026,'oy_kas'+mh,mats['kas'],'kas',ymin=c.y))
         # saç, bant, ayakkabı çeşitleri (sac_ayk.py; 2026-10-26 tip/saç/ayakkabı seçimi). Saçlar ve ayakkabılar 'oy_' ile
         # başlamaz: aşağıdaki atlas birleştirmesine girmez, her biri ayrı nesne kalır (Unity yalnız seçileni açar).
         import sac_ayk as SA
@@ -741,7 +780,7 @@ class Oyuncak:
         # bileklik: sağ ön kolun bileğe yakın kesiti
         ar,aw=J['lowerarm01.R____head'],J['wrist.R____head']; d=(aw-ar); dn=d.normalized(); c0=aw-dn*.045
         cc=c0   # kemik ekseni (sadeleştirilmiş ağda dilimin köşe ortalaması boş kalabiliyordu)
-        bil=_halka_r('oy_bilek',cc,dn,[v.co.copy() for v in me.vertices if (v.co-c0).length<.08],.042,.006,mats['bilek'],'bilek',n=20,pay=.0015); parca.append(bil)
+        bil=_halka_r('oy_bilek',cc,dn,[v.co.copy() for v in me.vertices if (v.co-c0).length<.08],.060,.011,mats['bilek'],'bilek',n=20,pay=.0015); parca.append(bil)   # 2026-12-11 konsept: tombul ter bilekliği (4,2 → 6 cm, 6 → 11 mm)
         yaka=[v.co.copy() for v in me.vertices if any(K.an[k].z-.045<v.co.z<K.an[k].z+.10 and (Vector((v.co.x,v.co.y))-Vector((K.an[k].x,K.an[k].y))).length<.11 for k in 'rl')]
         s.ayakkabilar,alt=SA.ayakkabilar(aykco,J,K.an,yaka,_mat); parca+=list(s.ayakkabilar.values())
         # --- oyuncak oranı (2026-10-27): parçalar gerçek oranlı gövdede kuruldu; şimdi hepsi aynı kemik dönüşümüyle bükülür.
@@ -867,7 +906,7 @@ class Oyuncak:
             if len({f.material_index for f in o.data.polygons})>1:
                 bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
                 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.separate(type='MATERIAL'); bpy.ops.object.mode_set(mode='OBJECT')
-        AYRI=('forma','bant','bilek')
+        AYRI=('forma','panel','aksan','bant','bilek')   # 2026-12-11: panel ve aksan da Unity'de boyanır (takım rengi)
         parcalar=[]
         for o in list(bpy.context.scene.objects):
             if o.type!='MESH' or not o.name.startswith('oy_'): continue

@@ -76,6 +76,10 @@ namespace PadelSmash.Core
         // Öğe 0 her slotta ücretsiz ve baştan sahip. Fiyat jeton (galibiyet 60, yenilgi 25): 300 ≈ 5 galibiyet, 1250 ≈ 20.
         // Saç anahtarları karakterdeki mesh adları (SporcuView SAC: kisa, atkuyrugu, yan, topuz). Saç rengi görünümde, renk null.
         // Aksesuar yalnız renk ya da aç/kapa ile ifade edilebilen şey: yok, ter bandı (kafa), bileklik.
+        // 2026-12-11 (yasin'in seçtiği karakter sayfası): varsayılan görünüm konsept: öğe 0'lar lacivert "Saha" forma, lacivert raket,
+        // limon ter bandı (eski 0'lar: beyaz forma, grafit raket, aksesuarsız). Beyaz forma 1'e, eski "Gece mavisi" (lacivertle
+        // aynı) çıktı; aksesuar 2 limon yerine mavi bant; "Bantsız" sona eklendi (ücretsiz, bir kez "alınır"). Yayın öncesi:
+        // TestFlight kayıtlarında id anlamı değişen öğeler yalnız renk değiştirir, kayıt bozulmaz.
         // Dizi paylaşılır (kare başı tahsisat olmasın): çağıran değiştirmez.
         static readonly Esya[][] KATALOG =
         {
@@ -88,26 +92,27 @@ namespace PadelSmash.Core
             },
             new[]
             {
-                E(Slot.Kiyafet, 0, "Beyaz", 0, 1, "#f2f4f7", "forma"),
-                E(Slot.Kiyafet, 1, "Gece mavisi", 300, 1, "#1f3a68", "forma"),
+                E(Slot.Kiyafet, 0, "Saha", 0, 1, "#0b1630", "forma"),
+                E(Slot.Kiyafet, 1, "Beyaz", 300, 1, "#f2f4f7", "forma"),
                 E(Slot.Kiyafet, 2, "Mercan", 600, 2, "#ff6b5a", "forma"),
                 E(Slot.Kiyafet, 3, "Limon", 600, 3, "#d7f23c", "forma"),
                 E(Slot.Kiyafet, 4, "Gece siyahı", 1250, 6, "#16181d", "forma"),
             },
             new[]
             {
-                E(Slot.Raket, 0, "Grafit", 0, 1, "#2a2d34", "raket"),
+                E(Slot.Raket, 0, "Lacivert", 0, 1, "#0b1630", "raket"),
                 E(Slot.Raket, 1, "Turuncu", 300, 1, "#ff7a1a", "raket"),
                 E(Slot.Raket, 2, "Buz mavisi", 600, 4, "#7fd3ff", "raket"),
                 E(Slot.Raket, 3, "Altın", 1250, 8, "#d4a72c", "raket"),
             },
             new[]
             {
-                E(Slot.Aksesuar, 0, "Yok", 0, 1, null, "yok"),
+                E(Slot.Aksesuar, 0, "Limon ter bandı", 0, 1, "#d7f23c", "bant"),
                 E(Slot.Aksesuar, 1, "Beyaz ter bandı", 300, 1, "#f2f4f7", "bant"),
-                E(Slot.Aksesuar, 2, "Limon ter bandı", 600, 3, "#d7f23c", "bant"),
+                E(Slot.Aksesuar, 2, "Mavi ter bandı", 600, 3, "#1a5fc4", "bant"),
                 E(Slot.Aksesuar, 3, "Kırmızı bileklik", 600, 4, "#e84a3c", "bileklik"),
                 E(Slot.Aksesuar, 4, "Siyah ter bandı", 1250, 7, "#16181d", "bant"),
+                E(Slot.Aksesuar, 5, "Bantsız", 0, 1, null, "yok"),
             },
         };
         static Esya E(Slot s, int id, string ad, int fiyat, int kilit, string renk, string anahtar)

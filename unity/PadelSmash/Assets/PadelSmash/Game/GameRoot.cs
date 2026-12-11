@@ -104,7 +104,7 @@ namespace PadelSmash.Game
         void MacKur(MacAyar ayar)
         {
             mac = new Mac(ayar);
-            Color biz = Kit.Hex("#f2f4f7"), onlar = Kit.Hex("#e4572e");
+            Color biz = Kit.Hex("#0b1630"), onlar = Kit.Hex("#e4572e");   // 2026-12-11 konsept: bizim takım lacivert forma (limon şerit), rakip mercan (kırık beyaz şerit)
             for (int i = 0; i < 4; i++)
             {
                 if (sporcuV[i] != null) { sporcuV[i].gameObject.SetActive(false); Destroy(sporcuV[i].gameObject); }
@@ -122,7 +122,7 @@ namespace PadelSmash.Game
             var rk = Giyim(Slot.Raket); if (rk.renk != null) g.raket = Kit.Hex(rk.renk);
             var ak = Giyim(Slot.Aksesuar); g.aksesuar = ak.anahtar ?? "yok"; if (ak.renk != null) g.aksRenk = Kit.Hex(ak.renk);
             var ki = Giyim(Slot.Kiyafet);
-            return SporcuView.Build(transform, mac.s[0], ki.renk != null ? Kit.Hex(ki.renk) : Kit.Hex("#f2f4f7"), g);
+            return SporcuView.Build(transform, mac.s[0], ki.renk != null ? Kit.Hex(ki.renk) : Kit.Hex("#0b1630"), g);
         }
         // Menüde giyince/alınca: yalnız oyuncunun görünümü yeniden kurulur (maç arası; FBX örneği birkaç ms, ralliye düşmez).
         public void GorunumYenile()

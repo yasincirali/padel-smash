@@ -357,6 +357,70 @@ def _kemige(o,ao,bone):
 # Raket ayrıntı düzeyi (2026-10-26, performans bütçesi): None = eski geometri birebir. Bir model kurulurken kendi
 # değerini koyabilir (oyuncak.py: çerçeve 40 adım, bevel 1, tel üçgen kesit → ~2,2k yerine ~0,7k üçgen); unity_fbx.py
 # aynı modülün raket()'ini çağırdığı için FBX'teki raket de aynı ayrıntıda olur.
+# Padel raketi ağı (2026-12-11 konsept). Unity'deki SporcuView.PadelAg aynı tanımı C#'ta kurar; ölçüler metre, yerel eksen:
+# x enine, y yüz normali, z sap→kafa (sap dibi z=0). Döner {'kenar','yuz','delik','kayis': (köşeler, yüzler)}.
+PADEL=dict(N=28,b=.130,a=.130,cz=.335,T=.038,ic=.90,boyun0=.150,grip_r=.017,delik_r=.0068,aralik=.031,sutun=6,satir=7)
+def _padel_dis(t,P=PADEL):
+    """damla dış hattı: t∈[0,2π), t=0 kafa ucu; alt yarı boğaza daralır"""
+    c=math.cos(t); w=1-.62*max(0.,-c)**1.5
+    return (P['b']*math.sin(t)*w, P['cz']+P['a']*c*(1+.12*max(0.,-c)))
+def padel_geo(P=PADEL):
+    out={k:([],[]) for k in ('kenar','yuz','delik','kayis')}
+    def poli(k,pts,y,ters=False):
+        vs,fs=out[k]; o=len(vs); vs+= [(x,y,z) for x,z in pts]; f=list(range(o,o+len(pts))); fs.append(f[::-1] if ters else f)
+    def duvar(k,pts,y0,y1):
+        vs,fs=out[k]; o=len(vs); n=len(pts); vs+=[(x,y0,z) for x,z in pts]+[(x,y1,z) for x,z in pts]
+        for i in range(n): fs.append((o+i,o+(i+1)%n,o+n+(i+1)%n,o+n+i))
+    N=P['N']; T=P['T']; dis=[_padel_dis(2*math.pi*i/N) for i in range(N)]
+    duvar('kenar',dis,-T/2,T/2); poli('kenar',dis,T/2); poli('kenar',dis,-T/2,True)
+    ic=[(x*P['ic'],P['cz']+(z-P['cz'])*P['ic']) for x,z in dis]
+    poli('yuz',ic,T/2+.0008); poli('yuz',ic,-T/2-.0008,True)
+    def disk(k,cx,cz,r,y,n=6,ters=False): poli(k,[(cx+r*math.cos(2*math.pi*i/n),cz+r*math.sin(2*math.pi*i/n)) for i in range(n)],y,ters)
+    icv=[Vector((x,z)) for x,z in ic]
+    def icinde(x,z,pay):
+        n=len(icv); w=False
+        for i in range(n):
+            a,b=icv[i],icv[(i+1)%n]
+            if (a.y>z)!=(b.y>z) and x<(b.x-a.x)*(z-a.y)/(b.y-a.y)+a.x: w=not w
+        if not w: return False
+        return min(((Vector((x,z))-icv[i]).length for i in range(n)))>pay
+    A=P['aralik']; yt=T/2+.0014
+    for r_ in range(P['satir']):
+        for c_ in range(P['sutun']):
+            x=(c_-(P['sutun']-1)/2)*A; z=P['cz']+.045-(r_-(P['satir']-1)/2)*A*.92
+            if icinde(x,z,P['delik_r']*2.2):
+                disk('delik',x,z,P['delik_r'],yt); disk('delik',x,z,P['delik_r'],-yt,ters=True)
+    # boğazdaki üçgen açıklık (tepe yukarı)
+    zt=P['cz']-P['a']*.80; tri=[(-.022,zt-.012),(.022,zt-.012),(0.,zt+.026)]
+    poli('delik',tri,yt); poli('delik',tri,-yt,True)
+    # boğaz: kafanın altından gripe daralan limon gövde (sekizgen kesit, yassı)
+    def halka(z,rx,ry,n=8): return [(rx*math.cos(2*math.pi*i/n),ry*math.sin(2*math.pi*i/n),z) for i in range(n)]
+    def tup(k,halkalar,kapak0=True,kapak1=True):
+        vs,fs=out[k]; o=len(vs); n=len(halkalar[0])
+        for h in halkalar: vs+=h
+        for j in range(len(halkalar)-1):
+            for i in range(n): fs.append((o+j*n+i,o+j*n+(i+1)%n,o+(j+1)*n+(i+1)%n,o+(j+1)*n+i))
+        if kapak0: fs.append(tuple(o+i for i in range(n))[::-1])
+        if kapak1: fs.append(tuple(o+(len(halkalar)-1)*n+i for i in range(n)))
+    zb=_padel_dis(math.pi)[1]
+    tup('kenar',[halka(P['boyun0'],P['grip_r']*1.05,P['grip_r']*1.05),halka(zb+.01,.030,T*.45)],True,False)
+    # grip: limon, 3 halka kabartı; dipte lacivert kapak
+    g=P['grip_r']; zs=[0.,.012,.016,.040,.044,.068,.072,.096,.100,P['boyun0']]
+    rs=[g*1.12,g*1.12,g,g,g*1.10,g*1.10,g,g,g*1.10,g*1.05]
+    tup('kenar',[halka(z,r,r) for z,r in zip(zs[1:],rs[1:])],True,True)
+    tup('kayis',[halka(-.004,g*1.14,g*1.14),halka(.012,g*1.14,g*1.14)],True,True)
+    # bilek kayışı: sap dibinden sarkan ilmek (dörtgen kesitli ince boru)
+    n_=12; hl=[]
+    for i in range(n_):   # kapalı ilmek: dipten sarkan damla (x-z düzleminde), dörtgen kesit
+        th=2*math.pi*i/n_; x=.016*math.sin(th); z=-.006-.034*(1-math.cos(th))
+        tx,tz=math.cos(th)*.016,math.sin(th)*.034; L=math.hypot(tx,tz); nx,nz=tz/L,-tx/L
+        hl.append([(x+nx*.0026*math.cos(a),.0026*math.sin(a),z+nz*.0026*math.cos(a)) for a in (0,math.pi/2,math.pi,3*math.pi/2)])
+    vs,fs=out['kayis']; o=len(vs)
+    for h in hl: vs+=h
+    for j in range(n_):
+        for k in range(4): fs.append((o+j*4+k,o+j*4+(k+1)%4,o+((j+1)%n_)*4+(k+1)%4,o+((j+1)%n_)*4+k))
+    return out
+
 RAKET_LOD=None
 def raket(el, rk, yuz, s, M, ad='raket', tel_kalin=.00055):
     """el: avuç merkezi (sap ortası), rk: sap→kafa yönü, yuz: kafa yüzey normali tahmini, s: gövde ölçeği (boy/1.78)"""
@@ -375,23 +439,23 @@ def raket(el, rk, yuz, s, M, ad='raket', tel_kalin=.00055):
         a=yerel(a); b=yerel(b); d=b-a; bpy.ops.mesh.primitive_cylinder_add(vertices=v,radius=r,depth=d.length,location=(a+b)/2); o=bpy.context.object
         o.rotation_mode='QUATERNION'; o.rotation_quaternion=d.to_track_quat('Z','Y'); return ekle(o,mat,tag)
     if os.environ.get('BS_PADEL')=='1':
-        # Padel raketi (padel-smash, 2026-12-09; yasin önizlemeyi görünce: "Padel raketi bu değil ki"). Telsiz, dolu ve delikli
-        # kafa, kısa sap, iki kollu köprü; oyundaki ilkel raketle (SporcuView) aynı oran: boy ~0,30 poz, kafa 0,17 × 0,19,
-        # kalınlık 0,028. Yalnız önizleme ve anahtar poz çizimleri için; FBX dışa aktarımında BS_PADEL verilmez.
+        # Padel raketi (padel-smash). 2026-12-11 konsept (yasin'in karakter sayfası): damla kafa, dolu lacivert yüz + 6×7 ızgara
+        # yuvarlak delik (kenarda azalır), limon kenar ve boğaz, boğazda üçgen açıklık, halkalı limon grip, lacivert bilek
+        # kayışı; 38 mm kalınlık (yandan limon kenar). Ölçü SporcuView.PadelAg ile aynı tanım (metre, sap dibi 0, kafa ucu
+        # 0,465); burada önizleme ölçeğine (q) indirilir. Yalnız önizleme ve anahtar poz çizimleri için; FBX'te BS_PADEL yok.
         def mat(ad_,rgb,pur=.5):
             m=bpy.data.materials.get(ad_) or bpy.data.materials.new(ad_); m.use_nodes=True
             bs=m.node_tree.nodes['Principled BSDF']; bs.inputs['Base Color'].default_value=(*rgb,1); bs.inputs['Roughness'].default_value=pur; return m
-        beyaz=mat('pd_cerceve',(.89,.91,.94)); mercan=mat('pd_yuz',(.78,.10,.03)); koyu=mat('pd_sap',(.012,.016,.03),.8)
-        y0=-.05*s; gL=.115*s; cy=.215*s; a_=.095*s; b_=.085*s; kal=.014*s
-        silindir((0,y0,0),(0,y0+gL,0),.0135*s*lod.get('gr',1.),koyu,'grip',v=8)
-        for sg in (-1,1): silindir((sg*.006*s,y0+gL-.005*s,0),(sg*.045*s,cy-a_*.72,0),.009*s,beyaz,'cerceve',v=8)   # köprü kolları
-        def disk(rx,ry,h,m_,tag,dz=0.):
-            bpy.ops.mesh.primitive_cylinder_add(vertices=32,radius=1,depth=1,location=yerel((0,cy,dz))); o=bpy.context.object
-            o.rotation_mode='QUATERNION'; o.rotation_quaternion=R.to_quaternion(); o.scale=(rx,ry,h); return ekle(o,m_,tag)
-        disk(b_,a_,kal*2,beyaz,'cerceve'); disk(b_*.86,a_*.86,kal*2.12,mercan,'tel')
-        for (hx,hy) in [(0,0),(.3,.3),(-.3,.3),(.3,-.3),(-.3,-.3),(0,.55),(0,-.55),(.55,0),(-.55,0)]:   # delikler
-            silindir((hx*b_,cy+hy*a_,-kal*1.1),(hx*b_,cy+hy*a_,kal*1.1),.006*s,koyu,'koyu',v=8)
-        return nes, yerel((0,cy,0))
+        limon=mat('pd_limon',(.680,.890,.045),.55); lac=mat('pd_yuz',(.0033,.0080,.0296),.5); delik=mat('pd_delik',(.55,.58,.62),.6); koyu=mat('pd_kayis',(.0033,.0080,.0296),.8)
+        q=.36*s/.465; oy=-.06*q
+        G=padel_geo()
+        for anahtar,m_,tag in (('kenar',limon,'cerceve'),('yuz',lac,'tel'),('delik',delik,'koyu'),('kayis',koyu,'grip')):
+            vs,fs=G[anahtar]; me=bpy.data.meshes.new('pd_'+anahtar)
+            me.from_pydata([yerel((x*q,oy+z*q,y*q)) for x,y,z in vs],[],fs); me.update()
+            o=bpy.data.objects.new('pd_'+anahtar,me); bpy.context.scene.collection.objects.link(o)
+            bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active=o; o.select_set(True)
+            o.data.materials.append(m_); o['tag']=tag; nes.append(o)
+        return nes, yerel((0,oy+.335*q,0))
     L=.675*s; gL=.20*s; gr=.0135*s*lod.get('gr',1.); shL=.26*s; a_=.115*s; b_=.098*s   # 'gr': sap yarıçapı çarpanı (oyuncak tutuşu, 2026-10-26)
     y0=-gL*.55   # sapın alt ucu avucun biraz altında
     silindir((0,y0,0),(0,y0+gL,0),gr,M['grip'],'grip',v=8)          # sekizgen sap + grip bandı

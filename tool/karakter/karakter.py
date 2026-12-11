@@ -942,6 +942,23 @@ if MODE=='stil':   # arcade tarz önizlemesi: aynı pozlar, 2× hücre (doku), a
         c=mw@pb[bn].head if bn!='head' else mw@((pb[bn].head+pb[bn].tail)/2); d=Vector(yon).normalized(); cam.location=c+d*3; cam.data.ortho_scale=osc
         el=math.atan2(d.z,math.hypot(d.x,d.y)); cam.rotation_euler=(math.pi/2-el,0,math.atan2(d.y,d.x)+math.pi/2); sc.render.resolution_x=sc.render.resolution_y=480; render(f'{OUT}/s_{ad_}.png')
     print('STIL DONE'); sys.exit(0)
+# Konsept karşılaştırması (2026-12-11, padel karakter yeniden stili; hedef /mnt/project-files/padel/marka/karakter_konsept_gpt.png):
+# göz hizasına yakın (8°) ortografik on / capraz / yan / arka padel hazır duruşunda + bir vuruş pozu (bandeja teması).
+# Arka plan saydam; karşılaştırma montajı ayrıca gri zemine basılır. BS_PADEL=1 ile padel raketi çizilir.
+if MODE=='konsept':
+    sc.cycles.samples=int(os.environ.get('BS_KONSEPT_ORNEK','48')); KW,KH=600,800; sc.render.resolution_x=KW; sc.render.resolution_y=KH; cam.data.ortho_scale=1.32
+    def kcam(az,el=8.,zc=.56):
+        a_=math.radians(az); e_=math.radians(el); d=Vector((math.sin(a_)*math.cos(e_),math.cos(a_)*math.cos(e_),math.sin(e_)))
+        cam.location=Vector((0,0,zc))+d*4; cam.rotation_euler=(math.pi/2-e_,0,math.atan2(d.y,d.x)+math.pi/2)
+    # sayfa duruşu: konseptteki gibi dik, kollar gövdenin yanında hafif açık; raket sağ elde aşağı-öne sarkar (BS_KONSEPT_HAZIR=1: padel hazır duruşu)
+    dur=CLIPS['p_hazir'][0] if os.environ.get('BS_KONSEPT_HAZIR') else D(READY,root=(0,0,0.455),lean=(0,0.02,0),twist=0,wrR=(0.25,0.07,0.31),elR=(1,-0.5,0.2),rk=(0.10,0.60,-0.79),rkFace=(1,0,0),
+        wrL=(-0.25,0.03,0.31),elL=(-1,-0.5,0.2),anR=(0.11,0.0,0.05),anL=(-0.11,0.0,0.05),knR=(0,1,0),knL=(0,1,0),look=(0,1,0))
+    build(dur); hide_bands(False); set_mats(None)
+    for ad_,az in (('on',0),('capraz',35),('yan',90),('arka',180)): kcam(az); render(f'{OUT}/yeni_{ad_}.png')
+    build(BJ_HIT); hide_bands(False); set_mats(None); kcam(30,10,.62); render(f'{OUT}/yeni_vurus.png')
+    if os.environ.get('BS_KONSEPT_YAKIN'):
+        build(dur); hide_bands(False); set_mats(None); cam.data.ortho_scale=.5; kcam(-15,6,.80); render(f'{OUT}/yeni_yuz.png')
+    print('KONSEPT DONE'); sys.exit(0)
 if MODE=='keys':
     sc.cycles.samples=12; setcam('me'); i=0
     for name,ps in KEYS.items():
