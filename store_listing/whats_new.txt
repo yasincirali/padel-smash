@@ -1,4 +1,4 @@
-Altıncı deneme sürümü. Menüler baştan yapıldı ve vuruş artık parmağını beklemiyor.
+Altıncı deneme sürümü. Menüler baştan yapıldı, vuruş artık parmağını beklemiyor ve ilk açılışta kısa bir öğretici var.
 
 Ne değişti, ne denemeli:
 1. Vuruş hızı: kaydırmaya başladığın anda oyuncu vurur, parmağını kaldırmanı beklemez. Biraz erken kaydırırsan vuruş hafızada tutulur ve top gelince atılır. Kaydırma ile vuruş arasında gecikme hissediyor musun? Ses ve titreşim vuruşla aynı anda mı geliyor?
@@ -8,4 +8,5 @@ Ne değişti, ne denemeli:
 5. Karakter: bir parçaya dokununca satın almadan önce karakterin üstünde görürsün. Kamera saçta ve aksesuarda yaklaşır. Kilitli parçada neden kilitli olduğu yazar.
 6. Yetenekler: bir yeteneği seçince karakter o vuruşu yapar. Yükseltmek için alttaki düğmeye bas.
 7. Maç sonu: karakterin kortta sevinir ya da yorulur; kazandıkların sayarak gelir. Devam ya da Tekrar oyna.
-8. Genel: menüde gezinirken takılma var mı, düğmelere rahat basılıyor mu, bir yazı taşıyor ya da üst üste biniyor mu, telefon ısınıyor mu.
+8. Öğretici: Oyna'ya ilk basışta dört kısa adım gelir: topa kaydır, yavaşça yukarı kaydırıp globo at, yay çizerek kesik vur, yüksek topa hızlı kaydırıp smaç vur. Her adımda Geç var. Anlatım anlaşılır mı, adımlar kolay tutuyor mu, sıkıcı ya da uzun mu?
+9. Genel: menüde gezinirken takılma var mı, düğmelere rahat basılıyor mu, bir yazı taşıyor ya da üst üste biniyor mu, telefon ısınıyor mu.
