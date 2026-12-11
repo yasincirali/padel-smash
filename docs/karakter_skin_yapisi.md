@@ -6,8 +6,12 @@
 
 ## Değişmezler
 
-- İskelet: 53 kemik, adlar ve dinlenme konumları sabit (`BS_KEMIK_DOKUM=<json>` ile döküp karşılaştır). Klipler
-  (`oyuncak_clips.json`) ad, sıra ve kare aralığı aynı kalır.
+- İskelet: 53 kemik, adlar, sıra ve hiyerarşi sabit (`BS_KEMIK_DOKUM=<json>` ile döküp karşılaştır). Dinlenme konumları
+  yalnız bir oran geçişinde değişir: 3. geçiş (2026-12-11, konsept ön/yan ölçüsü; `oyuncak.py` TIPLER['atlet']) baş, gövde ve
+  kolu kısalttı, bacağı ve ayağı uzattı; deri tepesi aynı (~1,88 m, model × 1,75). Skin geçişi iskelete dokunmaz. Klipler
+  (`oyuncak_clips.json`) ad, sıra ve kare aralığı aynı kalır; `adim` (adım boyu) oranla değişir ve json'dan okunur.
+- Temas yüksekliği: poz katmanı (`insan.Iskelet.hedef`) uzun bacakta kalçayı yükseltmesin diye çömelme payı uygular
+  (`BS_KOK_RS/_A/_TAVAN`); oran değişince `p_remate`…`low` temas yükseklikleri eskisiyle karşılaştırılır (Core erişimi değişmez).
 - Parça adı `oy_<parça>__<parça>` (saç `sac_<biçim>__sac`, ayakkabı `ayk_<model>__ayakkabi`). Unity etiketi `__` sonrası.
 - Raket FBX'te değil: `PadelRaket.cs`, hep sağ elde (`hand_r`).
 
@@ -17,8 +21,8 @@
 |---|---|---|---|---|
 | Baş derisi (kulak, burun dahil) | `oy_bas__bas` | 1, ten | `SporcuView.TEN` | 1500 (1600) |
 | Yüz (göz, kapak, ışık, kaş, ağız) | `oy_yuz__yuz` | 1, atlas `oyuncak_govde.png` | doku | 432 (500) |
-| Saç (biçim başına) | `sac_<biçim>__sac` | 1, saç rengi × `oyuncak_sac.png` | `SAC_RENK`, katalog `Slot.Sac` | kisa 1498, ötekiler 540–1620 (1650) |
-| Kafa bandı | `oy_bant__bant` | 1 | aksan / katalog `Slot.Aksesuar` | 256 (300) |
+| Saç (biçim başına) | `sac_<biçim>__sac` | 1, saç rengi × `oyuncak_sac.png` | `SAC_RENK`, katalog `Slot.Sac` | kisa 1408, ötekiler 538–1617 (1650) |
+| Kafa bandı | `oy_bant__bant` | 1 | aksan / katalog `Slot.Aksesuar` | 288 (300) |
 | Forma ana | `oy_forma__forma` | 1 | takım rengi, katalog `Slot.Kiyafet` | 680 |
 | Forma paneli | `oy_panel__panel` | 1 | `Panel(renk)` | 215 |
 | Forma çapraz şeridi | `oy_aksan__aksan` | 1 | aksan (biz limon, rakip kırık beyaz) | 101 (üst toplam 1100) |
@@ -26,10 +30,15 @@
 | Şort yan şeridi | `oy_sortserit__sortserit` | 1 | aksan | 280 (alt toplam 1600) |
 | Çorap | `oy_corap__corap` | 1 | `KIRIK` | 548 (600) |
 | Bileklik (sağ) | `oy_bilek__bilek` | 1 | lacivert / katalog bileklik | 160 (200) |
-| Deri: kol, bacak, boyun, el | `oy_ten__ten` | 1, ten | `SporcuView.TEN` | 2250 (2400) |
+| Deri: kol, bacak, boyun, el | `oy_ten__ten` | 1, ten | `SporcuView.TEN` | 2254 (2400) |
 | Ayakkabı (model başına çift) | `ayk_<model>__ayakkabi` | 3: saya, panel (yan + topuk), atlas (taban, bağcık, balıksırtı) | `KIRIK`, `SAHA_MAVI`, doku | klasik 2084 (2200) |
 
-Bir oyuncu (seçili tek saç + tek ayakkabı): 11 272 üçgen (sınır 14 000; önceki geçiş 11 242). Raket ayrı (`PadelRaket`).
+Bir oyuncu (seçili tek saç + tek ayakkabı): 11 218 üçgen (sınır 14 000; önceki geçiş 11 272). Raket ayrı (`PadelRaket`).
+
+3. geçişte (2026-12-11) ağı yeniden kurulanlar, hepsi `oyuncak_toy.py`: varsayılan saç `sac_kisa` (yeni başa doğrudan kurulur,
+9 iri yassı topak + kulak önü favori), kafa bandı (`bant_kur`, yeni başın yüzeyine oturur; öteki saçlar `bant_ez` ile altında
+ezilir, afro ve pompadur bantsız: `oyuncak_clips.json` `sac[].bant`), sütun bacak (`sutun_bacak`), ayakkabı profili (`ayk_profil`).
+Ten `#F4B183` (oyuncak.py `TEN` = `SporcuView.TEN`). Parça adları ve malzeme yuvaları değişmedi.
 
 Renk ataması `SporcuView.Kur` içinde, `Build` anında bir kez (kare başı tahsisat yok). Giyilen eşya `Ilerleme` kataloğundan
 `GameRoot.OyuncuKur` → `SporcuView.Gorunum`; menüde deneme `UI/Sahne.cs` aynı yoldan geçer. Rakipler mercan forma, kırık beyaz aksan.

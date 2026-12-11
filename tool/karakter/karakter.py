@@ -952,17 +952,37 @@ if MODE=='konsept':
         cam.location=Vector((0,0,zc))+d*4; cam.rotation_euler=(math.pi/2-e_,0,math.atan2(d.y,d.x)+math.pi/2)
     # sayfa duruşu: konseptteki gibi dik, kollar gövdenin yanında hafif açık; raket sağ elde aşağı-öne sarkar (BS_KONSEPT_HAZIR=1: padel hazır duruşu)
     # 2026-12-11 oyuncak turu: bacaklar dik ve sağlam (eski 0,455 kök dizleri büküp bacakları yay gibi açıyordu), kollar gövdeye yakın
-    dur=CLIPS['p_hazir'][0] if os.environ.get('BS_KONSEPT_HAZIR') else D(READY,root=(0,0,float(os.environ.get('BS_KONSEPT_KOK','0.50'))),lean=(0,0.01,0),twist=0,wrR=(0.21,0.05,0.33),elR=(1,-0.3,0.0),rk=(0.10,0.60,-0.79),rkFace=(1,0,0),
-        wrL=(-0.21,0.03,0.33),elL=(-1,-0.3,0.0),anR=(0.10,0.0,0.05),anL=(-0.10,0.0,0.05),knR=(0,1,0),knL=(0,1,0),look=(0,1,0))
-    build(dur); hide_bands(False); set_mats(None)
+    # 2026-12-11 oran turu (3. geçiş): ayaklar kalça altında açık (konseptte ayak arası ~omuz eni), kollar gövdenin yanında düz sarkar
+    dur=CLIPS['p_hazir'][0] if os.environ.get('BS_KONSEPT_HAZIR') else D(READY,root=(0,0,float(os.environ.get('BS_KONSEPT_KOK','0.50'))),lean=(0,0.01,0),twist=0,wrR=(0.22,0.04,0.31),elR=(1,-0.3,0.0),rk=(0.10,0.60,-0.79),rkFace=(1,0,0),
+        wrL=(-0.22,0.04,0.31),elL=(-1,-0.3,0.0),anR=(0.125,0.0,0.05),anL=(-0.125,0.0,0.05),knR=(0,1,0),knL=(0,1,0),look=(0,1,0),dik=True)
+    def raketsiz():   # konsept sayfasının dört görünüşünde raket yok: silüet birebir karşılaştırılsın (vuruş/hazır karelerinde var)
+        for o in objs:
+            if o.get('tag') in ('cerceve','tel','tel2','grip','koyu'): o.hide_render=True
+        if getattr(OY,'I',None) is not None and getattr(OY.I,'tut',None) is not None: OY.I.tut.P.rahat('r'); OY.I.tut.P.uygula('r'); bpy.context.view_layer.update()   # sağ el de boş (rahat)
+    build(dur); hide_bands(False); set_mats(None); raketsiz()
     for ad_,az in (('on',0),('capraz',35),('yan',90),('arka',180)): kcam(az); render(f'{OUT}/yeni_{ad_}.png')
+    # karşılaştırma montajı: konseptin ön/yan görünüşü solda, bizimki sağda, eşit boyda (saç tepesi → taban)
+    try:
+        import numpy as np; from PIL import Image
+        KON='/mnt/project-files/padel/marka/karakter_konsept_gpt.png'
+        def _kutu(m): ys=np.where(m.any(1))[0]; xs=np.where(m.any(0))[0]; return xs.min(),ys.min(),xs.max(),ys.max()
+        def _mont(bizim,kutu,cikti,H=800,bos=40):
+            ci=Image.open(KON).convert('RGB').crop(kutu); a=np.asarray(ci).astype(int); x0,y0,x1,y1=_kutu(np.abs(a-228).sum(2)>24); y0+=4
+            k=H/(y1-y0); ci=ci.resize((int(ci.size[0]*k),int(ci.size[1]*k)),Image.LANCZOS)
+            o=Image.open(bizim).convert('RGBA'); X0,Y0,X1,Y1=_kutu(np.asarray(o)[...,3]>40); o=o.crop((X0,Y0,X1+1,Y1+1)); k2=H/(Y1-Y0); o=o.resize((int(o.size[0]*k2),H),Image.LANCZOS)
+            C=Image.new('RGB',(ci.size[0]+o.size[0]+2*bos,H+2*bos),(228,228,228)); C.paste(ci,(0,bos-int(y0*k))); C.paste(o,(ci.size[0]+bos,bos),o); C.save(cikti)
+        _mont(f'{OUT}/yeni_on.png',(15,60,325,745),f'{OUT}/karsilastirma.png'); _mont(f'{OUT}/yeni_yan.png',(580,60,800,745),f'{OUT}/karsilastirma_yan.png')
+    except ImportError as e: print('karşılaştırma montajı yok:',e)
     # vuruş: padel smaçı (p_remate temas karesi); diz: alçak top / derin diz bükümü (lunge temas karesi); hazır: oyun duruşu
     def kp(ad,n=None): c=CLIPS[ad]; return c[getattr(c,'hit',None) if n is None and getattr(c,'hit',None) is not None else (n or 0)]
     build(kp('p_remate')); hide_bands(False); set_mats(None); kcam(30,10,.62); render(f'{OUT}/yeni_vurus.png')
     build(kp(os.environ.get('BS_KONSEPT_DIZ','lunge'))); hide_bands(False); set_mats(None); kcam(55,10,.50); render(f'{OUT}/yeni_diz.png')
     build(CLIPS['p_hazir'][0]); hide_bands(False); set_mats(None); kcam(20,10,.52); render(f'{OUT}/yeni_hazir.png')
     if os.environ.get('BS_KONSEPT_YAKIN'):
-        build(dur); hide_bands(False); set_mats(None); cam.data.ortho_scale=.5; kcam(-15,6,.80); render(f'{OUT}/yeni_yuz.png')
+        build(dur); hide_bands(False); set_mats(None); raketsiz()
+        bv=[OY.bas_o.matrix_world@v.co for v in OY.bas_o.data.vertices] if getattr(OY,'bas_o',None) else []   # 3. geçiş: kadraj baş ağından (baş küçüldü, sabit .80 boynu çekiyordu)
+        zc_=(max(p_.z for p_ in bv)+min(p_.z for p_ in bv))/2 if bv else .80; hb_=(max(p_.z for p_ in bv)-min(p_.z for p_ in bv)) if bv else .25
+        cam.data.ortho_scale=max(.3,hb_*2.0); kcam(-15,6,zc_+hb_*.05); render(f'{OUT}/yeni_yuz.png')
     print('KONSEPT DONE'); sys.exit(0)
 if MODE=='keys':
     sc.cycles.samples=12; setcam('me'); i=0

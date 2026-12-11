@@ -112,16 +112,19 @@ namespace PadelSmash.Game
 
         // Sayfa başına kadraj: kamera yanlaması (derece, oyuncunun raket tarafından), eğim, açı, bant içine oturan iki yükseklik.
         // Karakter ~2,15 m (SporcuView OLCEK × BUYUT); baş üstü vuruşta raket 2,8 m'ye çıkar (Yetenekler bandı ona göre).
+        // 3. geçiş (2026-12-11, konsept oranı) ölçüsü, p_hazir: saç tepesi 2,53 → 2,06 m (dikenli saç gitti, baş alçaldı), omuz
+        // 1,30 → 1,33, kalça .82 → .81, diz .56 → .50 m. Baş tepesine bakan üst sınırlar ~.10–.12 m indi ki karakter boşlukta
+        // küçülmesin; alt sınırlar ve baş üstü vuruş bandı (temas yüksekliği değişmedi) aynı. Cihazda bakılmadı.
         static void PozAyar(SahneTur t, out float yaw, out float egim, out float fov, out float hAlt, out float hUst)
         {
             switch (t)
             {
-                case SahneTur.Karakter: yaw = 20; egim = 6; fov = 34; hAlt = .40f; hUst = 2.25f; return;      // kıyafet, raket: dizden yukarı
-                case SahneTur.KarakterUst: yaw = 22; egim = 4; fov = 28; hAlt = 1.30f; hUst = 2.30f; return;  // saç: göğüsten yukarı
-                case SahneTur.KarakterAks: yaw = 24; egim = 5; fov = 30; hAlt = .85f; hUst = 2.30f; return;   // bant ve bileklik: belden yukarı
+                case SahneTur.Karakter: yaw = 20; egim = 6; fov = 34; hAlt = .40f; hUst = 2.15f; return;      // kıyafet, raket: dizden yukarı
+                case SahneTur.KarakterUst: yaw = 22; egim = 4; fov = 28; hAlt = 1.30f; hUst = 2.18f; return;  // saç: göğüsten yukarı
+                case SahneTur.KarakterAks: yaw = 24; egim = 5; fov = 30; hAlt = .85f; hUst = 2.18f; return;   // bant ve bileklik: belden yukarı
                 case SahneTur.Yetenek: yaw = 34; egim = 6; fov = 45; hAlt = .45f; hUst = 2.80f; return;       // vuruş yandan okunur
                 case SahneTur.Sonuc: yaw = 12; egim = 7; fov = 40; hAlt = -.02f; hUst = 2.50f; return;
-                default: yaw = 16; egim = 7; fov = 40; hAlt = -.02f; hUst = 2.25f; return;                    // Oyna: tam boy
+                default: yaw = 16; egim = 7; fov = 40; hAlt = -.02f; hUst = 2.15f; return;                    // Oyna: tam boy
             }
         }
 

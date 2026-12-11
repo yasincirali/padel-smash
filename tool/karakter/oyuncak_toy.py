@@ -137,7 +137,7 @@ def bas_kur(govde,J,mats,saclar,bant,eski_yuz):
     cene_z=min(p.z for p in hv if abs(p.x)<.04 and p.y>ey.y-.06)
     top=max(p.z for p in V); Hm=top-cene_z
     ymn,ymx=min(p.y for p in hv),max(p.y for p in hv); xmx=max(abs(p.x) for p in hv)
-    H=Hm*E('BS_TOY_BASH','1.17'); W=H*E('BS_TOY_BASW','.96'); D=H*E('BS_TOY_BASD','.93')
+    H=Hm*E('BS_TOY_BASH','1.0'); W=H*E('BS_TOY_BASW','1.12'); D=H*E('BS_TOY_BASD','1.0')   # 3. geçiş: baş kemiği zaten 1,5; konseptte baş eninden geniş, yuvarlak (eski 1,17/.96/.93)
     cz=cene_z-E('BS_TOY_CENEIN','.012')*H+H/2   # çene biraz aşağı: yeni başın alt yuvarlağı eski çene ucunu örter
     c=Vector((0,(ymn+ymx)/2+E('BS_TOY_BASY','-.02')*H,cz))
     B=BasBicim(c,H,W,D)
@@ -163,7 +163,7 @@ def bas_kur(govde,J,mats,saclar,bant,eski_yuz):
             if tab[i][j] is None: tab[i][j]=B.R(yon(i,j))
     for _ in range(3):   # yumuşat (sadeleştirilmiş ağın köşeleri)
         tab=[[(tab[i][j]*4+tab[max(i-1,0)][j]+tab[min(i+1,EL-1)][j]+tab[i][(j+1)%AZ]+tab[i][(j-1)%AZ])/8 for j in range(AZ)] for i in range(EL)]
-    ktab=[[max(.85,min(1.6,B.R(yon(i,j))/tab[i][j])) for j in range(AZ)] for i in range(EL)]
+    ktab=[[max(.85,min(E('BS_TOY_SACK','1.6'),B.R(yon(i,j))/tab[i][j])) for j in range(AZ)] for i in range(EL)]
     def ara(t,d):
         d=d.normalized(); e=math.degrees(math.asin(max(-1,min(1,d.z)))); a=math.degrees(math.atan2(d.x,d.y))%360
         fi=(e+90)/10; fj=a/10; i0=int(min(EL-2,max(0,math.floor(fi)))); j0=int(math.floor(fj))%AZ; ti=min(1,max(0,fi-i0)); tj=fj-math.floor(fj)
@@ -206,17 +206,18 @@ def bas_kur(govde,J,mats,saclar,bant,eski_yuz):
     bvh=BVHTree.FromBMesh(bm)
     # kulak: yanda, göz hizasının biraz altında, ortanın biraz gerisinde; yuvarlak, hafif öne açık
     for sx in (1,-1):
-        d=Vector((sx,-.10,-.16)); P=B.P(d)
+        # 3. geçiş: yüz aşağı inince kulak da göz hizasına iner ve büyür (konseptte iri, yuvarlak; -.16 → BS_TOY_KULAKZ, ×1,3)
+        d=Vector((sx,-.10,E('BS_TOY_KULAKZ','-.28'))); P=B.P(d); kb=E('BS_TOY_KULAKB','1.3')
         loc,n,_,_=bvh.find_nearest(P); n=n if n.dot(Vector((sx,0,0)))>0 else -n
-        ex=n*H*.045; ey=Matrix.Rotation(-sx*.35,3,'Z')@Vector((0,1,0))*H*.075; ez=Vector((0,0,1))*H*.095
+        ex=n*H*.045*kb; ey=Matrix.Rotation(-sx*.35,3,'Z')@Vector((0,1,0))*H*.075*kb; ez=Vector((0,0,1))*H*.095*kb
         _elipsoid(bm,P+n*H*.012,ex,ey,ez,u=10,v=6)
     # düğme burun
-    Pn,nn=Yuz(B,bvh).nokta(0,c.z-B.hz*E('BS_TOY_BURUNZ','.27'))
+    Pn,nn=Yuz(B,bvh).nokta(0,c.z-B.hz*E('BS_TOY_BURUNZ','.42'))
     _elipsoid(bm,Pn-nn*H*.012,Vector((H*.048,0,0)),nn*H*.034,Vector((0,0,H*.036)),u=10,v=6)
     bas=_nesne('oy_bas',bm,mats['bas'],'bas')
     # --- yüz parçaları (önden ışınla yüzeye)
-    Y=Yuz(B,bvh); yuz=[]; ex,ez=H*E('BS_TOY_GOZEN','.066'),H*E('BS_TOY_GOZBOY','.092')
-    gx,gz=B.a0*E('BS_TOY_GOZX','.42'),c.z+B.hz*E('BS_TOY_GOZZ','-.05')
+    Y=Yuz(B,bvh); yuz=[]; ex,ez=H*E('BS_TOY_GOZEN','.076'),H*E('BS_TOY_GOZBOY','.105')
+    gx,gz=B.a0*E('BS_TOY_GOZX','.42'),c.z+B.hz*E('BS_TOY_GOZZ','-.20')   # 3. geçiş: konseptte yüz başın alt yarısında (göz -.05 → -.20, ağız -.49 → -.66, burun .27 → .42)
     for sx,ad in ((1,'L'),(-1,'R')):
         P0,n0=Y.nokta(sx*gx,gz)
         # beyaz: dış yana kayık (konseptte göz bebeği içe bakar, dışta ince beyaz)
@@ -231,7 +232,7 @@ def bas_kur(govde,J,mats,saclar,bant,eski_yuz):
         ks=[(sx*(gx+(-.55+1.15*t)*ex*1.25),gz+ez*(1.38+.55*t-.12*t*t)) for t in (0,.2,.4,.6,.8,1)]
         yuz.append(_nesne('oy_kas'+ad,Y.serit(ks,[H*E('BS_TOY_KASK','.033')*w for w in (1.,1.,.95,.88,.78,.62)],H*.006,H*.022),mats['kas'],'kas',c))
     # gülüş: küçük, köşeleri yukarı kıvrık, hafif yana kayık (konseptteki yarım gülüş)
-    mz=c.z+B.hz*E('BS_TOY_AGIZZ','-.49'); mw=B.a0*E('BS_TOY_AGIZEN','.20')
+    mz=c.z+B.hz*E('BS_TOY_AGIZZ','-.66'); mw=B.a0*E('BS_TOY_AGIZEN','.20')
     ag=[(mw*u+mw*.08,mz+mw*(.20*u*u+.06*u)) for u in (-1,-.6,-.2,.2,.6,1)]
     yuz.append(_nesne('oy_agiz',Y.serit(ag,[H*w for w in (.006,.010,.011,.011,.010,.006)],H*.004,H*.010),mats['dudak'],'dudak',c))
     tri=lambda o: sum(len(p.vertices)-2 for p in o.data.polygons)
@@ -319,3 +320,205 @@ def ayk_basik(ayks,taban,k,esik):
         for v in o.data.vertices:
             if v.co.z>taban+esik: v.co.z=taban+esik+(v.co.z-taban-esik)*k
         o.data.update()
+
+# ---------- sütun bacak (2026-12-11, 3. geçiş: oran turu) ----------
+def sutun_bacak(govde,J,kapsam=('oy_ten','oy_corap')):
+    """Konseptte bacak şortun altından çoraba dek düz, sağlam bir sütun (diz şişkinliği, baldır kası yok). MakeHuman bacağının
+    kesiti kalça→ayak bileği ekseni çevresinde elips hedefe çekilir (yarıçap bacak boyunun oranı: konsept ön ve yan
+    görünüşünden ölçüldü, ~0,118 L dizde → ~0,106 L bilekte). Yalnız ten ve çorap yüzlerine değen köşeler; şort paçası ve
+    ayakkabı yakası çevresi yerinde kalır (ağırlık sınırdan iki halka içeri yumuşar). Eklem yerleri değişmez."""
+    me=govde.data; M=govde.matrix_world; Mi=M.inverted()
+    bm=bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table()
+    dl=bm.verts.layers.deform.active; gi={g.index:g.name for g in govde.vertex_groups}
+    adlar=[m.name if m else '' for m in me.materials]
+    w={}
+    for v in bm.verts:
+        ms={adlar[f.material_index] for f in v.link_faces}
+        w[v]=1. if ms and ms<=set(kapsam) else 0.
+    for _ in range(2):   # sınırdan içeri yumuşak geçiş
+        w2={}
+        for v in bm.verts:
+            if w[v]<=0: continue
+            nb=[w[e.other_vert(v)] for e in v.link_edges]; w2[v]=min(w[v],(w[v]+sum(nb)/max(1,len(nb)))/2)
+        w.update(w2)
+    AX0,AX1=E('BS_TOY_BACAKR','.118'),E('BS_TOY_BACAKR_BILEK','.104'); AY=E('BS_TOY_BACAKD','1.04'); S=E('BS_TOY_SUTUN','.90')
+    n_=0
+    for k,m in (('r','R'),('l','L')):
+        hp=J[f'upperleg01.{m}____head']; an=J[f'foot.{m}____head']; d=an-hp; L=d.length; dn=d/L
+        ex=(Vector((1,0,0))-dn*dn.x).normalized(); ey=dn.cross(ex).normalized()
+        for v in bm.verts:
+            if w[v]<=0: continue
+            bw=sum(x for gi_,x in v[dl].items() if gi.get(gi_,'').startswith(('thigh_'+k,'calf_'+k)))
+            if bw<.5: continue
+            p=M@v.co; t=(p-hp).dot(dn)/L
+            if t<.25: continue
+            c=hp+dn*(t*L); r=p-c; x,y=r.dot(ex),r.dot(ey); ro=math.hypot(x,y)
+            if ro<1e-5: continue
+            th=math.atan2(y,x); ax=L*(AX0+(AX1-AX0)*_ss(.55,1.,t)); ay=ax*AY
+            rt=1/math.sqrt((math.cos(th)/ax)**2+(math.sin(th)/ay)**2)
+            a=w[v]*S*(1-_ss(.90,.985,t))*_ss(.25,.40,t)*min(1.,bw)
+            q=c+(r/ro)*(ro+(rt-ro)*a); v.co=Mi@q; n_+=1
+    bm.to_mesh(me); bm.free(); me.update(); return n_
+
+# ---------- konsept saçı (2026-12-11, 3. geçiş) ----------
+def _cizgi_kisa(a,e):
+    """saç çizgisinin yükseliği (derece) azimut a'da (0 ön, ±180 arka; |a| kullanılır): alında bandın altında, şakakta
+    iner, kulak önünde küçük favori, kulak üstünde kalkar, ensede aşağı iner. Konsept ön/yan/arka görünüşünden."""
+    a=abs(a)
+    D=[(0,18),(38,14),(58,4),(70,-6),(76,-24),(86,-24),(92,8),(104,12),(122,4),(150,-26),(180,-34)]
+    for (a0,e0),(a1,e1) in zip(D,D[1:]):
+        if a<=a1: t=(a-a0)/(a1-a0); t=t*t*(3-2*t); return e0+(e1-e0)*t
+    return D[-1][1]
+def sac_kisa(B,o,bant):
+    """Varsayılan saç (kisa) yeni oyuncak başının üstüne doğrudan kurulur (eskisi MakeHuman kafa derisinden kabuktu, yeni
+    başa radyal bükülünce ense ve şakak çıplak kalıyor, 13 tutam diken gibi dikiliyordu). Konsept: yumuşak, yuvarlak bir
+    kütle; üstte ve arkada kalın, yanlarda ince; az sayıda iri, sağ arkaya taranmış ve ucu kıvrık tutam; kulak önünde
+    küçük favori; bandın altında saç ezilir. o: mevcut 'sac_kisa' nesnesi (ağı değişir; ad, etiket, malzeme, gruplar aynı)."""
+    import oyuncak as O
+    c,H=B.c,B.H; S=E('BS_TOY_SACKAL','1.')
+    def ae(d): return math.degrees(math.atan2(d.x,d.y)),math.degrees(math.asin(max(-1,min(1,d.z))))
+    def alan(d):
+        a,e=ae(d); return e-_cizgi_kisa(a,e)   # >0: saçlı
+    def kal(d):
+        a,e=ae(d); u=_ss(-12,70,e); g=_ss(60,170,abs(a))
+        t=H*S*(.036+E('BS_TOY_SACTEPE','.13')*u+.055*g*(1-.5*u))
+        on=_ss(30,0,abs(a))*_ss(5,40,e)*(1-_ss(55,80,e)); t+=H*.04*on   # alın üstünde perçem kabarıklığı (konseptte bandın üstü dolgun)
+        fv=_ss(66,74,abs(a))*(1-_ss(86,92,abs(a)))*_ss(14,-6,e); t=t*(1-.75*fv)   # favori ince
+        # iri, sağ arkaya taranmış topaklar: tarama yönünde dalga (yumuşak, sivri değil)
+        ar,er=math.radians(a),math.radians(e); dl=.55+.45*math.sin(4.2*ar+2.6*er+.8)*math.sin(2.1*er-1.7*ar)
+        t*=1+E('BS_TOY_SACDALGA','.45')*u*(dl-.55)
+        return t*_ss(0,9,alan(d))+H*.004
+    bm=_kure_kup(int(E('BS_TOY_SACN','11')))
+    O.kes(bm,list(bm.faces),lambda q: alan(q.normalized()))
+    bmesh.ops.delete(bm,geom=[f for f in bm.faces if alan(f.calc_center_median().normalized())<0],context='FACES')
+    bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS')
+    for v in bm.verts: d=v.co.normalized(); v.co=c+d*(B.R(d)+kal(d))
+    nk=len(bm.verts)
+    # tutamlar (2. deneme: tüp tutamlar boynuz gibi dikiliyordu): kütlenin üstüne yatan iri, yassı elipsoit topaklar (konseptteki
+    # yaprak gibi yuvarlak saç topakları); uzun ekseni tarama yönünde (sağ arka), kuyruğu hafif dışa kalkık. (azimut, yükseklik,
+    # boy H, en H)
+    # 3. deneme: 12 küçük topak diken gibi okunuyordu; 9 iri, yassı, kütleye gömülü topak (konseptte az ve büyük tutam)
+    TT=[(-22,64,.40,.20),(28,66,.40,.20),(75,50,.36,.18),(-72,50,.36,.18),(125,36,.34,.17),(-125,34,.34,.17),(178,40,.36,.18),
+        (-5,34,.30,.16),(40,28,.26,.14)]
+    tara=Vector((-.25,-.90,.15)).normalized(); yz=Vector((0,0,1))
+    for i,(a,e,Lh,wh) in enumerate(TT):
+        d=Vector((math.sin(math.radians(a))*math.cos(math.radians(e)),math.cos(math.radians(a))*math.cos(math.radians(e)),math.sin(math.radians(e))))
+        n=d; t=tara-n*tara.dot(n); t=t.normalized() if t.length>1e-3 else n.cross(yz).normalized()
+        if abs(a)<50 and e<40: t=(Vector((-.45,.05,1))-n*Vector((-.45,.05,1)).dot(n)).normalized()   # alın üstü topaklar bandın üstünden yukarı-sola
+        t=(t+n.cross(t)*(.25*math.sin(i*2.39))).normalized(); yan=n.cross(t).normalized()
+        kk=math.radians(E('BS_TOY_TOPAKEGIM','0')); ex=(t*math.cos(kk)+n*math.sin(kk))*(H*Lh*S/2); ey=yan*(H*wh*S/2); ez=(n*math.cos(kk)-t*math.sin(kk))*(H*E('BS_TOY_TOPAKKAL','.065')*S)
+        p=c+d*(B.R(d)+kal(d)*E('BS_TOY_TOPAKR','.74'))
+        _elipsoid(bm,p,ex,ey,ez,u=8,v=5)
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:])
+    bm.normal_update()
+    ters=[f for f in bm.faces if f.normal.dot(f.calc_center_median()-c)<0]
+    if len(ters)>len(bm.faces)/2: bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
+    me=bpy.data.meshes.new('sac_kisa'); bm.to_mesh(me); bm.free()
+    # bandın altında ezilme: baş merkezinden bant iç yüzüne ışın; dışarıda kalan saç bant iç yüzünün 2 mm altına
+    bv=[bant.matrix_world@v.co for v in bant.data.vertices]; bt=BVHTree.FromPolygons(bv,[list(p.vertices) for p in bant.data.polygons])
+    ez=0
+    for v in me.vertices:
+        dd=v.co-c; L_=dd.length; h=bt.ray_cast(c,dd/L_,L_+H*.3)
+        if h[0] is not None and h[3]-H*.012<L_: v.co=c+dd/L_*max(B.R(dd)+H*.004,h[3]-H*.012); ez+=1
+    # UV: u azimut × 6 (tel deseni), v kalınlık oranı (kökte koyu, dışta açık; oyuncak_sac.png ortam gölgesi)
+    ul=me.uv_layers.new(name='UVMap')
+    for p in me.polygons:
+        az0=None
+        for li in p.loop_indices:
+            vi=me.loops[li].vertex_index; dd=me.vertices[vi].co-c; az=math.atan2(dd.x,-dd.y)
+            if az0 is None: az0=az
+            while az-az0>math.pi: az-=2*math.pi
+            while az-az0<-math.pi: az+=2*math.pi
+            h_=dd.length-B.R(dd); vv=.30+.66*_ss(0,H*.12,h_) if vi<nk else .55+.41*_ss(0,H*.10,h_)
+            ul.data[li].uv=(az/(2*math.pi)*6+.5,vv)
+    for p in me.polygons: p.use_smooth=True
+    eski=o.data; mats=list(eski.materials); o.data=me
+    for m in mats: me.materials.append(m)
+    for g in list(o.vertex_groups): o.vertex_groups.remove(g)
+    o.vertex_groups.new(name='head').add(list(range(len(me.vertices))),1.,'REPLACE')   # oyuncak başı rijit: saç başla birlikte
+    bpy.data.meshes.remove(eski); o['kabuk_n']=nk
+    print('toy saç kisa: köşe',len(me.vertices),'üçgen',sum(len(p.vertices)-2 for p in me.polygons),'bant ezilen',ez)
+    return o
+def ayk_profil(ayks,J,taban,esik):
+    """Konseptte ayakkabı alçak, uzun ve geniş: topuk yakası yüksek kalır, burun kutusu alçalır (eskisi her yerde aynı
+    yükseklikte, önden kova gibi duruyordu); taban çevresi geniş, yaka dar. Taban altı ve taban kalınlığı aynı (zemin
+    sözleşmesi)."""
+    KB=E('BS_TOY_AYKBURUN','.62'); EN=E('BS_TOY_AYKTABANEN','.10')
+    for o in ayks:
+        me=o.data; Vs=[v.co for v in me.vertices]
+        for k,sx in (('R',1),('L',-1)):
+            vs=[v for v in me.vertices if v.co.x*sx>0]
+            if not vs: continue
+            an=J[f'foot.{k}____head']; y1=max(v.co.y for v in vs); y0=min(v.co.y for v in vs); xc=sum(v.co.x for v in vs)/len(vs)
+            zt=max(v.co.z for v in vs)
+            for v in vs:
+                u=_ss(an.y,y1,v.co.y); h=v.co.z-taban-esik
+                if h>0: v.co.z=taban+esik+h*(1-(1-KB)*u)
+                hn=max(0.,min(1.,(v.co.z-taban)/max(1e-4,zt-taban)))
+                v.co.x=xc+(v.co.x-xc)*(1+EN*(1-hn)-E('BS_TOY_AYKYAKA','.16')*hn*hn)
+        me.update()
+
+# ---------- kafa bandı yeni başta (2026-12-11, 3. geçiş) ----------
+def bant_kur(B,o):
+    """Bant yeni oyuncak başının yüzeyine doğrudan oturur (eskisi MakeHuman kafa derisinde kurulup radyal bükülüyordu: alçak
+    konumda önde siper gibi dışarı taşıyordu). Konsept: kalın havlu bant, önde kaşın hemen üstünde, arkaya doğru alçalır;
+    bandın altında saç ezilir. Kesit 6 noktalı yuvarlak dikdörtgen, n açı. o: mevcut 'oy_bant' nesnesi (ağı değişir)."""
+    c,H=B.c,B.H; a=math.radians(E('BS_TOY_BANTEGIM','18')); nb=Vector((0,-math.sin(a),math.cos(a)))
+    yuk=H*E('BS_TOY_BANTYUK','.24'); kal=H*E('BS_TOY_BANTKAL','.050'); alt=H*E('BS_TOY_BANTALT','.014')   # alt: bandın altındaki ezik saç
+    on=H*E('BS_TOY_BANTON','.235')   # bant ortasının önde (alın) baş merkezinden yüksekliği
+    cb=c+Vector((0,0,on-B.b0*math.tan(a)))
+    ex=Vector((1,0,0)); ey=nb.cross(ex).normalized()
+    prof=[(-.50,.05),(-.40,.80),(-.20,1.),(.20,1.),(.40,.80),(.50,.05)]
+    def yuzey(p0,u):   # p0'dan u yönünde baş yüzeyine uzaklık (ikiye bölme)
+        lo,hi=0.,H*1.5
+        for _ in range(26):
+            m=(lo+hi)/2
+            if B.F(p0+u*m)<1: lo=m
+            else: hi=m
+        return lo
+    n=int(E('BS_TOY_BANTN','24')); bm=bmesh.new(); hal=[]   # 24 dilim × 12 üçgen = 288 (bütçe 300)
+    for i in range(n):
+        f=2*math.pi*i/n; u=ex*math.sin(f)+ey*math.cos(f)   # f=0 önde
+        row=[]
+        for z,k in prof:
+            p0=cb+nb*(yuk*z); r=yuzey(p0,u); row.append(bm.verts.new(p0+u*(r+alt+kal*k)))
+        hal.append(row)
+    m=len(prof)
+    for i in range(n):
+        A,Bv=hal[i],hal[(i+1)%n]
+        for j in range(m-1): bm.faces.new((A[j],Bv[j],Bv[j+1],A[j+1]))
+        bm.faces.new((A[-1],Bv[-1],Bv[0],A[0]))
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+    me=bpy.data.meshes.new('oy_bant'); bm.to_mesh(me); bm.free()
+    eski=o.data; mats=list(eski.materials); o.data=me
+    for mt in mats: me.materials.append(mt)
+    for p in me.polygons: p.use_smooth=True
+    for g in list(o.vertex_groups): o.vertex_groups.remove(g)
+    o.vertex_groups.new(name='head').add(list(range(len(me.vertices))),1.,'REPLACE')
+    bpy.data.meshes.remove(eski)
+    print('toy bant: üçgen',sum(len(p.vertices)-2 for p in me.polygons))
+    return o
+def bant_ez(B,saclar,bant,eski=None):
+    """her saç biçimi yeni bandın altında ezilir (baş merkezinden bant iç yüzüne ışın; dışarıda kalan saç köşesi iç yüzün
+    altına). Gereken en büyük ezme BS_TOY_BANTSIK·H'yi aşan biçimde ezilmez ve bant o saçta gizlenir (eski sikistir kuralı,
+    yeni başta). 3. geçiş (2026-12-11): yeni bant tombul başa oturduğu için ötekiler arkada ~.14H ezilir; eşik .16H, afro (.34H)
+    dışarıda kalır. Eski kuralın uyumsuz dediği biçim (pompadur: kabarık ön perçem bandı iter) yine uyumsuz (eski ∧ yeni).
+    Döner {id: uyum}"""
+    c,H=B.c,B.H; bv=[bant.matrix_world@v.co for v in bant.data.vertices]
+    bt=BVHTree.FromPolygons(bv,[list(p.vertices) for p in bant.data.polygons]); sik=H*E('BS_TOY_BANTSIK','.16'); out={}
+    for sid,o in saclar.items():
+        M=o.matrix_world; Mi=M.inverted(); plan=[]; enb=0.; nk=o.get('kabuk_n',len(o.data.vertices))
+        for v in o.data.vertices:
+            p=M@v.co; dd=p-c; L_=dd.length
+            if L_<1e-6: continue
+            h=bt.ray_cast(c,dd/L_,L_+H*.3)
+            if h[0] is None: continue
+            lim=h[3]-H*.010
+            if L_>lim:
+                if v.index>=nk and L_>h[3]+H*.02: continue   # ek parça bandın dışından sarkar (at kuyruğu): değmez
+                enb=max(enb,L_-lim); plan.append((v,dd/L_,max(B.R(dd)+H*.003,lim)))
+        ok=(enb<=sik or sid=='kisa') and (eski is None or bool(eski.get(sid,True)))
+        if ok:
+            for v,u,r in plan: v.co=Mi@(c+u*r)
+        o.data.update(); out[sid]=ok
+    return out

@@ -570,7 +570,7 @@ AYK={
  # klasik 2026-12-11 padel konsepti: kırık beyaz saya ve orta taban, saha mavisi yan panel + topuk, limon dış taban; dış tabanın yan
  # duvarında balıksırtı (koyu limon zikzak: dörtgenler dönüşümlü köşegenle bölünür, ek üçgen yok)
  'klasik': dict(burun=.010,gen=1.00,sis=.003,duvar=.006,tasma=.0045,ust_r=(0.905,0.879,0.823),orta=(0.905,0.879,0.823),dis=(0.680,0.890,0.045),vurgu=(0.0103,0.115,0.552),plaka=None,yaka=.038,serit=None,
-                panel=True,balik=(0.30,0.46,0.012),bagcik=(0.905,0.879,0.823)),
+                panel=True,balik=(0.30,0.46,0.012),bagcik=(0.905,0.879,0.823),yakarenk=False),   # 3. geçiş: konseptte yaka kırık beyaz (mavi yalnız yan panel ve topuk)
  'hafif':  dict(burun=.014,gen=.94,sis=.0015,duvar=.003,tasma=.0030,ust_r=(0.90,0.91,0.92),orta=(0.82,0.84,0.86),dis=(0.04,0.06,0.16),vurgu=(0.04,0.06,0.16),plaka=None,yaka=.036,serit=(0.04,0.06,0.16),bagcik=(0.04,0.06,0.16)),
  'yastik': dict(burun=.010,gen=1.04,sis=.0045,duvar=.015,tasma=.0085,ust_r=(0.90,0.91,0.92),orta=(0.97,0.97,0.96),dis=(0.10,0.10,0.11),vurgu=(0.10,0.10,0.11),plaka=None,yaka=.042,serit=None),
  'bilekli':dict(burun=.010,gen=1.02,sis=.0035,duvar=.007,tasma=.0050,ust_r=(0.90,0.91,0.92),orta=(0.93,0.91,0.86),dis=(0.42,0.26,0.12),vurgu=(0.42,0.26,0.12),plaka=None,yaka=.085,serit=None),
@@ -701,7 +701,7 @@ def ayakkabilar(aykco,J,an,yaka_pts,mat_f):
                 c=f.calc_center_median(); f.smooth=True; f.material_index=0
                 if f_topuk(c)<0: f.material_index=3
                 if prm['serit'] and .016<c.z<.040 and y0+.06<c.y<y1-.07 and abs(c.x-xc)>.022 and f_serit(c)<0: f.material_index=3
-                if prm['yaka'] and f_yaka(c)<0: f.material_index=3
+                if prm['yaka'] and prm.get('yakarenk',True) and f_yaka(c)<0: f.material_index=3
                 if prm.get('panel') and yanmi(c) and f_pan(c)<0 and abs(f.normal.z)<.75: f.material_index=3
                 if f_bag(c)<0 and f.normal.z>.3: f.material_index=5
             bm.to_mesh(me); bm.free()

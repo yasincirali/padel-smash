@@ -54,7 +54,10 @@ BOY=1.80                       # tasarım gerçek metrede (MakeHuman); _oran son
 # omuz/kalca: makro gövdenin omuz/kalça genişliği (ilk tip turu, kesimden önce); kas/kilo/boyh/cins: MakeHuman makroları.
 TIPLER={
  'atlet':dict(cins=1.,kas=.78,kilo=.36,boyh=.5,etnik=(1/3,1/3,1/3),sac='kisa',sacRenk='#5A3A24',   # 2026-12-11 konsept: kahve saç (eski #2b1d14)
-              boy=1.0,bas=1.95,el=1.45,ayak=1.42,govde=(.80,1.22,1.15),kalcaR=1.,boyun=(.45,1.2),klav=1.15,kol=(.84,1.30),bacak=(.52,1.36),raket=1.0,hacim=1.6),
+              # 3. geçiş (2026-12-11, konsept ön/yan ölçüsü): baş 1,95 → 1,5 (oyuncak başı ayrıca genişler, BS_TOY_BASW), gövde kısa
+              # (omuz eklemi boyun .47 → .34), kalça/bacak uzun sütun (kalça eklemi .66 → .56 H, uyluk ayrı oran), kol kısa, ayak uzun;
+              # boy 1,04 deri tepesini eskisi gibi ~1,88 m'de tutar (vuruş erişimi ve Core ERISIM sayıları değişmesin).
+              boy=1.04,bas=1.5,el=1.45,ayak=1.55,govde=(.86,1.12,1.15),kalcaR=.85,boyun=(.45,1.2),klav=1.0,kol=(.76,1.30),bacak=(.60,1.36),uyluk=.80,raket=1.0,hacim=1.6),
  'guclu':dict(cins=1.,kas=1.,kilo=.74,boyh=.4,etnik=(.25,.55,.20),omuz=1.10,kalca=1.03,sac='kazima',sacRenk='#1d1b1b',
               boy=.97,bas=1.80,el=1.62,ayak=1.52,govde=(.76,1.46,1.30),kalcaR=1.08,boyun=(.35,1.5),klav=1.35,kol=(.80,1.55),bacak=(.47,1.58),raket=1.0,hacim=1.6),
  'kadin':dict(kasK=.45,kirpik=1.45,cins=0.,kas=.70,kilo=.42,boyh=.6,etnik=(.30,.15,.55),omuz=.95,kalca=1.05,sac='atkuyrugu',sacRenk='#3a2416',
@@ -62,7 +65,8 @@ TIPLER={
  'uzun': dict(cins=1.,kas=.48,kilo=.04,boyh=1.,etnik=(.60,.20,.20),omuz=.95,kalca=.97,sac='yan',sacRenk='#6b4a2e',
               boy=1.13,bas=2.35,el=1.40,ayak=1.40,govde=(.84,1.06,1.02),kalcaR=.95,boyun=(.62,1.05),klav=1.08,kol=(.90,1.08),bacak=(.56,1.14),raket=1.0,hacim=1.6),
 }
-TIP_ID=os.environ.get('BS_OY_TIP','atlet'); TIP=TIPLER[TIP_ID]
+TIP_ID=os.environ.get('BS_OY_TIP','atlet'); TIP=dict(TIPLER[TIP_ID])
+if os.environ.get('BS_OY_TIPEK'): TIP.update(json.loads(os.environ['BS_OY_TIPEK']))   # oran denemesi: tip alanlarını JSON ile ez (ör. {"bas":1.4,"uyluk":.7})
 KAS,KILO=E('BS_OY_KAS',TIP['kas']),E('BS_OY_KILO',TIP['kilo'])
 BAS=E('BS_OY_BAS',TIP['bas'])       # baş büyütmesi (1 = gerçek; _oran)
 GOZ=E('BS_OY_GOZ','1.6')   # 2026-12-11 padel konsepti: iri göz (1,42 → 1,6; yalnız yüz ağı, kemik değişmez)
@@ -113,7 +117,7 @@ def _hexrenk(m,h):
     c=_lin(h); m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(*c,1); m.diffuse_color=(*c,1)
 # Konsept paleti (yasin'in seçtiği karakter sayfası, 2026-12-11). Unity aynı değerleri SporcuView'da kullanır.
 KONSEPT=dict(forma='#0B1630',panel='#1A5FC4',aksan='#D7F23C',kirik='#F4F1EA')
-TEN=_lin('#EAB68E')   # açık bronz ten (konseptte sıcak, pembeye kaçmayan)
+TEN=_lin(os.environ.get('BS_OY_TEN','#F4B183'))   # 3. geçiş (2026-12-11): konseptteki sıcak şeftali ten (eski #EAB68E gri-bej duruyordu); Unity SporcuView.TEN aynı
 def _ss(a,b,x):
     t=max(0.,min(1.,(x-a)/(b-a))) if b!=a else (1. if x>=a else 0.); return t*t*(3-2*t)
 
@@ -239,7 +243,7 @@ def oran_donusumleri(J,piv,T):
         ekle('upperarm_'+k,'clavicle_'+k,j(f'upperarm01.{m}'),_eksen_A(j(f'lowerarm01.{m}')-j(f'upperarm01.{m}'),ka,kr))
         ekle('lowerarm_'+k,'upperarm_'+k,j(f'lowerarm01.{m}'),_eksen_A(j(f'wrist.{m}')-j(f'lowerarm01.{m}'),ka,kr))
         ekle('hand_'+k,'lowerarm_'+k,j(f'wrist.{m}'),Matrix.Identity(3)*EL)
-        ekle('thigh_'+k,'pelvis',j(f'upperleg01.{m}'),_eksen_A(j(f'lowerleg01.{m}')-j(f'upperleg01.{m}'),la,lr))
+        ekle('thigh_'+k,'pelvis',j(f'upperleg01.{m}'),_eksen_A(j(f'lowerleg01.{m}')-j(f'upperleg01.{m}'),T.get('uyluk',la),lr))
         ekle('calf_'+k,'thigh_'+k,j(f'lowerleg01.{m}'),_eksen_A(j(f'foot.{m}')-j(f'lowerleg01.{m}'),la,lr*.94))
         ekle('foot_'+k,'calf_'+k,j(f'foot.{m}'),Matrix.Identity(3)*AYAK)
     return D
@@ -780,7 +784,7 @@ class Oyuncak:
         # bileklik: sağ ön kolun bileğe yakın kesiti
         ar,aw=J['lowerarm01.R____head'],J['wrist.R____head']; d=(aw-ar); dn=d.normalized(); c0=aw-dn*.045
         cc=c0   # kemik ekseni (sadeleştirilmiş ağda dilimin köşe ortalaması boş kalabiliyordu)
-        bil=_halka_r('oy_bilek',cc,dn,[v.co.copy() for v in me.vertices if (v.co-c0).length<.08],.060,.011,mats['bilek'],'bilek',n=20,pay=.0015); parca.append(bil)   # 2026-12-11 konsept: tombul ter bilekliği (4,2 → 6 cm, 6 → 11 mm)
+        bil=_halka_r('oy_bilek',cc,dn,[v.co.copy() for v in me.vertices if (v.co-c0).length<.08],E('BS_OY_BILEKBOY','.085'),E('BS_OY_BILEKKAL','.018'),mats['bilek'],'bilek',n=20,pay=.0015); parca.append(bil)   # 2026-12-11 konsept: tombul ter bilekliği (4,2 → 6 cm, 6 → 11 mm); 3. geçiş: konseptte bilekten kalın ve uzun (6 → 8,5 cm, 11 → 18 mm)
         yaka=[v.co.copy() for v in me.vertices if any(K.an[k].z-.045<v.co.z<K.an[k].z+.10 and (Vector((v.co.x,v.co.y))-Vector((K.an[k].x,K.an[k].y))).length<.11 for k in 'rl')]
         s.ayakkabilar,alt=SA.ayakkabilar(aykco,J,K.an,yaka,_mat); parca+=list(s.ayakkabilar.values())
         # --- oyuncak oranı (2026-10-27): parçalar gerçek oranlı gövdede kuruldu; şimdi hepsi aynı kemik dönüşümüyle bükülür.
@@ -810,15 +814,21 @@ class Oyuncak:
         TOY.kalinlastir([govde,bil],J,yedek={bil:'lowerarm_r'})
         bas_o,yuz_o,s.basB=TOY.bas_kur(govde,J,mats,list(s.saclar.values()),bant,eski)
         parca+=[bas_o]+yuz_o; s.bas_o=bas_o
+        # 3. geçiş (2026-12-11): bant ve varsayılan saç yeni başın üstüne doğrudan kurulur; bütün saç biçimleri yeni bandın altında ezilir
+        TOY.bant_kur(s.basB,bant)
+        if 'kisa' in s.saclar and E('BS_TOY_KISAYENI','1')>.5: TOY.sac_kisa(s.basB,s.saclar['kisa'],bant)
+        s.sac_bant=TOY.bant_ez(s.basB,s.saclar,bant,s.sac_bant); print('toy: bant uyumu',s.sac_bant)
         # ayakkabı: konseptte uzun ve basık (bot gibi değil): taban altı ve ayak bileği sabit, en ve boy büyür (yükseklik aynı;
         # iskelet ve zemin sözleşmesi taban altından ölçüldüğü için tabana dokunulmaz)
-        ayx,ayy=E('BS_TOY_AYKEN','1.05'),E('BS_TOY_AYKBOY','1.09')
+        ayx,ayy=E('BS_TOY_AYKEN','1.18'),E('BS_TOY_AYKBOY','1.12')   # 3. geçiş: konseptte ayakkabı uzun ve geniş (1,05/1,09 → 1,18/1,12)
         for o in s.ayakkabilar.values():
             for v in o.data.vertices:
                 a_=J['foot.R____head'] if v.co.x>0 else J['foot.L____head']; v.co.x=a_.x+(v.co.x-a_.x)*ayx; v.co.y=a_.y+(v.co.y-a_.y)*ayy
             o.data.update()
         TOY.ayk_basik(list(s.ayakkabilar.values()),alt,E('BS_TOY_AYKYUK','.88'),E('BS_TOY_AYKESIK','.03'))
+        TOY.ayk_profil(list(s.ayakkabilar.values()),J,alt,E('BS_TOY_AYKESIK','.03'))
         print('toy: omuz yumuşatılan köşe',TOY.omuz_yumusat(govde,J,E('BS_TOY_OMUZR','.16'),tur=8))
+        print('toy: sütun bacak köşe',TOY.sutun_bacak(govde,J))
         print('toy: saç/bant itilen',TOY.ite(list(s.saclar.values())+[bant],bas_o,E('BS_TOY_SACPAY','.0075'),s.basB.H*.045))
         # --- iskelet (UE adları, MakeHuman eklemlerinde)
         arm=bpy.data.armatures.new('oy_isk'); ao=bpy.data.objects.new('oy_isk',arm); bpy.context.scene.collection.objects.link(ao)

@@ -54,7 +54,8 @@ namespace PadelSmash.Game
         // rengi bunları ezer). Hepsi Build anında bir kez; kare başı tahsisat yok.
         static readonly Color LACIVERT = new Color(.043f, .086f, .188f), SAHA_MAVI = new Color(.102f, .373f, .769f), LIMON = new Color(.843f, .949f, .235f), KIRIK = new Color(.957f, .945f, .918f);
         // Deri ve şort (2026-12-11 skin yapısı): eskiden atlastaydı; artık ayrı parça, bir skin ten/şort rengini yalnız burada değiştirir.
-        static readonly Color TEN = new Color(.918f, .714f, .557f), SORT = LACIVERT;
+        // 3. geçiş (2026-12-11): konseptin açık sıcak teni #F4B183 (eski #EAB68E pembemsi-koyu okunuyordu); oyuncak.py TEN ile aynı.
+        static readonly Color TEN = new Color(.957f, .694f, .514f), SORT = LACIVERT;
         static float Fark(Color a, Color b) { return Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b); }
         static Color Panel(Color c)
         {
@@ -348,6 +349,9 @@ namespace PadelSmash.Game
         const float YURU_GIR = .45f, YURU_CIK = .25f, YURU_BEKLE = .12f, ISIN_V = 12f, SPLIT_V = .7f;
         // Hız bantları (m/s, ölçekli figürün döngü boylarıyla): fwd 1,17 m → run 1,91 m; chassé 0,74 m → kros 1,3–1,5 m. Eşikte
         // eski klip ~3,4 döngü/sn'de, yenisi ~2 döngü/sn'de; histerezis titremeyi keser.
+        // 3. geçiş (2026-12-11, konsept oranı: bacak ~%30 uzun): döngüler ~1,27× uzadı (fwd ~1,50 m, run ~2,44 m, chassé ~0,97 m,
+        // kros ~1,7–1,9 m; json adim). Eşikler hız olduğu için aynı bırakıldı; aynı hızda adım temposu ~%22 düşer (uzun bacak,
+        // uzun adım). Cihazda TaniKayma ve tempo okunmadı: ayak kayarsa ya da koşu ağır görünürse önce bu eşiklere bakılır.
         const float KOSU_GIR = 3.0f, KOSU_CIK = 2.5f, KROS_GIR = 2.6f, KROS_CIK = 2.1f, GERI_GIR = .42f, GERI_CIK = .26f;
         const float TUR_MAX = 4.2f;   // döngü/sn: üstünde ayak pırpır okunur; aşan pay AyakKilit'e kalır
         const float DON_ON = 60, DON_PAY = 8, DON_ARKA = 35, DON_V0 = .9f, DON_V1 = 1.8f, DON_HIZ = 18, DON_AZAMI = 900, DON_TEMAS0 = .2f, DON_TEMAS1 = .45f, DON_KALCA = 60, TERS_V = 1.5f, AYAK_KALIS = .05f;

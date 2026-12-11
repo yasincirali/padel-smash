@@ -193,6 +193,13 @@ class Parmaklar:
                     s.flex[nm]=(b.matrix_local.to_3x3().inverted()@d.cross(nn).normalized()).normalized()   # +açı = kapanma
                     s.yan[nm]=(b.matrix_local.to_3x3().inverted()@nw).normalized()                            # abduksiyon ekseni
                     s.rel[nm]=b.parent.matrix_local.inverted()@b.matrix_local; s.boy[nm]=b.length
+        # kök boğumların orta parmağa göre yayılma açısı (avuç düzleminde, işaretli; rahat() bunu geri alır)
+        s.yanac={}
+        for k,el in s.el.items():
+            nw=el.rot(el.n); dm=(B[ad.p('middle',1,k)].tail_local-B[ad.p('middle',1,k)].head_local); dm=(dm-nw*dm.dot(nw)).normalized()
+            for f in ('index','ring','pinky'):
+                nm=ad.p(f,1,k); df=(B[nm].tail_local-B[nm].head_local); df=(df-nw*df.dot(nw)).normalized()
+                s.yanac[nm]=math.atan2(nw.dot(df.cross(dm)),df.dot(dm))
         s.Q={}
     # --- ileri kinematik
     def fk(s,Hm,zincir,Q):
@@ -296,8 +303,13 @@ class Parmaklar:
         s._ccd(k,zn,hed,sin,serbest0=True,tur=10)
     def rahat(s,k,kat=1.):
         """boş el: hafif kıvrık, serçeye doğru artan (doğal dinlenme kaskadı)"""
-        for f,ac in dict(index=(12,20,10),middle=(16,26,14),ring=(20,30,16),pinky=(24,34,18),thumb=(6,10,8)).items():
-            for j,a in zip((1,2,3),ac): s.Q[s.ad.p(f,j,k)]=s.q(s.ad.p(f,j,k),math.radians(a*kat))
+        # 2026-12-11 (3. geçiş, konsept "eldiven" el): parmaklar daha kıvrık ve birbirine yakın (MakeHuman dinlenme açıklığı pençe
+        # gibi okunuyordu); kök boğum orta parmağa doğru BS_TT_TOPLA oranında yaklaşır (abduksiyon geri alınır), başparmak ayrı okunur.
+        top=E('BS_TT_TOPLA','.75')
+        for f,ac in dict(index=(22,30,16),middle=(24,32,18),ring=(26,34,20),pinky=(28,36,22),thumb=(10,14,10)).items():
+            for j,a in zip((1,2,3),ac):
+                nm=s.ad.p(f,j,k); y=s.yanac.get(nm,0.)*top if j==1 else 0.
+                s.Q[nm]=s.q(nm,math.radians(a*kat),y)
     def cimdik(s,k,P,u=None):
         """sol el çimdik: işaret ve başparmak pedleri P'nin iki yanında (u yönünde; aralarında tüy duvarı), diğerleri
         gevşek kıvrık"""

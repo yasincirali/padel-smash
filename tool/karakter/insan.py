@@ -140,7 +140,14 @@ class Iskelet:
     def hedef(s,p):
         """p: karakter.py poz sözlüğü → bu gövdenin dünya eklem konumları"""
         k=(s.TH+s.SH)/(TOY['TH']+TOY['SH'])   # bacak oranı: tüm poz bu kadar büyür (boy oyuncakla aynı kalsın diye ~1.3)
-        T={}; root=Vector(p['root'])*k; lean=Vector(p.get('lean',(0,0,0)))*k; tw=-math.radians(p.get('twist',0))
+        # Çömelme payı (3. geçiş, 2026-12-11): konsept oranında bacak uzun, gövde ve kol kısa; poz k ile büyüyünce kalça ve onunla
+        # bütün temas noktaları ~17 cm yükseliyordu (alçak vuruşta raket topun üstünde). Kök, ayakta duruş yüksekliğinin (KOK_RS)
+        # altındaysa çömelme derinliği KOK_A kat büyür: ayak yerde kalır (bilek hedefi kalça hedefine göre), dizler daha çok
+        # bükülür, alçak ve orta vuruşların teması eski yüksekliğe döner. Sıçramada (kök >= KOK_RS) ve 'dik' pozda (konsept sayfası) etkisiz.
+        # El hedefi çömelmemiş kökün omuz hedefine göre okunur (shT, root0): yoksa omuzla birlikte hedef de iner ve el yerinde kalır.
+        rp=Vector(p['root']); root0=rp*k; rs=float(os.environ.get('BS_KOK_RS','.56')); ka=float(os.environ.get('BS_KOK_A','1.6'))
+        if rp.z<rs and not p.get('dik'): rp.z-=min((rs-rp.z)*(ka-1),float(os.environ.get('BS_KOK_TAVAN','.10')))   # tavan: hamlede diz yere değmesin
+        T={}; root=rp*k; lean=Vector(p.get('lean',(0,0,0)))*k; tw=-math.radians(p.get('twist',0))
         chestT=root+(Vector((0,0,.22))+lean/k)*k; up=(chestT-root).normalized()
         R=Vector((0,0,1)).rotation_difference(up).to_matrix()@Matrix.Rotation(tw,3,'Z')
         # Leğen ayrı kanal (2026-10-24, animasyon denetimi #9): eskiden her karede göğsün sabit %35'iydi, ikisi aynı eğriyle
@@ -152,7 +159,7 @@ class Iskelet:
         T['neck']=root+R@(s.neck-s.root); T['head']=T['neck']+(R@(s.headc-s.neck))+Vector(p.get('head',(0,0,0)))
         Rz=Matrix.Rotation(tw,3,'Z')
         for sd,K in ((1,'R'),(-1,'L')):
-            shT=chestT+Rz@Vector((sd*TOY['SHW'],0,.04))*k; w=Vector(p['wr'+K])*k; sh=T['sh'+K]
+            shT=chestT+(root0-root)+Rz@Vector((sd*TOY['SHW'],0,.04))*k; w=Vector(p['wr'+K])*k; sh=T['sh'+K]
             wr=sh+(w-shT)*((s.UA+s.FA)/((TOY['UA']+TOY['FA'])*k))
             el,wr=_ik(sh,wr,s.UA,s.FA,Vector(p.get('el'+K,(sd,-.3,-.6)))); T['el'+K]=el; T['wr'+K]=wr
             hpT=root+Vector((sd*TOY['HIPW'],0,-.04))*k; hp=root+T['Rpel']@((s.hipR if sd>0 else s.hipL)-s.root)
