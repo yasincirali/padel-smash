@@ -1,0 +1,67 @@
+EkranTuru padel 6000.0.58f2 390x845 llvmpipe (LLVM 22.1.2, 256 bits)
+kare 0a_acilis
+acilis sure_sn 8.7
+kare 40_menu_oyna
+kare 41_menu_karakter
+kare 42_menu_yetenek
+kare 46_menu_kariyer
+sporcu 0 oyuncak · klip 73 · açık parça 15 · saç kisa · raket eksen ölçüldü · ayak işi ölçülen 13/14 run 1.91m chasse_r 0.74m p_geri_r 0.78m · alt katman 14
+sporcu 1 oyuncak · klip 73 · açık parça 15 · saç atkuyrugu · raket eksen ölçüldü · ayak işi ölçülen 13/14 run 1.91m chasse_r 0.74m p_geri_r 0.78m · alt katman 14
+sporcu 2 oyuncak · klip 73 · açık parça 15 · saç yan · raket eksen ölçüldü · ayak işi ölçülen 13/14 run 1.91m chasse_r 0.74m p_geri_r 0.78m · alt katman 14
+sporcu 3 oyuncak · klip 73 · açık parça 15 · saç topuz · raket eksen ölçüldü · ayak işi ölçülen 13/14 run 1.91m chasse_r 0.74m p_geri_r 0.78m · alt katman 14
+kare 00_ilk_kare
+kare 01_servis
+kare ralli_00
+kare ralli_01
+kare 02_cam_sonrasi
+kare 50_top_isaret
+kare ralli_02
+kare ralli_03
+kare ralli_04
+kare 03_sayi
+kare ralli_05
+kare ralli_06
+kare ralli_07
+perf kare 376 ort_ms 109.8 en_uzun_ms 407.8 tahsis_bayt_kare 6078 cop_toplama 2 (kare çekimi dahil; yazılım GL, yalnız göreli)
+ayak 0 76.8 -> 9.7 cm/sn adim 35
+ayak 1 54.2 -> 4.9 cm/sn adim 31
+ayak 2 46.3 -> 0.1 cm/sn adim 33
+ayak 3 62.6 -> 5.1 cm/sn adim 27
+kamera kamera kayma 0.52 yaw 0.4 ileri -1.24 egim 0.0 alcak 0.00 sars 0.000 olcek 0.6
+gosterge inis 4 halka 1 tik 1 kare51_yok
+mac sayi 1 vurus 10 skor_oyun 0-0
+kare 43_mac_sonu
+kare 51_vurus_halkasi
+gosterge_ek halka 2 tik 1
+kare 20_egim_54
+kare 20_egim_46
+kare 20_egim_38
+kare 30_tema_0
+tema 0 Gece mavi
+kare 30_tema_1
+tema 1 Yeşil kulüp
+kare 30_tema_2
+tema 2 Toprak rengi
+kare 30_tema_3
+tema 3 Sahil
+kare 30_tema_4
+tema 4 Salon
+gecikme kare 9 komit 9 temas 0 tampon 0 ms 895 deneme zamaninda
+gecikme kare 9 komit 9 temas 0 tampon 0 ms 938 deneme erken
+gecikme_ozet komit_kare 9 (938 ms) temas_kare 0 olcum 2 tamponlu 0 · core tampon alinan 0 vuran 0 dusen 0 ses_arabellek 1024 -> 256 @ 48000 Hz eksik 2/4
+kare 60_ogretici_1
+kare 61_ogretici_vurus
+ogretici adim 1 bitti 1
+ogretici adim 2 bitti 0
+ogretici adim 3 bitti 1
+ogretici adim 4 bitti 0
+ogretici durum Bitis sure_sn 96.4
+10_tablet 768x1024
+kare 10_tablet
+11_kucuk_telefon 320x568
+kare 11_kucuk_telefon
+kare 44_menu_kucuk_oyna
+kare 45_menu_kucuk_karakter
+kare 47_menu_tablet
+menu uss_kural 127 font NotInter-Regular yazi_tasma 0 sahne kamera menu fov 40 poz (1.76, 1.12, -2.35)
+hata_sayisi 0
