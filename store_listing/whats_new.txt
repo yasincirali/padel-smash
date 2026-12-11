@@ -1,11 +1,11 @@
-Beşinci deneme sürümü. Artık menü var: oyun açılınca ana ekran gelir.
+Altıncı deneme sürümü. Menüler baştan yapıldı ve vuruş artık parmağını beklemiyor.
 
 Ne değişti, ne denemeli:
-1. Top: artık daha büyük ve koyu kenarlı. Havadayken altında ince bir çizgi ve gölge yüksekliğini gösterir. Rakip vurduğunda topun senin tarafta düşeceği yerde bir halka belirir. Topun nerede olduğunu ve nereye düşeceğini rahat anlıyor musun?
-2. Ne zaman vurmalı: top sana gelirken ayağının dibinde bir halka daralır. Halka içteki halkaya oturduğunda vur. Tam anda kısa bir ses ve titreşim gelir. Topun çevresindeki hale parmağını nereden başlatacağını gösterir. Vuruştan sonra "Tam zamanında", "İyi", "Erken" ya da "Geç" yazar. Bu işaretler yeterli mi, fazla mı, söyle.
-3. Menü: üstte üç sayfa var, Oyna, Karakter ve Yetenekler. Sekmelere dokunarak ya da yana kaydırarak geç. Yazılar okunaklı mı, bir şey taşıyor ya da üst üste biniyor mu bak.
-4. Kariyer: Oyna'ya bas, mahalle kortundan başlarsın. Kazandıkça basamak atlar, yeni kortlara geçersin. Maç bitince kazandıkların görünür, Devam ile menüye dönersin.
-5. Karakter: saç, kıyafet, raket ve aksesuar seç. Jetonla satın al, giy, maçta üzerinde gör.
-6. Yetenekler: maçlardan yetenek puanı kazanırsın. Servis, smaç gücü, kesik vuruş, cam oyunu ve ayak hızını yükselt. Etkisi bilerek küçük, doğru zamanlama her zaman daha önemli.
-7. Önceki sürümden: top düşüşü ve sekmesi doğal mı, ağır çekim kısa ve hafif mi, kamera açısı rahat mı, rakipler adil mi.
-8. Genel: oyun akıcı mı, takılıyor mu, telefon ısınıyor mu.
+1. Vuruş hızı: kaydırmaya başladığın anda oyuncu vurur, parmağını kaldırmanı beklemez. Biraz erken kaydırırsan vuruş hafızada tutulur ve top gelince atılır. Kaydırma ile vuruş arasında gecikme hissediyor musun? Ses ve titreşim vuruşla aynı anda mı geliyor?
+2. Ana ekran: karakterin artık kortta, karşında duruyor. Üstünde seviye, jeton ve yetenek puanı, altta kariyer kartı ve Oyna düğmesi var. Karaktere dokununca bir vuruş yapar. Yazılar kortun üstünde rahat okunuyor mu?
+3. Sekmeler artık altta: Oyna, Karakter, Yetenekler. Dokunarak ya da yana kaydırarak geç.
+4. Kariyer haritası: kariyer kartına dokun. Yedi basamak yukarıdan aşağı sıralı; geçtiklerin, bulunduğun ve kilitli olanlar görünür. Geri düğmesi ya da soldan sağa kaydırma ile kapanır.
+5. Karakter: bir parçaya dokununca satın almadan önce karakterin üstünde görürsün. Kamera saçta ve aksesuarda yaklaşır. Kilitli parçada neden kilitli olduğu yazar.
+6. Yetenekler: bir yeteneği seçince karakter o vuruşu yapar. Yükseltmek için alttaki düğmeye bas.
+7. Maç sonu: karakterin kortta sevinir ya da yorulur; kazandıkların sayarak gelir. Devam ya da Tekrar oyna.
+8. Genel: menüde gezinirken takılma var mı, düğmelere rahat basılıyor mu, bir yazı taşıyor ya da üst üste biniyor mu, telefon ısınıyor mu.

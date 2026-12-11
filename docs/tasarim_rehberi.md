@@ -21,7 +21,7 @@ Bir kuraldan bilerek sapılırsa nedeni kodda karar yorumu olarak ve PR'ın "HIG
 
 ## G. Görsel kimlik
 
-- **G1 [kesin]** Menü paleti yön C'den gelir: kort mavisi `#1a5fc4` zemin, koyu panel `#143f85`, lacivert `#0b1630`, kırık beyaz `#f4f1ea` yazı, limon `#d7f23c` vurgu. Yeni ham renk yazılmaz; renk `padel_menu.uss` ve `Tema.cs`'ten okunur.
+- **G1 [kesin]** Menü paleti yön C'den gelir. 11 Ara 2026'dan beri menü zemini düz mavi değil, kariyer basamağının kortundaki gerçek 3B sahnedir (oyuncunun karakteri sahnede); arayüz onun üstünde lacivert cam katmanlarda durur (dolgu opaklığı .72–.93, üstte 1 px açık kenar, bulanıklık ve gölge yok). Kort mavisi `#1a5fc4` vurgu yüzeyi, koyu panel `#143f85`, lacivert `#0b1630`, kırık beyaz `#f4f1ea` yazı, limon `#d7f23c` vurgu. Yeni ham renk yazılmaz; renk `padel_menu.uss` ve `Tema.cs`'ten okunur.
 - **G2 [öneri]** 60-30-10: ekranın ~%60'ı zemin, ~%30'u panel, en çok ~%10'u limon. Ölçüm: ekran karesinde limon piksel oranı ≤ %12.
 - **G3 [kesin]** Limon yalnız tek birincil eylem, seçili durum ve toptur. Mavi üstünde yazı rengi olmaz (4,8:1); limon üstünde yazı lacivert (14,2:1).
 - **G4 [öneri]** Takımlar: oyuncu ve ortak kırık beyaz `#f2f4f7`, rakipler mercan `#e4572e`. "Sen" işareti ayak altında limon halka ve skor şeridinde limon nokta + "Siz" yazısı.
@@ -57,7 +57,7 @@ Bir kuraldan bilerek sapılırsa nedeni kodda karar yorumu olarak ve PR'ın "HIG
 
 ## A. Arayüz
 
-- **A1 [kesin]** Menü yön C "Maç kartı": skor tabelası dili, dev rakam, yatay sayfalar (Oyna, Karakter, Yetenekler).
+- **A1 [kesin]** Menü yön C "Maç kartı": skor tabelası dili, dev rakam, yatay sayfalar (Oyna, Karakter, Yetenekler). Sekme çubuğu 11 Ara 2026'dan beri ALTTA (Birdie gibi, başparmak erişimi); kariyer haritası ve maç sonu ayrı katmandır.
 - **A2 [öneri]** Ekran başına tek iş, tek birincil eylem (limon dolgu, tam genişlik, altta). İlk ekranda en çok 7 ± 2 dokunulabilir öğe.
 - **A3 [kesin]** Skor şeridi üstte ortada. Maçta başka kalıcı öğe: skorun altında güç noktaları, uzun rallide sağ üstte vuruş sayacı.
 - **A4 [öneri]** Maçın alt yarısı kaydırma alanıdır; orada düğme, yazı ya da reklam yok. Duraklat düğmesi sol üstte (44 pt).

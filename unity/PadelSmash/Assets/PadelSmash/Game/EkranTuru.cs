@@ -11,6 +11,10 @@
 // (insanBot'ta oyuncu slotunu da YZ oynar; vuruş halkası ve hale yine çizilsin). Kareler: 50_top_isaret (rakip topu havada,
 // iniş halkası + yükseklik çubuğu), 51_vurus_halkasi (oyuncunun planlanan temasına ≤ .15 oyun sn: halka hedefe oturmak üzere).
 // Rapor: "gosterge inis <n> halka <n> tik <n>" (40 sn maçta her birinin kaç plan/vuruşta göründüğü).
+// 2026-12-11 menü sahnesi (yasin "menüler hiç profesyonel değil"): menü kareleri artık gerçek sahnenin (oyuncunun karakteri,
+// portre kamerası) üstünde cam paneller; 46_menu_kariyer (kariyer haritası katmanı) ve 47_menu_tablet (768x1024) eklendi. Yazı taşma
+// taraması yeni ekranları da kapsar (kariyer katmanı ve maç sonu alt sayfası kökün içinde). Rapor satırının sonuna menü kamerasının
+// durumu ("sahne kamera menu fov … poz …") eklenir: kadrajın çözüldüğünü ve maç kamerasından ayrıldığını gösterir.
 using System.Collections;
 using System.IO;
 using System.Text;
@@ -56,6 +60,9 @@ namespace PadelSmash.Game
             {
                 root.Menu.TurSec(Slot.Kiyafet, 3); root.Menu.SayfaAc(1, false); yield return Bekle(12); yield return MenuCek("41_menu_karakter");
                 root.Menu.TurYetenek(0); root.Menu.SayfaAc(2, false); yield return Bekle(12); yield return MenuCek("42_menu_yetenek");
+                // 2026-12-11 kariyer haritası (fikir 10): Oyna'nın kariyer kartından açılan katman, hareketsiz açılır
+                root.Menu.SayfaAc(0, false); root.Menu.TurKariyer(true); yield return Bekle(12); yield return MenuCek("46_menu_kariyer");
+                root.Menu.TurKariyer(false);
             }
             root.TurIlerleme(Ilerleme.Yukle(null));   // bot maçı varsayılan görünümle
             // Sabit tohumlu bot maçı: dört sporcuyu da yapay zekâ oynatır, kareler koşudan koşuya karşılaştırılabilir.
@@ -125,7 +132,10 @@ namespace PadelSmash.Game
             // Küçük telefonda menü (uzun Türkçe satırlar taşmasın): Oyna ve Karakter.
             root.TurIlerleme(Ilerleme.Yukle(TUR_IL)); root.MenuAc(0); yield return Bekle(12); yield return MenuCek("44_menu_kucuk_oyna");
             if (root.Menu != null) { root.Menu.TurSec(Slot.Kiyafet, 3); root.Menu.SayfaAc(1, false); yield return Bekle(12); yield return MenuCek("45_menu_kucuk_karakter"); }
-            rap.AppendLine("menu " + (root.Menu != null ? root.Menu.Tani() : "YOK") + " yazi_tasma " + tasma);
+            // 2026-12-11 tablet (768x1024): menü yüksekliğe göre ölçeklenir, içerik ortalı sütunda, sahne kadrajı oranla çözülür.
+            Screen.SetResolution(768, 1024, FullScreenMode.Windowed); yield return Bekle(8);
+            root.MenuAc(0); yield return Bekle(12); yield return MenuCek("47_menu_tablet");
+            rap.AppendLine("menu " + (root.Menu != null ? root.Menu.Tani() : "YOK") + " yazi_tasma " + tasma + " sahne " + root.KameraTani());
             rap.AppendLine("hata_sayisi " + hata);
             File.WriteAllText(Path.Combine(dir, "rapor.txt"), rap.ToString());
             Debug.Log("EkranTuru bitti, hata " + hata);

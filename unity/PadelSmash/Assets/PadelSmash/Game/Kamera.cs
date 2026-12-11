@@ -92,6 +92,7 @@ namespace PadelSmash.Game
         // Sim adımından SONRA, her karede (duraklatma / hit-stop dahil): dtGercek unscaled. Sarsıntı sönümü burada, simülasyondan bağımsız.
         public void Guncelle(Mac mac, float dtGercek)
         {
+            if (menuMod) { MenuGuncelle(Mathf.Clamp(dtGercek, 0f, .05f)); return; }   // menü sahnesi: maç kanalları hiç çalışmaz
             if (!tabanVar) return;
             macR = mac;
             float dt = Mathf.Clamp(dtGercek, 0f, .05f);
@@ -203,9 +204,63 @@ namespace PadelSmash.Game
             return k.z > .5f && Mathf.Abs(k.x) / k.z <= tx * payX && Mathf.Abs(k.y) / k.z <= ty * payY;
         }
 
+        // ---- Menü sahnesi (2026-12-11, yasin: "menüler hiç profesyonel değil"; fikir 8 "ana ekran sahne") ----
+        // Menüde gerçek sahne ana ekrandır: kamera oyuncunun karakterine yakın bir portre pozuna geçer (poz GameRoot.SahnePoz'da
+        // arayüzün bıraktığı boşluğa göre çözülür). Maç kanalları (kayma, yaw, sarsıntı) menüde hiç çalışmaz; MenuBitir hepsini
+        // sıfırlayıp taban kadraja anında döner, yani maç kamerasının davranışı bu moddan etkilenmez. Sayfa değişince poz yumuşak
+        // kayar (.35 sn SmoothDamp); hareketi azaltta anında. Hafif soluk (kamerada ±6 cm yanal, ±3 cm dikey, 9 ve 12 sn'lik iki
+        // sinüs) sahnenin donuk bir resim gibi durmaması için; hedef noktası sabit olduğu için yalnız paralaks verir, karakter
+        // kadrajdan kaymaz. Hareketi azaltta soluk yok. Ayırma yok: yalnız Vector3/float alanları.
+        const float MENU_YUMUS = .35f, MENU_SOLUK_X = .06f, MENU_SOLUK_Y = .03f;
+        bool menuMod, mAzalt; Vector3 mPos, mBak, mPosH, mBakH, mPosV, mBakV; float mFov = 32f, mFovH = 32f, mFovV, mSaat;
+        public bool MenuModu { get { return menuMod; } }
+
+        // pos/bak dünya koordinatı; aninda: kesme (maçtan menüye dönüş, ilk açılış), değilse sayfa geçişi gibi yumuşak.
+        public void MenuPoz(Vector3 pos, Vector3 bak, float fov, bool aninda, bool azaltV)
+        {
+            mPosH = pos; mBakH = bak; mFovH = fov; mAzalt = azaltV;
+            if (!menuMod || aninda || azaltV) { mPos = pos; mBak = bak; mFov = fov; mPosV = mBakV = Vector3.zero; mFovV = 0; }
+            menuMod = true; MenuUygula();
+        }
+
+        // Maça dönüş: bütün kanallar sıfır, taban kadraj ve maç açısı (tabanFov) anında.
+        public void MenuBitir()
+        {
+            if (!menuMod) return;
+            menuMod = false;
+            kayma = kaymaV = yaw = yawV = ileri = ileriV = egim = egimV = alcak = alcakV = koruma = korumaV = 0;
+            servisW = servisWV = 0; kick = 0; sayiT = 0;
+            if (tabanVar) { cam.fieldOfView = tabanFov; Uygula(); }
+        }
+
+        void MenuGuncelle(float dt)
+        {
+            if (dt > 0)
+            {
+                mSaat += dt;
+                mPos = Vector3.SmoothDamp(mPos, mPosH, ref mPosV, MENU_YUMUS, Mathf.Infinity, dt);
+                mBak = Vector3.SmoothDamp(mBak, mBakH, ref mBakV, MENU_YUMUS, Mathf.Infinity, dt);
+                mFov = Mathf.SmoothDamp(mFov, mFovH, ref mFovV, MENU_YUMUS, Mathf.Infinity, dt);
+            }
+            MenuUygula();
+        }
+
+        void MenuUygula()
+        {
+            Vector3 p = mPos, ileriY = mBak - mPos; if (ileriY.sqrMagnitude < 1e-6f) ileriY = Vector3.forward;
+            if (!mAzalt)
+            {
+                Vector3 sag = Vector3.Cross(Vector3.up, ileriY).normalized;
+                p += sag * (Mathf.Sin(mSaat * .70f) * MENU_SOLUK_X) + Vector3.up * (Mathf.Sin(mSaat * .52f + 1.3f) * MENU_SOLUK_Y);
+            }
+            cam.fieldOfView = mFov;
+            cam.transform.SetPositionAndRotation(p, Quaternion.LookRotation(mBak - p, Vector3.up));
+        }
+
         // CI ekran turu günlüğü için kısa durum satırı (yalnız teşhis; ayırma yapar).
         public string Tani()
         {
+            if (menuMod) return "kamera menu fov " + mFov.ToString("0") + " poz " + mPos.ToString("F2") + (mAzalt ? " azalt" : "");
             return "kamera kayma " + kayma.ToString("0.00") + " yaw " + yaw.ToString("0.0") + " ileri " + (ileri - koruma).ToString("0.00")
                 + " egim " + egim.ToString("0.0") + " alcak " + alcak.ToString("0.00") + " sars " + kick.ToString("0.000")
                 + " olcek " + sonOlcek.ToString("0.0") + (azalt ? " azalt" : "");

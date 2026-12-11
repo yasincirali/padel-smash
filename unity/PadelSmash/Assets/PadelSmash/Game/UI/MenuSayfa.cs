@@ -1,13 +1,20 @@
-// Menü sayfaları (2026-12-10, yön C "Maç kartı"; tasarım sayfası padel-menu, üç telefon çerçevesi). Her sayfa: kaydırılabilir
-// içerik + altta sabit TEK birincil eylem (limon). Sayfa ağacı yalnız veri değişince kurulur (HepsiniKur); karede iş yok.
-//  - Oyna: dev "Sv N", galibiyet ve yetenek puanı, kariyer basamağı ve ilerleme, kortun adı, "Oyna"; çevrim içi iki yol
-//    "yakında" diye yazılı ve basılamaz (yasin: ileride arkadaşla aynı takım ya da dört arkadaş).
-//  - Karakter: slot değiştirici (Saç, Kıyafet, Raket, Aksesuar, "2 / 4"), gerçek karakterin önizlemesi, eşya satırları
-//    (durum yazıyla: Giyili, Sende, fiyat, "Sv N'de açılır"), birincil düğme seçili eşyaya göre ("Giy" / "Satın al, 600").
-//  - Yetenekler: seçili yetenek için dev seviye "2 / 5", etki satırı (Ilerleme.Bonus), açıklama, "Yükselt, 3 puan" (olmazsa
-//    pasif "Eksik 1 puan" / "Tavan"), altta beş yetenek şeridi.
-//  - Sonuç kartı: kazandın/kaybettin, kazanılan xp, jeton, yetenek puanı; seviye ve basamak atlama satırı; tek düğme "Devam".
-// Sayılar (ödül, fiyat, bonus) Core/Ilerleme'den; burada sabit sayı yok.
+// Menü sayfaları (2026-12-10 yön C "Maç kartı"; 2026-12-11 sahne + cam yeniden kurulumu, tur-1 fikir 8, 9, 10, 11).
+// Her sayfa: üstte karakterin boşluğu (sahne), altta tek blok ve TEK birincil eylem (limon). Ağaç yalnız veri değişince kurulur
+// (HepsiniKur); karede iş yok (maç sonu sayacı hariç: önbellekli dize, yalnız sayı değişince).
+//  - Oyna: kariyer kartı (basamak, sıradaki rakiplerin zorluğu, kort; dev "2/3" galibiyet rakamı; dokununca Kariyer haritası),
+//    "Oyna", çevrim içi tek satır "Yakında" (basılamaz, rehber A9; "yakında" iki ayrı pasif düğme bozuk görünüyordu).
+//    Sahneye dokunmak karakterin kısa bir vuruş oynamasıdır (Birdie "Sevinci oynat" kalıbı; süs, bilgi taşımaz).
+//  - Karakter: alt sayfada slot rayı (Saç, Kıyafet, Raket, Aksesuar), yatay eşya şeridi (örnek + ad + durum: ✓ Giyili, Sende,
+//    jeton + fiyat, kilit + "Sv N"), seçili eşyanın satırı ve tek düğme (Giy / Satın al / nedenli pasif). Seçilen eşya karakterin
+//    üstünde hemen görünür (deneme; sahip olunmayan eşyada "Deneme" etiketi, Birdie §7.7); sayfadan çıkınca geri alınır.
+//    Slota göre kamera yaklaşır (saç: göğüsten yukarı, aksesuar: belden yukarı; Birdie Dolap 19 Kas kalıbı).
+//  - Yetenekler: alt sayfada beş yetenek şeridi, yön C'nin dev seviye rakamı "2 / 5", etki satırı, açıklama, "Yükselt, 3 puan";
+//    yetenek seçilince ve yükseltilince karakter o vuruşu bir kez oynar (servis, smaç, víbora, cam çıkışı, split adımı).
+//  - Kariyer haritası (katman): yedi basamak yukarıdan aşağı yol (okuma ve ekran okuyucu sırası basamak sırası, Birdie Kariyer A
+//    notu); düğüm glifi (✓ geçildi, sayı şimdi, kilit) + yazı; kort rengi çipi; alt tek "Oyna".
+//  - Maç sonu: alt sayfa; "Kazandın/Kaybettin" dev yazı, skor, ödüller sayarak gelir (hareketi azaltta anında), seviye çubuğu dolar,
+//    basamak ilerlemesi; birincil "Devam", ikincil "Tekrar oyna".
+// Sayılar (ödül, fiyat, bonus, basamak) Core/Ilerleme'den; burada sabit sayı yok. Rakip adı Core'da yok: zorluk adı rakip becerisinden.
 using UnityEngine;
 using UnityEngine.UIElements;
 using PadelSmash.Core;
@@ -17,181 +24,232 @@ namespace PadelSmash.Game
     public partial class MenuKok
     {
         Slot slotSec = Slot.Kiyafet; int esyaSec = -1; int yetSec;
-        MacOdul sonOdul; bool odulVar;
+        MacOdul sonOdul; string sonSkor = ""; bool odulVar;
+        ScrollView karuselSv; float karuselOfset; Slot karuselSlot = (Slot)(-1);
+        VisualElement sonucSheet;
 
         void HepsiniKur()
         {
             var il = root.Ilerleme; if (il == null) return;
             if (esyaSec < 0) esyaSec = il.Giyili(slotSec);
-            OynaKur(il); KarakterKur(il); YetenekKur(il);
+            UstKur(il); OynaKur(il); KarakterKur(il); YetenekKur(il);
+            if (kariyerAcik) KariyerKur(il);
             if (root.Durum == GameRoot.EkranDurum.Sonuc) SonucKur(il);
-            for (int i = 0; i < SAYFA_N; i++) { var l = sekme[i].Q<Label>(); if (l != null) l.style.fontSize = Mathf.Max(12f, Mathf.Round(15 * K)); }
+            for (int i = 0; i < SAYFA_N; i++) sekmeYazi[i].style.fontSize = Mathf.Max(12f, Mathf.Round(12 * K));
         }
 
-        // İçerik (kaydırılır) + alt (sabit) iskeleti.
-        VisualElement SayfaIskelet(int i, out VisualElement alt)
+        // ---------------- Üst şerit ----------------
+        // Seviye hapı: "Sv 7" + xp çubuğu (dolu uzunluk = şekil; renk değil). Jeton ve yetenek puanı hapları glifle ayrılır (daire ↔
+        // eşkenar dörtgen). Haplar bilgi; basılamaz (dokunulabilir öğe bütçesi Birdie §7.3, Oyna'da 5 öğe).
+        void UstKur(Ilerleme il)
         {
-            var s = sayfa[i]; s.Clear();
-            var sv = new ScrollView(ScrollViewMode.Vertical); sv.AddToClassList("pk-icerik");
-            sv.verticalScrollerVisibility = ScrollerVisibility.Hidden; sv.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
-            s.Add(sv);
-            var ic = new VisualElement(); ic.AddToClassList("pk-icerik-ic"); sv.Add(ic);
-            alt = new VisualElement(); alt.AddToClassList("pk-alt"); s.Add(alt);
-            return ic;
+            ust.Clear(); var ic = Satir(ust); ic.AddToClassList("pk-sutun");
+            var sv = Sabit("pk-hap", ic); sv.AddToClassList("pk-hap--seviye"); sv.style.paddingLeft = 12;
+            var svk = Sabit(null, sv);
+            svk.Add(Yazi("Sv " + il.seviye, 16, "pk-rakam"));
+            var iz = Sabit("pk-xp-iz", svk); iz.style.width = Mathf.Round(62 * K);
+            var dolu = Sabit("pk-xp-dolu", iz); XpOlcek(dolu, il.xp / (float)Mathf.Max(1, il.XpHedef));
+            Sabit("pk-esnek", ic);
+            var jh = Sabit("pk-hap", ic); jh.Add(Jeton(16)); jh.Add(Yazi(Bin(il.jeton), 15, "pk-rakam"));
+            var ph = Sabit("pk-hap", ic); ph.Add(Puan(16)); ph.Add(Yazi(Bin(il.yetenekPuan), 15, "pk-rakam"));
+        }
+        static void XpOlcek(VisualElement dolu, float f)
+        {
+            dolu.style.transformOrigin = new TransformOrigin(Length.Percent(0), Length.Percent(50), 0);
+            dolu.style.scale = new Scale(new Vector3(Mathf.Clamp01(f), 1, 1));
         }
 
         // ---------------- Oyna ----------------
+        static readonly string[] DOKUN_KLIP = { "p_bandeja", "p_remate", "p_volea", "p_vibora" };
+        int dokunN;
+
         void OynaKur(Ilerleme il)
         {
-            VisualElement alt; var ic = SayfaIskelet(0, out alt);
-            ic.Add(Yazi("Seviyen", 13, "pk-kalin"));
-            ic.Add(Yazi("Sv " + il.seviye, 84, "pk-rakam"));
-            ic.Add(Yazi("Sonraki seviyeye " + Bin(il.XpHedef - il.xp) + " xp", 13));
-            Bosluk(ic, 10);
-            var st = Satir(ic); st.style.alignItems = Align.FlexStart;
-            Stat(st, Bin(il.galibiyet), "galibiyet", false); Stat(st, Bin(il.yetenekPuan), "yetenek puanı", true);
-            var cz = new VisualElement(); cz.AddToClassList("pk-cizgi"); ic.Add(cz);
-            ic.Add(Yazi("Kariyer", 13, "pk-kalin"));
-            ic.Add(Yazi(Ilerleme.BasamakAd(il.basamak), 22, "pk-kalin"));
-            Bosluk(ic, 6);
-            int hedef = Ilerleme.BasamakGalibiyet(il.basamak); bool son = il.basamak >= Ilerleme.BasamakSayisi - 1;
-            if (son) ic.Add(Yazi("Son basamak, " + Bin(il.BasamakIlerleme) + " galibiyet", 14));
-            else
-            {
-                int g = Mathf.Min(il.BasamakIlerleme, hedef);
-                var pr = Satir(ic); var pp = Pipler(g, hedef); pp.style.marginRight = 6; pr.Add(pp);
-                var l = Yazi(g + " / " + hedef + " galibiyet", 14); l.style.flexShrink = 1; pr.Add(l);
-                ic.Add(Yazi("Sıradaki: " + Ilerleme.BasamakAd(il.basamak + 1), 13));
-            }
-            Bosluk(ic, 8);
-            ic.Add(Yazi("Kort: " + Tema.Ad(Ilerleme.BasamakKort(il.basamak)), 15, "pk-kalin"));
-            alt.Add(Dugme("Oyna", () => root.Oyna(), true));
-            alt.Add(Yakinda("Arkadaşınla aynı takımda (yakında)"));
-            alt.Add(Yakinda("Dört arkadaş (yakında)"));
-        }
+            var s = sayfa[0]; s.Clear();
+            var sahne = Y("pk-sahne", s); sahne.name = "Oyuncun";
+            Bagla(sahne, () => { if (!root.SahneKlipOynuyor) { root.SahneKlip(DOKUN_KLIP[dokunN++ % DOKUN_KLIP.Length]); Titresim.Cal(Hap.Hafif, .3f); } });
+            var alt = Sabit("pk-alt", s); alt.AddToClassList("pk-sutun"); altBlok[0] = alt;
 
-        void Stat(VisualElement ebeveyn, string sayi, string ad, bool ayrac)
-        {
-            var c = new VisualElement(); c.AddToClassList("pk-stat"); if (ayrac) c.AddToClassList("pk-stat--ayrac"); c.pickingMode = PickingMode.Ignore; ebeveyn.Add(c);
-            c.Add(Yazi(sayi, 40, "pk-rakam")); c.Add(Yazi(ad, 13, "pk-kalin"));
+            // kariyer kartı: sol sütun bilgi, sağda yön C'nin skor tabelası rakamı, en sağda ›
+            int b = il.basamak, n = Ilerleme.BasamakSayisi, hedef = Ilerleme.BasamakGalibiyet(b); bool son = b >= n - 1;
+            var kart = Y("pk-cam", alt); kart.AddToClassList("pk-kart"); kart.name = "Kariyer haritası";
+            var sol = Sabit("pk-esnek", kart);
+            sol.Add(Yazi("Kariyer, basamak " + (b + 1) + " / " + n, 13, "pk-soluk"));
+            sol.Add(Yazi(Ilerleme.BasamakAd(b), 22, "pk-kalin"));
+            Bosluk(sol, 4);
+            var r1 = Satir(sol); r1.Add(Sabit("pk-nokta", null)); r1[0].AddToClassList("pk-nokta--rakip");
+            var rl = Yazi("Sıradaki rakipler: " + Zorluk(Ilerleme.BasamakRakip(b)), 13); rl.style.flexShrink = 1; r1.Add(rl);
+            var r2 = Satir(sol); r2.style.marginTop = 2; r2.Add(KortCip(Ilerleme.BasamakKort(b)));
+            var kl = Yazi("Kort: " + Tema.Ad(Ilerleme.BasamakKort(b)), 13); kl.style.flexShrink = 1; r2.Add(kl);
+            var sag = Sabit(null, kart); sag.style.alignItems = Align.Center; sag.style.marginLeft = 8; sag.style.flexShrink = 0;
+            if (son) { sag.Add(Yazi(Bin(il.BasamakIlerleme), 34, "pk-rakam", "pk-orta")); sag.Add(Yazi("galibiyet", 12, "pk-soluk", "pk-orta")); }
+            else { sag.Add(Yazi(Mathf.Min(il.BasamakIlerleme, hedef) + "/" + hedef, 34, "pk-rakam", "pk-orta")); sag.Add(Yazi("galibiyet", 12, "pk-soluk", "pk-orta")); }
+            var ok = OkSekil(true); ok.style.marginLeft = 10; ok.style.marginRight = 6; kart.Add(ok);
+            Bagla(kart, () => { Titresim.Cal(Hap.Hafif, .3f); KariyerAc(true); });
+
+            alt.Add(Dugme("Oyna", () => root.Oyna(), true));
+
+            // çevrim içi: tek bilgi satırı, basılamaz (rehber A9); ne geleceğini söyler, bozuk düğme gibi durmaz
+            var on = Sabit("pk-online", alt);
+            var oc = Sabit("pk-esnek", on);
+            oc.Add(Yazi("Online maçlar", 15, "pk-kalin"));
+            oc.Add(Yazi("Arkadaşınla aynı takım ya da dört arkadaş", 12, "pk-soluk"));
+            var et = Sabit("pk-etiket", on); et.Add(Yazi("Yakında", 12, "pk-kalin", "pk-orta"));
         }
 
         // ---------------- Karakter ----------------
-        Image onizleme; RenderTexture onizRt; bool onizlemeKirli = true;
-
         void KarakterKur(Ilerleme il)
         {
-            VisualElement alt; var ic = SayfaIskelet(1, out alt);
+            var s = sayfa[1]; s.Clear();
+            Sabit("pk-sahne", s);
+            var sh = Y("pk-sheet", s); sh.AddToClassList("pk-sutun"); altBlok[1] = sh;
             var kat = Ilerleme.Katalog(slotSec); esyaSec = Mathf.Clamp(esyaSec, 0, kat.Length - 1);
-            // slot değiştirici: ‹  Kıyafet / 2 / 4  ›
-            var bas = Satir(ic);
-            bas.Add(Ok(false, () => SlotDegis(-1)));
-            var orta = new VisualElement(); orta.AddToClassList("pk-esnek"); orta.pickingMode = PickingMode.Ignore; bas.Add(orta);
-            orta.Add(Yazi(Ilerleme.SlotAd(slotSec), 30, "pk-rakam", "pk-orta"));
-            orta.Add(Yazi(((int)slotSec + 1) + " / " + Ilerleme.SLOT_N, 13, "pk-orta"));
-            bas.Add(Ok(true, () => SlotDegis(1)));
-            var js = Satir(ic); js.style.justifyContent = Justify.Center; js.style.marginTop = 4;
-            js.Add(Yazi("Jetonun ", 13)); js.Add(Jeton(14)); js.Add(Yazi(Bin(il.jeton), 13, "pk-kalin"));
-            // gerçek karakter: sahnedeki oyuncu ayrı kamerayla küçük bir dokuya çizilir (yalnız görünüm değişince)
-            var pan = new VisualElement(); pan.AddToClassList("pk-panel"); pan.AddToClassList("pk-onizleme"); pan.pickingMode = PickingMode.Ignore;
-            pan.style.height = Mathf.Round(Mathf.Clamp(sonPh * .24f, 104, 210)); ic.Add(pan);
-            onizleme = new Image(); onizleme.scaleMode = ScaleMode.ScaleAndCrop; onizleme.pickingMode = PickingMode.Ignore;
-            onizleme.style.flexGrow = 1; if (onizRt != null) onizleme.image = onizRt; pan.Add(onizleme);
-            onizleme.RegisterCallback<GeometryChangedEvent>(e => onizlemeKirli = true);
-            // eşya satırları
+
+            // slot rayı: dört eşit segment, seçili limon dolgu + kalın yazı
+            var ray = Sabit("pk-segmentler", sh);
+            for (int i = 0; i < Ilerleme.SLOT_N; i++)
+            {
+                int n = i; bool sec = (Slot)i == slotSec;
+                var g = Y("pk-segment", ray); if (sec) g.AddToClassList("pk-segment--secili"); g.name = Ilerleme.SlotAd((Slot)i);
+                g.Add(Yazi(Ilerleme.SlotAd((Slot)i), 13, sec ? "pk-kalin" : null, "pk-orta"));
+                Bagla(g, () => SlotDegis((Slot)n));
+            }
+
+            // eşya şeridi (yatay kaydırma): şerit yeniden kurulsa da kaydırma yeri korunur, seçili kart görünür alana getirilir
+            if (karuselSv != null && karuselSlot == slotSec) karuselOfset = karuselSv.scrollOffset.x; else karuselOfset = 0;
+            var sv = new ScrollView(ScrollViewMode.Horizontal); sv.AddToClassList("pk-karusel");
+            sv.horizontalScrollerVisibility = ScrollerVisibility.Hidden; sv.verticalScrollerVisibility = ScrollerVisibility.Hidden;
+            sv.contentContainer.AddToClassList("pk-karusel-ic"); sh.Add(sv); karuselSv = sv; karuselSlot = slotSec;
+            // sabit yükseklik: yatay ScrollView'un içerik kabı sürümden sürüme mutlak konumlu olabiliyor (yükseklik 0'a çökmesin);
+            // kart içi: örnek 34 + iki satır ad + durum satırı, yazı K ile büyüdüğü için kart da büyür
+            float kartH = Mathf.Round(124 * Mathf.Max(1f, K)); sv.style.height = kartH + 4; sv.style.flexShrink = 0;
+            VisualElement secKart = null;
             for (int i = 0; i < kat.Length; i++)
             {
-                var e = kat[i]; int id = e.id;
-                var r = new VisualElement(); r.AddToClassList("pk-satir"); if (i == esyaSec) r.AddToClassList("pk-satir--secili"); ic.Add(r);
-                var ad = Yazi(e.ad, 16, "pk-kalin"); ad.style.flexGrow = 1; ad.style.flexShrink = 1; r.Add(ad);
-                var du = new VisualElement(); du.AddToClassList("pk-satir-durum"); du.pickingMode = PickingMode.Ignore; r.Add(du);
-                if (il.Giyili(slotSec) == id) du.Add(Yazi("Giyili", 14, "pk-kalin"));
-                else if (il.Sahip(slotSec, id)) du.Add(Yazi("Sende", 14));
-                else if (il.seviye < e.kilitSeviye) du.Add(Yazi("Sv " + e.kilitSeviye + BulunmaEki(e.kilitSeviye) + " açılır", 14));
-                else { du.Add(Jeton(14)); du.Add(Yazi(Bin(e.fiyat), 14, "pk-kalin")); }
-                Bagla(r, () => { esyaSec = id; Titresim.Cal(Hap.Hafif, .3f); KarakterKur(root.Ilerleme); });
+                var e = kat[i]; int id = e.id; bool sec = i == esyaSec;
+                var c = Y("pk-esya", sv.contentContainer); if (sec) { c.AddToClassList("pk-esya--secili"); secKart = c; } c.name = e.ad; c.style.height = kartH;
+                var orn = Sabit("pk-ornek", c);
+                if (e.renk != null) orn.style.backgroundColor = Kit.Hex(e.renk);
+                else if (slotSec == Slot.Sac) orn.Add(Kisi(18));   // saçın rengi görünümde, eşyada değil: kişi glifi
+                var ad = Yazi(e.ad, 13, "pk-kalin", "pk-orta"); ad.style.maxWidth = Length.Percent(100); c.Add(ad);
+                var du = Sabit("pk-esya-durum", c);
+                if (il.Giyili(slotSec) == id) { var o = Onay(10, false); o.style.marginRight = 6; o.style.marginTop = -3; du.Add(o); du.Add(Yazi("Giyili", 12, "pk-kalin")); }
+                else if (il.Sahip(slotSec, id)) du.Add(Yazi("Sende", 12, "pk-soluk"));
+                else if (il.seviye < e.kilitSeviye) { var k = Kilit(11); k.style.marginRight = 5; du.Add(k); du.Add(Yazi("Sv " + e.kilitSeviye, 12, "pk-soluk")); }
+                else { du.Add(Jeton(12)); du.Add(Yazi(Bin(e.fiyat), 12, "pk-kalin")); }
+                Bagla(c, () => EsyaSec(id));
             }
-            // birincil: seçili eşyanın durumuna göre
-            var se = kat[esyaSec];
-            if (il.Giyili(slotSec) == se.id) alt.Add(Dugme("Giyili", null, false));
-            else if (il.Sahip(slotSec, se.id)) alt.Add(Dugme("Giy", () => Giy(se.id), true));
-            else if (il.seviye < se.kilitSeviye) alt.Add(Dugme("Sv " + se.kilitSeviye + BulunmaEki(se.kilitSeviye) + " açılır", null, false));
-            else if (il.jeton < se.fiyat) alt.Add(Dugme("Eksik " + Bin(se.fiyat - il.jeton) + " jeton", null, false));
-            else alt.Add(Dugme("Satın al, " + Bin(se.fiyat), () => SatinAl(se.id), true, 0));
-            onizlemeKirli = true;
+            if (secKart != null)
+            {
+                var hedef = secKart; float ofs = karuselOfset; EventCallback<GeometryChangedEvent> cb = null;
+                cb = ev => { hedef.UnregisterCallback(cb); if (sv.panel == null) return; sv.scrollOffset = new Vector2(ofs, 0); sv.ScrollTo(hedef); };
+                hedef.RegisterCallback(cb);
+            }
+
+            // seçili eşyanın satırı: ad + durum cümlesi; deneme açıkça yazar
+            var se = kat[esyaSec]; bool sahip = il.Sahip(slotSec, se.id), giyili = il.Giyili(slotSec) == se.id;
+            var bilgi = Sabit("pk-bilgi", sh);
+            var bad = Yazi(se.ad, 17, "pk-kalin"); bad.style.flexShrink = 1; bilgi.Add(bad);
+            if (!sahip) { var et = Sabit("pk-etiket", bilgi); et.Add(Yazi("Deneme", 12, "pk-kalin", "pk-orta")); }
+            Sabit("pk-esnek", bilgi);
+            var dl = Yazi(giyili ? "Üstünde" : sahip ? "Dolabında" : il.seviye < se.kilitSeviye ? "Sv " + se.kilitSeviye + BulunmaEki(se.kilitSeviye) + " açılır" : Bin(se.fiyat) + " jeton", 13, "pk-soluk", "pk-sag");
+            dl.style.flexShrink = 1; dl.style.marginLeft = 8; bilgi.Add(dl);
+
+            // birincil: seçili eşyanın durumuna göre; olmuyorsa nedenini söyleyen pasif düğme
+            if (giyili) sh.Add(Dugme("Giyili", null, false, -1, "onay"));
+            else if (sahip) sh.Add(Dugme("Giy", () => Giy(se.id), true));
+            else if (il.seviye < se.kilitSeviye) sh.Add(Dugme("Sv " + se.kilitSeviye + BulunmaEki(se.kilitSeviye) + " açılır", null, false, -1, "kilit"));
+            else if (il.jeton < se.fiyat) sh.Add(Dugme("Eksik " + Bin(se.fiyat - il.jeton) + " jeton", null, false, 0));
+            else sh.Add(Dugme("Satın al, " + Bin(se.fiyat), () => SatinAl(se.id), true, 0));
         }
 
-        void SlotDegis(int d)
+        void SlotDegis(Slot s)
         {
-            slotSec = (Slot)(((int)slotSec + d + Ilerleme.SLOT_N) % Ilerleme.SLOT_N); esyaSec = root.Ilerleme.Giyili(slotSec);
+            if (s == slotSec) return;
+            root.DenemeBitir(true); slotSec = s; esyaSec = root.Ilerleme.Giyili(slotSec);
             Titresim.Cal(Hap.Hafif, .3f); KarakterKur(root.Ilerleme);
+        }
+        void EsyaSec(int id)
+        {
+            if (id == esyaSec) return;
+            esyaSec = id; Titresim.Cal(Hap.Hafif, .3f);
+            root.Dene(slotSec, id); KarakterKur(root.Ilerleme);
         }
         void Giy(int id)
         {
             if (!root.Ilerleme.Giy(slotSec, id)) return;
-            root.Kaydet(); root.GorunumYenile(); Titresim.Cal(Hap.Hafif, .5f); KarakterKur(root.Ilerleme);
+            root.Kaydet(); root.DenemeBitir(false); root.GorunumYenile(); kirli = true;
         }
         void SatinAl(int id)
         {
-            if (!root.Ilerleme.SatinAl(slotSec, id)) return;
-            root.Kaydet(); root.GorunumYenile(); Titresim.Cal(Hap.Orta, .7f); kirli = true;   // jeton Oyna'da da görünmüyor ama Karakter yeniden kurulur
+            if (!root.Ilerleme.SatinAl(slotSec, id)) return;   // SatinAl giydirir (Core)
+            root.Kaydet(); root.DenemeBitir(false); root.GorunumYenile();
+            Titresim.Cal(Hap.Orta, .7f); MenuSes.Cal(MenuSes.Tur.Odul); root.SahneKlip("jump", .1f); kirli = true;
         }
 
-        // Ekran turu: belirli bir slot ve eşya seçili Karakter sayfası.
-        public void TurSec(Slot s, int esya) { slotSec = s; esyaSec = esya; kirli = true; }
+        // Ekran turu: belirli bir slot ve eşya seçili Karakter sayfası (deneme sayfa açılınca uygulanır, SayfaAc).
+        public void TurSec(Slot s, int esya) { slotSec = s; esyaSec = esya; kirli = true; if (aktif == 1) root.Dene(s, esya); }
         public void TurYetenek(int y) { yetSec = Mathf.Clamp(y, 0, Ilerleme.YETENEK_N - 1); kirli = true; }
 
-        // Önizleme dokusu kutunun boyunda (piksel), en çok 720 px; görünüm değişince ve sayfa açılınca bir kez çizilir.
-        void OnizlemeGuncelle()
-        {
-            if (!onizlemeKirli || onizleme == null || onizleme.panel == null) return;
-            if (aktif != 1) return;   // başka sayfadayken çizilmez; sayfa açılınca SayfaAc kirletir
-            var b = onizleme.contentRect; if (float.IsNaN(b.width) || b.width < 8 || b.height < 8) return;
-            float px = Screen.width / Mathf.Max(1f, sonPw);
-            int w = Mathf.Clamp(Mathf.RoundToInt(b.width * px), 64, 720), h = Mathf.Clamp(Mathf.RoundToInt(b.height * px), 64, 720);
-            if (onizRt == null || Mathf.Abs(onizRt.width - w) > 2 || Mathf.Abs(onizRt.height - h) > 2)
-            {
-                if (onizRt != null) { onizRt.Release(); Destroy(onizRt); }
-                onizRt = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32) { name = "karakter_onizleme", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-            }
-            onizlemeKirli = false;
-            if (root.OnizlemeCiz(onizRt)) { onizleme.image = onizRt; onizleme.MarkDirtyRepaint(); }
-        }
-        void OnDestroy() { if (onizRt != null) { onizRt.Release(); Destroy(onizRt); } }
-
         // ---------------- Yetenekler ----------------
+        static string YetenekKlip(int y)
+        {
+            switch ((Yetenek)y)
+            {
+                case Yetenek.Servis: return "p_servis";
+                case Yetenek.Smac: return "p_remate";
+                case Yetenek.Kesik: return "p_vibora";
+                case Yetenek.Cam: return "p_salida";
+                default: return "split";
+            }
+        }
+
         void YetenekKur(Ilerleme il)
         {
-            VisualElement alt; var ic = SayfaIskelet(2, out alt);
+            var s = sayfa[2]; s.Clear();
+            Sabit("pk-sahne", s);
+            var sh = Y("pk-sheet", s); sh.AddToClassList("pk-sutun"); altBlok[2] = sh;
             var y = (Yetenek)yetSec; int sv = il.YetenekSeviye(y), bedel = il.Bedel(y);
-            var ust = Satir(ic);
-            var l1 = Yazi("Yetenek " + (yetSec + 1) + " / " + Ilerleme.YETENEK_N, 13, "pk-kalin"); l1.style.flexGrow = 1; l1.style.flexShrink = 1; ust.Add(l1);
-            var cip = new VisualElement(); cip.AddToClassList("pk-cip"); cip.pickingMode = PickingMode.Ignore; cip.Add(Yazi(Bin(il.yetenekPuan) + " puan", 13, "pk-kalin")); ust.Add(cip);
-            ic.Add(Yazi(Ilerleme.YetenekAd(y), 26, "pk-kalin"));
-            var sr = Satir(ic); sr.style.alignItems = Align.FlexEnd;
-            sr.Add(Yazi(sv.ToString(), 80, "pk-rakam"));
-            var son = Yazi(" / " + Ilerleme.SEVIYE_MAX, 24, "pk-rakam"); son.style.paddingBottom = Mathf.Round(10 * K); sr.Add(son);
-            ic.Add(Yazi(sv > 1 ? Etki(y, il.Bonus(y)) : "Henüz bonus yok", 17, "pk-kalin"));
-            Bosluk(ic, 6);
-            var pr = Satir(ic); var pp = Pipler(sv, Ilerleme.SEVIYE_MAX); pp.style.marginRight = 8; pr.Add(pp);
-            if (sv < Ilerleme.SEVIYE_MAX) { var n = Yazi("Sv " + (sv + 1) + ": " + Etki(y, Ilerleme.BonusOran(y) * sv), 13); n.style.flexShrink = 1; pr.Add(n); }
-            Bosluk(ic, 10);
-            ic.Add(Yazi(Ilerleme.YetenekAciklama(y), 15));
-            Bosluk(ic, 8);
-            ic.Add(Yazi("Zamanlama her zaman önce gelir: yetenek bonusu en çok " + Yuzde(Ilerleme.BonusOran(y) * (Ilerleme.SEVIYE_MAX - 1)) + ".", 13));
-            // birincil
-            if (bedel < 0) alt.Add(Dugme("Tavan", null, false));
-            else if (il.yetenekPuan < bedel) alt.Add(Dugme("Eksik " + (bedel - il.yetenekPuan) + " puan", null, false));
-            else alt.Add(Dugme("Yükselt, " + bedel + " puan", () => { if (root.Ilerleme.Yukselt((Yetenek)yetSec)) { root.Kaydet(); Titresim.Cal(Hap.Orta, .7f); kirli = true; } }, true));
-            // beş yetenek şeridi: rakam + ad; seçili kalın + limon alt çizgi
-            var kol = new VisualElement(); kol.AddToClassList("pk-kolonlar"); alt.Add(kol);
+
+            // beş yetenek: seviye rakamı + ad; seçili kalın + limon alt çizgi
+            var kol = Sabit("pk-kolonlar", sh);
             for (int i = 0; i < Ilerleme.YETENEK_N; i++)
             {
-                int n = i; var c = new VisualElement(); c.AddToClassList("pk-kolon"); bool sec = i == yetSec; if (sec) c.AddToClassList("pk-kolon--secili"); kol.Add(c);
+                int n = i; bool sec = i == yetSec;
+                var c = Y("pk-kolon", kol); if (sec) c.AddToClassList("pk-kolon--secili"); c.name = Ilerleme.YetenekAd((Yetenek)i);
                 c.Add(Yazi(il.YetenekSeviye((Yetenek)i).ToString(), 18, "pk-rakam", "pk-orta"));
-                c.Add(Yazi(Ilerleme.YetenekAd((Yetenek)i), 12, sec ? "pk-kalin" : null, "pk-orta"));
-                Bagla(c, () => { yetSec = n; Titresim.Cal(Hap.Hafif, .3f); YetenekKur(root.Ilerleme); });
+                c.Add(Yazi(Ilerleme.YetenekAd((Yetenek)i), 12, sec ? "pk-kalin" : "pk-soluk", "pk-orta"));
+                Bagla(c, () => YetenekSec(n));
             }
+
+            // yön C: dev seviye rakamı, yanında ad, etki ve seviye şeridi
+            var sr = Satir(sh); sr.style.alignItems = Align.Center; sr.style.marginTop = 4;
+            var rk = Satir(sr); rk.style.alignItems = Align.FlexEnd; rk.style.flexShrink = 0;
+            rk.Add(Yazi(sv.ToString(), 76, "pk-rakam"));
+            var bes = Yazi("/" + Ilerleme.SEVIYE_MAX, 24, "pk-rakam", "pk-soluk"); bes.style.paddingBottom = Mathf.Round(12 * K); bes.style.marginLeft = 2; rk.Add(bes);
+            var sag = Sabit("pk-esnek", sr); sag.style.paddingLeft = 14;
+            sag.Add(Yazi(Ilerleme.YetenekAd(y), 22, "pk-kalin"));
+            sag.Add(Yazi(sv > 1 ? Etki(y, il.Bonus(y)) : "Henüz bonus yok", 15, "pk-kalin"));
+            var pp = Pipler(sv, Ilerleme.SEVIYE_MAX); pp.style.marginTop = 6; sag.Add(pp);
+
+            sh.Add(Yazi(Ilerleme.YetenekAciklama(y), 14, "pk-soluk"));
+            if (sv < Ilerleme.SEVIYE_MAX) { var nx = Yazi("Sonraki seviye: " + Etki(y, Ilerleme.BonusOran(y) * sv), 13); nx.style.marginTop = 4; sh.Add(nx); }
+            var not = Yazi("Bonus en çok " + Yuzde(Ilerleme.BonusOran(y) * (Ilerleme.SEVIYE_MAX - 1)) + "; zamanlama hep önce gelir.", 12, "pk-soluk"); not.style.marginTop = 4; not.style.marginBottom = 10; sh.Add(not);
+
+            if (bedel < 0) sh.Add(Dugme("Tavan", null, false, -1, "onay"));
+            else if (il.yetenekPuan < bedel) sh.Add(Dugme("Eksik " + (bedel - il.yetenekPuan) + " puan", null, false));
+            else sh.Add(Dugme("Yükselt, " + bedel + " puan", Yukselt, true));
+        }
+
+        void YetenekSec(int n)
+        {
+            if (n == yetSec) { root.SahneKlip(YetenekKlip(n)); return; }   // aynı yeteneğe dokunmak vuruşu yeniden oynatır
+            yetSec = n; Titresim.Cal(Hap.Hafif, .3f); root.SahneKlip(YetenekKlip(n)); YetenekKur(root.Ilerleme);
+        }
+        void Yukselt()
+        {
+            if (!root.Ilerleme.Yukselt((Yetenek)yetSec)) return;
+            root.Kaydet(); MenuSes.Cal(MenuSes.Tur.Odul); root.SahneKlip(YetenekKlip(yetSec)); kirli = true;
         }
 
         static string Etki(Yetenek y, float b)
@@ -207,46 +265,160 @@ namespace PadelSmash.Game
             }
         }
 
+        // ---------------- Kariyer haritası ----------------
+        void KariyerKur(Ilerleme il)
+        {
+            kariyerKatman.Clear();
+            int b = il.basamak, n = Ilerleme.BasamakSayisi;
+            var bas = Sabit("pk-baslik", kariyerKatman); bas.AddToClassList("pk-sutun");
+            bas.Add(GeriDugme(() => KariyerKapat(true)));
+            var bl = Yazi("Kariyer", 24, "pk-kalin"); bl.style.marginLeft = 10; bl.style.flexGrow = 1; bl.style.flexShrink = 1; bas.Add(bl);
+            bas.Add(Yazi("Basamak " + (b + 1) + " / " + n, 13, "pk-soluk", "pk-sag"));
+
+            var sv = new ScrollView(ScrollViewMode.Vertical); sv.AddToClassList("pk-yol");
+            sv.verticalScrollerVisibility = ScrollerVisibility.Hidden; sv.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            kariyerKatman.Add(sv); sv.contentContainer.AddToClassList("pk-yol-ic"); sv.contentContainer.AddToClassList("pk-sutun");
+            VisualElement simdiSatir = null;
+            for (int i = 0; i < n; i++)
+            {
+                bool gecti = i < b, simdi = i == b, kilit = i > b;
+                var r = Sabit("pk-yol-satir", sv.contentContainer);
+                var sol = Sabit("pk-yol-sol", r);
+                var c1 = Sabit("pk-yol-cizgi", sol); c1.style.flexGrow = 0; c1.style.height = 6; if (i == 0) c1.AddToClassList("pk-yol-cizgi--bos");
+                var du = Sabit("pk-dugum", sol);
+                if (gecti) { du.AddToClassList("pk-dugum--gecti"); var o = Onay(13, true); o.style.marginTop = -4; du.Add(o); }
+                else if (simdi) { du.AddToClassList("pk-dugum--simdi"); du.Add(Yazi((i + 1).ToString(), 18, "pk-rakam", "pk-koyu")); }
+                else { du.AddToClassList("pk-dugum--kilit"); du.Add(Kilit(13)); }
+                var c2 = Sabit("pk-yol-cizgi", sol); if (i == n - 1) c2.AddToClassList("pk-yol-cizgi--bos");
+
+                var g = Sabit("pk-yol-govde", r); if (simdi) { g.AddToClassList("pk-yol-govde--simdi"); simdiSatir = r; }
+                var ub = Satir(g);
+                var ad = Yazi(Ilerleme.BasamakAd(i), 17, "pk-kalin"); ad.style.flexShrink = 1; ub.Add(ad);
+                if (simdi) { Sabit("pk-esnek", ub); var et = Sabit("pk-etiket", ub); et.Add(Yazi("Buradasın", 12, "pk-kalin", "pk-orta")); }
+                var kr = Satir(g); kr.style.marginTop = 4; int kort = Ilerleme.BasamakKort(i);
+                kr.Add(KortCip(kort));
+                var kl = Yazi("Kort: " + Tema.Ad(kort) + ", rakipler " + Zorluk(Ilerleme.BasamakRakip(i)), 13, "pk-soluk"); kl.style.flexShrink = 1; kr.Add(kl);
+                int h = Ilerleme.BasamakGalibiyet(i);
+                if (gecti) { var l = Yazi("Geçildi", 13); l.style.marginTop = 2; g.Add(l); }
+                else if (simdi)
+                {
+                    var pr = Satir(g); pr.style.marginTop = 6;
+                    if (i < n - 1) { var p = Pipler(Mathf.Min(il.BasamakIlerleme, h), h); p.style.marginRight = 8; pr.Add(p); var l = Yazi(Mathf.Min(il.BasamakIlerleme, h) + " / " + h + " galibiyet", 13, "pk-kalin"); l.style.flexShrink = 1; pr.Add(l); }
+                    else pr.Add(Yazi("Son basamak, " + Bin(il.BasamakIlerleme) + " galibiyet", 13, "pk-kalin"));
+                }
+                else
+                {
+                    // kilitte neden ve ne zaman birlikte (rehber A6): bir önceki basamak bitince, o basamağın galibiyet sayısıyla
+                    var kl2 = Satir(g); kl2.style.marginTop = 2;
+                    var l = Yazi("Kilitli: " + Ilerleme.BasamakAd(i - 1) + " bitince açılır (" + Ilerleme.BasamakGalibiyet(i - 1) + " galibiyet)", 13, "pk-soluk"); l.style.flexShrink = 1; kl2.Add(l);
+                }
+            }
+            if (simdiSatir != null)
+            {
+                var hedef = simdiSatir; EventCallback<GeometryChangedEvent> cb = null;
+                cb = ev => { hedef.UnregisterCallback(cb); if (sv.panel != null) sv.ScrollTo(hedef); };
+                hedef.RegisterCallback(cb);
+            }
+            var alt = Sabit("pk-alt", kariyerKatman); alt.AddToClassList("pk-sutun"); alt.style.paddingTop = 8;
+            alt.Add(Dugme("Oyna", () => { KariyerKapat(false); root.Oyna(); }, true));
+        }
+
         // ---------------- Maç sonu ----------------
-        public void SonucGoster(MacOdul o) { sonOdul = o; odulVar = true; kirli = true; }
+        public void SonucGoster(MacOdul o, string skor) { sonOdul = o; sonSkor = skor ?? ""; odulVar = true; kirli = true; }
+
+        readonly Label[] sayacYazi = new Label[3]; readonly int[] sayacHedef = new int[3], sayacGosterilen = new int[3]; float sayacT; bool sayacAcik;
+        VisualElement xpDolu; float xpYeni; bool xpBekliyor;
 
         void SonucKur(Ilerleme il)
         {
-            sonucKatman.Clear(); if (!odulVar) return;
-            var o = sonOdul;
-            var sv = new ScrollView(ScrollViewMode.Vertical); sv.AddToClassList("pk-icerik");
-            sv.verticalScrollerVisibility = ScrollerVisibility.Hidden; sv.horizontalScrollerVisibility = ScrollerVisibility.Hidden; sonucKatman.Add(sv);
-            var ic = new VisualElement(); ic.AddToClassList("pk-icerik-ic"); ic.style.paddingTop = Mathf.Round(24 * K); sv.Add(ic);
-            ic.Add(Yazi("Maç sonu", 13, "pk-kalin"));
-            ic.Add(Yazi(o.kazandi ? "Kazandın" : "Kaybettin", 60, "pk-rakam"));
-            ic.Add(Yazi(o.kazandi ? "Ortağınla maçı aldınız." : "Kaybeden de ilerler: puan ve jeton senin.", 15));
-            var cz = new VisualElement(); cz.AddToClassList("pk-cizgi"); ic.Add(cz);
-            Odul(ic, "+" + Bin(o.xp), "xp", false);
-            Odul(ic, "+" + Bin(o.jeton), "jeton", true);
-            Odul(ic, "+" + o.yetenekPuan, "yetenek puanı", false);
-            if (o.gununIlki) { Bosluk(ic, 6); ic.Add(Yazi("Günün ilk galibiyeti: +" + Ilerleme.PUAN_GUNUN_ILKI + " puan dahil", 14)); }
-            Bosluk(ic, 14);
-            if (o.seviyeAtladi) ic.Add(Yazi("Seviye atladın: Sv " + il.seviye, 22, "pk-kalin"));
+            sonucKatman.Clear(); sonucSheet = null; if (!odulVar) return;
+            var o = sonOdul; bool az = HareketAzalt;
+            var sh = Y("pk-sheet", sonucKatman); sh.AddToClassList("pk-sonuc-sheet"); sh.AddToClassList("pk-sutun"); sonucSheet = sh;
+            sh.style.paddingBottom = 12 + safeAlt;
+            var sv = new ScrollView(ScrollViewMode.Vertical); sv.style.flexShrink = 1;
+            sv.verticalScrollerVisibility = ScrollerVisibility.Hidden; sv.horizontalScrollerVisibility = ScrollerVisibility.Hidden; sh.Add(sv);
+            var ic = sv.contentContainer;
+            ic.Add(Yazi(sonSkor.Length > 0 ? "Maç sonu, skor " + sonSkor : "Maç sonu", 13, "pk-soluk"));
+            ic.Add(Yazi(o.kazandi ? "Kazandın" : "Kaybettin", 54, "pk-rakam"));
+            if (!o.kazandi) ic.Add(Yazi("Kaybeden de ilerler: puan ve jeton senin.", 14, "pk-soluk"));
+            Sabit("pk-cizgi", ic);
+            // ödüller skor tabelası gibi üç sütun (yön C): dev rakam, altında glif + ad. Alt alta üç satır sayfayı uzatıyor, karakterin
+            // boşluğunu yiyordu (r19'daki tam ekran kartın yerine sahne + alt sayfa).
+            sayacHedef[0] = o.xp; sayacHedef[1] = o.jeton; sayacHedef[2] = o.yetenekPuan;
+            var od = Sabit("pk-oduller", ic);
+            sayacYazi[0] = Odul(od, 0, "xp"); sayacYazi[1] = Odul(od, 1, "jeton"); sayacYazi[2] = Odul(od, 2, "yetenek puanı");
+            for (int i = 0; i < 3; i++) { sayacGosterilen[i] = az ? sayacHedef[i] : 0; sayacYazi[i].text = Arti(sayacGosterilen[i]); }
+            sayacT = 0; sayacAcik = !az;
+            if (o.gununIlki) { var g = Yazi("Günün ilk galibiyeti: +" + Ilerleme.PUAN_GUNUN_ILKI + " puan dahil", 13, "pk-soluk"); g.style.marginTop = 6; ic.Add(g); }
+
+            // seviye: çubuk eski xp'den yeniye dolar (seviye atlandıysa sıfırdan yeni seviyenin xp'sine; arada tam tur gösterilmez)
+            var sr = Satir(ic); sr.style.marginTop = 12;
+            sr.Add(Yazi(o.seviyeAtladi ? "Seviye atladın: Sv " + il.seviye : "Sv " + il.seviye, 15, "pk-kalin"));
+            Sabit("pk-esnek", sr);
+            sr.Add(Yazi(Bin(il.xp) + " / " + Bin(il.XpHedef) + " xp", 13, "pk-soluk", "pk-sag"));
+            var iz = Sabit("pk-xp-iz", ic); iz.style.height = 6; Yuvarla(iz, 3); iz.style.marginTop = 6;
+            xpDolu = Sabit("pk-xp-dolu", iz);
+            xpYeni = il.xp / (float)Mathf.Max(1, il.XpHedef);
+            float eski = o.seviyeAtladi ? 0 : Mathf.Max(0, il.xp - o.xp) / (float)Mathf.Max(1, il.XpHedef);
+            XpOlcek(xpDolu, az ? xpYeni : eski); xpBekliyor = !az;
+
+            // basamak
+            Bosluk(ic, 12);
             if (o.basamakAtladi)
             {
-                ic.Add(Yazi("Yeni basamak: " + Ilerleme.BasamakAd(il.basamak), 22, "pk-kalin"));
-                ic.Add(Yazi("Kort: " + Tema.Ad(Ilerleme.BasamakKort(il.basamak)), 15));
+                ic.Add(Yazi("Yeni basamak: " + Ilerleme.BasamakAd(il.basamak), 17, "pk-kalin"));
+                var kr = Satir(ic); kr.style.marginTop = 2; kr.Add(KortCip(Ilerleme.BasamakKort(il.basamak))); kr.Add(Yazi("Kort: " + Tema.Ad(Ilerleme.BasamakKort(il.basamak)), 13, "pk-soluk"));
             }
             else if (il.basamak < Ilerleme.BasamakSayisi - 1)
             {
-                int h = Ilerleme.BasamakGalibiyet(il.basamak);
-                ic.Add(Yazi(Ilerleme.BasamakAd(il.basamak) + ", " + Mathf.Min(il.BasamakIlerleme, h) + " / " + h + " galibiyet", 15));
+                int h = Ilerleme.BasamakGalibiyet(il.basamak), g = Mathf.Min(il.BasamakIlerleme, h);
+                var pr = Satir(ic); var p = Pipler(g, h); p.style.marginRight = 8; pr.Add(p);
+                var l = Yazi(Ilerleme.BasamakAd(il.basamak) + ", " + g + " / " + h + " galibiyet", 13); l.style.flexShrink = 1; pr.Add(l);
             }
-            var alt = new VisualElement(); alt.AddToClassList("pk-alt"); sonucKatman.Add(alt);
+            else ic.Add(Yazi(Ilerleme.BasamakAd(il.basamak) + ", " + Bin(il.BasamakIlerleme) + " galibiyet", 13));
+
+            var alt = Sabit(null, sh); alt.style.paddingTop = 12; alt.style.flexShrink = 0;
             alt.Add(Dugme("Devam", () => root.MenuyeDon(), true));
+            var tk = Ikincil("Tekrar oyna", () => root.Oyna()); tk.style.marginTop = 8; alt.Add(tk);
+            if (!az) KatmanGiris(sh);
         }
 
-        void Odul(VisualElement ebeveyn, string sayi, string ad, bool jeton)
+        // Alt sayfanın girişi: .22 sn opaklık + 24 birim kayma (kariyer katmanıyla aynı .pk-gecis).
+        static void KatmanGiris(VisualElement v)
         {
-            var r = new VisualElement(); r.AddToClassList("pk-odul"); r.pickingMode = PickingMode.Ignore; ebeveyn.Add(r);
-            var s = Yazi(sayi, 30, "pk-rakam"); s.style.minWidth = Mathf.Round(96 * K); r.Add(s);
-            if (jeton) r.Add(Jeton(16));
-            var l = Yazi(ad, 16, "pk-kalin"); l.style.flexShrink = 1; r.Add(l);
+            v.AddToClassList("pk-gecis"); v.AddToClassList("pk-giris");
+            v.schedule.Execute(() => v.RemoveFromClassList("pk-giris")).StartingIn(16);
+        }
+
+        Label Odul(VisualElement ebeveyn, int tur, string ad)
+        {
+            var c = Sabit("pk-odul", ebeveyn); if (tur > 0) c.AddToClassList("pk-odul--ayrac");
+            var s = Yazi("+0", 30, "pk-rakam", "pk-orta"); c.Add(s);
+            var alt = Satir(c); alt.style.justifyContent = Justify.Center;
+            if (tur == 1) alt.Add(Jeton(13)); else if (tur == 2) alt.Add(Puan(13));
+            var l = Yazi(ad, 12, "pk-soluk", "pk-orta"); l.style.flexShrink = 1; alt.Add(l);
+            return s;
+        }
+
+        // Ödül sayacı: satırlar .15 sn arayla, her biri .5 sn'de ease-out sayar; dize yalnız sayı değişince (önbellekten). Sayaç
+        // bitince seviye çubuğu dolar (USS geçişi .6 sn) ve tek "ödül" sesi çalar. Hareketi azaltta hepsi kurulumda son değerde.
+        void SayacGuncelle(float dt)
+        {
+            if (!sayacAcik) return;
+            sayacT += dt; bool bitti = true;
+            for (int i = 0; i < 3; i++)
+            {
+                if (sayacYazi[i] == null) continue;
+                float u = Mathf.Clamp01((sayacT - .25f - i * .15f) / .5f); u = 1 - (1 - u) * (1 - u);
+                int v = Mathf.RoundToInt(sayacHedef[i] * u); if (u < 1) bitti = false;
+                if (v != sayacGosterilen[i]) { sayacGosterilen[i] = v; sayacYazi[i].text = Arti(v); }
+            }
+            if (bitti)
+            {
+                sayacAcik = false;
+                if (xpBekliyor && xpDolu != null) { xpBekliyor = false; XpOlcek(xpDolu, xpYeni); }
+                MenuSes.Cal(MenuSes.Tur.Odul);
+            }
         }
     }
 }
