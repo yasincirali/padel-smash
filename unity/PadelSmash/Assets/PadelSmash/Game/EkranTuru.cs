@@ -29,7 +29,7 @@ namespace PadelSmash.Game
     {
         public GameRoot root; string dir; readonly StringBuilder rap = new StringBuilder(); int hata, tasma;
         // Sabit tur ilerlemesi: Sv 7, 1250 jeton, 5 yetenek puanı, Kulüp turnuvası 2/3; sahip: at kuyruğu, mercan forma, beyaz bant.
-        const string TUR_IL = "PI1|7|40|1250|5|30|18|1|1|2|0|2,3,1,2,1|3,5,1,3|1,2,0,1";
+        const string TUR_IL = "PI1|7|40|1250|5|30|18|1|1|2|0|2,3,1,2,1|3,5,1,3|0,0,0,0";   // giyili 0,0,0,0: tur kareleri varsayılan (konsept) görünümü göstersin
 
         public static string Dizin()
         {
