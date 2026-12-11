@@ -308,7 +308,7 @@
    "hitK": null,
    "hold": null,
    "drop": null,
-   "adim": 0.6525
+   "adim": 0.5572
   },
   {
    "name": "geri_r",
@@ -618,10 +618,15 @@
   "ayk_yastik__ayakkabi",
   "oy_aksan__aksan",
   "oy_bant__bant",
+  "oy_bas__bas",
   "oy_bilek__bilek",
+  "oy_corap__corap",
   "oy_forma__forma",
-  "oy_govde__govde",
   "oy_panel__panel",
+  "oy_sort__sort",
+  "oy_sortserit__sortserit",
+  "oy_ten__ten",
+  "oy_yuz__yuz",
   "raket_kafa__cerceve",
   "raket_koyu__koyu",
   "raket_sap__grip",
@@ -740,9 +745,9 @@
  ],
  "hit": {},
  "bant": {
-  "dz": 0.0225,
-  "df": -0.0061,
-  "r": 0.1181,
+  "dz": 0.0288,
+  "df": -0.0116,
+  "r": 0.1767,
   "yan": 0.95,
   "ust": 1.12,
   "on": 1.25,

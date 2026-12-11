@@ -305,8 +305,8 @@ class Kesim:
         s.an={k:g(f'foot.{m}____head') for k,m in (('r','R'),('l','L'))}
         s.KOL=E('BS_OY_KOL','.45'); s.MANSET=.035   # kol ağzı şeridi (m, kol boyunca)
         s.ETEK=s.hp['r'].z+E('BS_OY_ETEK','.012')   # forma alt kenarı (yatay)
-        s.SORT=E('BS_OY_SORT','.66'); s.CORAP=E('BS_OY_CORAP','.10')
-        n=g('neck01____head'); s.yaka0=(n.z-.032,n.y); s.YAKA=.016
+        s.SORT=E('BS_OY_SORT','.76'); s.CORAP=E('BS_OY_CORAP','.15')   # 2026-12-11 oyuncak turu: konseptte şort dize yakın, çorap ayakkabıdan belirgin çıkar
+        n=g('neck01____head'); s.yaka0=(n.z-E('BS_OY_YAKAZ','.026'),n.y); s.YAKA=.016; s.YAKAON=E('BS_OY_YAKAON','.05')   # 2026-12-11: bisiklet yaka (önde .55 düşüş V gibi okunuyordu)
         # raglan biyesi: yakadan koltuk altına beyaz şerit (forma "tasarlanmış" görünsün; renk seçimi gövdede kalır)
         s.RA=Vector((.072,n.z-.050)); s.RB=Vector((.165,s.sh['r'].z-.135)); s.BIYE=.0055
         s.SY=s.hp['r'].y; s.SERIT_S=E('BS_OY_SORTSERIT','.010')   # şort yan şeridi: kalça ekseninin yanında dikey (2026-12-11 konsept: limon, 1,3 → 2 cm)
@@ -321,7 +321,7 @@ class Kesim:
     def t_kol(s,c,k): a,b=s.sh[k],s.el[k]; d=b-a; return (c-a).dot(d)/d.length_squared
     def t_uyluk(s,c,k): a,b=s.hp[k],s.kn[k]; d=b-a; return (c-a).dot(d)/d.length_squared
     def t_baldir(s,c,k): a,b=s.kn[k],s.an[k]; d=b-a; return (c-a).dot(d)/d.length_squared
-    def f_yaka(s,c): z0,y0=s.yaka0; return c.z-(z0-.55*(c.y-y0)+2.6*c.x*c.x)          # >0: boyun (ten)
+    def f_yaka(s,c): z0,y0=s.yaka0; return c.z-(z0-s.YAKAON*(c.y-y0)+2.0*c.x*c.x)          # >0: boyun (ten)
     def f_ayk(s,c,k): a=s.an[k]+Vector((0,0,-.005)); return (c-a).dot(Vector((0,-.30,1)).normalized())   # >0: çorap/bacak; sayanın ağzı arkada (aşil) alçak, dilde yüksek
     def kesimler(s):
         """(yüz grubu filtresi, alan) listesi"""
@@ -601,8 +601,8 @@ class Oyuncak:
                   taban=_mat('oy_taban',(0.80,0.10,0.10),.6),sac=_mat('oy_sac',(0.07,0.045,0.03),.7),
                   goz=_mat('oy_goz',(0.95,0.95,0.94),.25),iris=_mat('oy_iris',(0.030,0.018,0.011),.25),bebek=_mat('oy_bebek',(0.008,0.006,0.005),.2),
                   isik=_mat('oy_isik',(1,1,1),.2),kas=_mat('oy_kas',(0.035,0.020,0.012),.8),kirpik=_mat('oy_kirpik',(0.02,0.014,0.01),.8),
-                  dudak=_mat('oy_dudak',(0.55,0.27,0.18),.5),bilek=M['bilek'].copy(),bant=M['bant'].copy())
-        mats['serit']=mats['forma']; mats['biye']=mats['aksan']
+                  dudak=_mat('oy_dudak',(0.20,0.055,0.035),.5),bas=_mat('oy_bas',TEN,.55),bilek=M['bilek'].copy(),bant=M['bant'].copy())
+        mats['serit']=mats['forma']; mats['biye']=_hexmat('oy_sortserit',KONSEPT['aksan'],.65)   # 2026-12-11 skin yapısı: şort şeridi ayrı parça (forma aksanından bağımsız boyanır)
         for k_,h_ in (('bant','aksan'),('bilek','forma')): _hexrenk(mats[k_],KONSEPT[h_])   # önizleme: limon kafa bandı, lacivert bileklik (oyunda Unity boyar)
         s.mats=mats
         # --- gövde ağı (yalnız 'body' grubu), UE ağırlıkları
@@ -802,6 +802,24 @@ class Oyuncak:
         bas_boy=ten_tepe-min(q.z for q in gw if q.z>J['neck01____head'].z and abs(q.x)<.02 and q.y>eyw.y-.03)   # çene → tepe
         print('oyuncak oran: boy (tasarım m)',round(ten_tepe-alt,3),'baş',round(bas_boy,3),'baş boyu',round((ten_tepe-alt)/bas_boy,2),'ölçek',round(s.olc_on,4))
         s.taban_alt=alt
+        # --- koleksiyon oyuncağı geçişi (oyuncak_toy.py): ölçek ve iskelet eklemleri yukarıda dondu; buradan sonra yalnız ağ
+        import oyuncak_toy as TOY
+        for o in parca: o.data.transform(o.matrix_world); o.matrix_world=Matrix()
+        eski=[o for o in parca if o.name.startswith(('oy_goz','oy_isik','oy_kirpik','oy_kas'))]
+        parca=[o for o in parca if o not in eski]
+        TOY.kalinlastir([govde,bil],J,yedek={bil:'lowerarm_r'})
+        bas_o,yuz_o,s.basB=TOY.bas_kur(govde,J,mats,list(s.saclar.values()),bant,eski)
+        parca+=[bas_o]+yuz_o; s.bas_o=bas_o
+        # ayakkabı: konseptte uzun ve basık (bot gibi değil): taban altı ve ayak bileği sabit, en ve boy büyür (yükseklik aynı;
+        # iskelet ve zemin sözleşmesi taban altından ölçüldüğü için tabana dokunulmaz)
+        ayx,ayy=E('BS_TOY_AYKEN','1.05'),E('BS_TOY_AYKBOY','1.09')
+        for o in s.ayakkabilar.values():
+            for v in o.data.vertices:
+                a_=J['foot.R____head'] if v.co.x>0 else J['foot.L____head']; v.co.x=a_.x+(v.co.x-a_.x)*ayx; v.co.y=a_.y+(v.co.y-a_.y)*ayy
+            o.data.update()
+        TOY.ayk_basik(list(s.ayakkabilar.values()),alt,E('BS_TOY_AYKYUK','.88'),E('BS_TOY_AYKESIK','.03'))
+        print('toy: omuz yumuşatılan köşe',TOY.omuz_yumusat(govde,J,E('BS_TOY_OMUZR','.16'),tur=8))
+        print('toy: saç/bant itilen',TOY.ite(list(s.saclar.values())+[bant],bas_o,E('BS_TOY_SACPAY','.0075'),s.basB.H*.045))
         # --- iskelet (UE adları, MakeHuman eklemlerinde)
         arm=bpy.data.armatures.new('oy_isk'); ao=bpy.data.objects.new('oy_isk',arm); bpy.context.scene.collection.objects.link(ao)
         bpy.ops.object.select_all(action='DESELECT'); bpy.context.view_layer.objects.active=ao; ao.select_set(True); bpy.ops.object.mode_set(mode='EDIT')
@@ -906,7 +924,10 @@ class Oyuncak:
             if len({f.material_index for f in o.data.polygons})>1:
                 bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
                 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.separate(type='MATERIAL'); bpy.ops.object.mode_set(mode='OBJECT')
-        AYRI=('forma','panel','aksan','bant','bilek')   # 2026-12-11: panel ve aksan da Unity'de boyanır (takım rengi)
+        # 2026-12-11 skin yapısı (docs/karakter_skin_yapisi.md): her giysi/deri parçası ayrı nesne (değiştirilebilir/boyanabilir);
+        # yalnız yüz ayrıntıları (göz, kaş, ağız) atlasta tek nesne. Eskiden ten/şort/çorap/yüz tek atlas ağıydı.
+        AYRI=('forma','panel','aksan','bant','bilek','ten','bas','sort','biye','corap')
+        PAD={'biye':'sortserit'}   # malzeme anahtarı → parça adı (FBX "oy_<ad>__<ad>")
         parcalar=[]
         for o in list(bpy.context.scene.objects):
             if o.type!='MESH' or not o.name.startswith('oy_'): continue
@@ -949,27 +970,33 @@ class Oyuncak:
             ul=o.data.uv_layers[0] if o.data.uv_layers else o.data.uv_layers.new(name='UVMap')
             for l in ul.data: l.uv=uv
             o.data.materials[0]=body; gov.append(o)
-        # ayakkabı yuvaları: [ayk_ust (boyanır), oy_body (atlas)]: taban/topuk/şerit yüzleri hücre ortasına
+        # ayakkabı yuvaları: [ayk_ust, ayk_vurgu (boyanır), oy_body (atlas)]: taban/bağcık/balıksırtı yüzleri hücre ortasına
         for o in s.ayakkabilar.values():
             me_=o.data; ul=me_.uv_layers.new(name='UVMap'); ms=list(me_.materials); yi=[]
             for p_ in me_.polygons:
-                if p_.material_index==0: uv=(.999,.999)   # saya: atlas dışı köşe (malzeme boyanır, doku yok)
+                if p_.material_index in (0,3): uv=(.999,.999)   # saya ve yan panel: atlas dışı köşe (malzeme boyanır, doku yok)
                 else: i_=renk.index(bc(ms[p_.material_index])); uv=((i_%N_+.5)/N_,(i_//N_+.5)/N_)
                 for li in p_.loop_indices: ul.data[li].uv=uv
-                yi.append(min(p_.material_index,1))
-            me_.materials.clear(); me_.materials.append(ms[0]); me_.materials.append(body)   # clear() yüz indekslerini sıfırlar
+                yi.append(0 if p_.material_index==0 else 1 if p_.material_index==3 else 2)
+            # 2026-12-11 skin yapısı: [saya, panel (vurgu: yan panel + topuk), atlas (taban, bağcık, balıksırtı)]
+            me_.materials.clear(); me_.materials.append(ms[0]); me_.materials.append(ms[3]); me_.materials.append(body)   # clear() yüz indekslerini sıfırlar
             for p_,i_ in zip(me_.polygons,yi): p_.material_index=i_
         ayri=[o for o in parcalar if o['_k'] in AYRI]   # join birleşenleri siler: önce ayır
         for o in gov:   # join için tek ad: UV katmanı aynı adda olmalı
             o.data.uv_layers[0].name='UVMap'
         bpy.ops.object.select_all(action='DESELECT')
         for o in gov: o.select_set(True)
-        ana=next(o for o in gov if o['_k']=='ten'); bpy.context.view_layer.objects.active=ana; bpy.ops.object.join()
-        ana.name='oy_govde'; ana.data.name='oy_govde'; ana['tag']='govde'
-        print('oyuncak: saç son aralık itilen',SA.aralik_son(list(s.saclar.values()),ana,SA.ARALIK*olc))
-        son=[ana]
+        yz=gov[0]; bpy.context.view_layer.objects.active=yz; bpy.ops.object.join()
+        yz.name='oy_yuz'; yz.data.name='oy_yuz'; yz['tag']='yuz'
+        son=[yz]
         for o in ayri:
-            o.name='oy_'+o['_k']; o.data.name=o.name; o['tag']=o['_k']; son.append(o)
+            ad_=PAD.get(o['_k'],o['_k']); o.name='oy_'+ad_; o.data.name=o.name; o['tag']=ad_; son.append(o)
+        if os.environ.get('BS_TOY_IZ'):
+            for o in son:
+                vs=o.data.vertices; L=max(((vs[e.vertices[0]].co-vs[e.vertices[1]].co).length,e.index) for e in o.data.edges)
+                e=o.data.edges[L[1]]; print('İZKENAR',o.name,round(L[0],3),[round(x,3) for x in vs[e.vertices[0]].co],[round(x,3) for x in vs[e.vertices[1]].co])
+        ana=next(o for o in son if o.get('tag')=='ten'); s.bas_o=next(o for o in son if o.get('tag')=='bas')
+        print('oyuncak: saç son aralık itilen',SA.aralik_son(list(s.saclar.values()),s.bas_o,SA.ARALIK*olc))
         for o in son:
             if '_k' in o: del o['_k']
         for o in list(s.saclar.values())+list(s.ayakkabilar.values()): son.append(o)
@@ -989,8 +1016,7 @@ class Oyuncak:
         h_ank=bn['foot_r'].head_local.z-s.taban_z
         dz=E('BS_OY_DZ',h_ank-.09*k_+.004)
         s.M=M; s.I=OyIskelet(ao,avuc,dz); s.ao=ao; s.R=R_UE; s.gecici=[]; s.boy=1.0; s.stil={}
-        hg=ana.vertex_groups['head'].index
-        hvs=[v.co.copy() for v in ana.data.vertices if any(g.group==hg and g.weight>.6 for g in v.groups)]
+        hvs=[s.bas_o.matrix_world@v.co for v in s.bas_o.data.vertices]   # oyuncak başı (baş kemiğine rijit)
         hc_=sum(hvs,Vector())/len(hvs); s.I.bas_kur(hc_,sorted((p_-hc_).length for p_ in hvs)[int(.8*len(hvs))])
         # raket örnek noktaları (yerel çerçevede bir kez): çerçeve, şaft, sap; teller çerçevenin içinde kalır
         # raket ölçeği (2026-10-26): s=1,0 raketi 0,675 birim = oyunda 1,18 m yapıyordu (1,72 m oyuncunun yanında; serviste ve
@@ -1014,6 +1040,8 @@ class Oyuncak:
         s.anim_sade=E('BS_OY_ANIMSADE','.01')   # unity_fbx bake_anim_simplify_factor (oradaki not)
         s.C=Carpisma(ao,s.gorunen(),ry); s.cozum={}; s.ara_kare=True   # unity_fbx ara kareleri de kurar (Carpisma notu)
         print('oyuncak: bilek-taban',round(h_ank,4),'dz',round(dz,4))
+        if os.environ.get('BS_KEMIK_DOKUM'):   # iskelet denetimi: kemik dinlenme konumları (görünüm turunda iskelet değişmemeli)
+            json.dump({b.name:[list(map(lambda x: round(x,6),b.head_local)),list(map(lambda x: round(x,6),b.tail_local))] for b in ao.data.bones},open(os.environ['BS_KEMIK_DOKUM'],'w'),indent=0)
     def _avuc(s,k):
         """sap ekseni: el kemiği başından orta parmak köküne %55, avuç yönünde (yarım el kalınlığı + sap yarıçapı)"""
         pb=s.ao.pose.bones; h=pb[f'hand_{k}']; p=h.head+(h.tail-h.head)*.55   # el kemiğinin ucu = orta parmak kökü (sol parmak kemiği yok)

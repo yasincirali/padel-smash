@@ -18,7 +18,7 @@ SAC_IDS=('kisa','kazima','yan','atkuyrugu','topuz','afro','mohikan','anime','org
         'kirpi','ananas','uzay','pompadur','iki_orgu')   # 2026-10-30 Soyunma › Görünüm: eğlenceli saçlar (yasin)
 AYK_IDS=('klasik','hafif','yastik','bilekli','karbon')
 BANT_KAL=E('BS_OY_BANTKAL','.006')   # bandın deriden yüksekliği: saç bandın altında bu kalınlığa ezilir (gerçekte de ezer)
-BANT_SIK=E('BS_OY_BANTSIK','.013')   # bundan fazla ezmek gereken saçta bant gizlenir (afro, dikenler): ezik göze batar. 2026-10-27: 1,1 → 1,3 cm
+BANT_SIK=E('BS_OY_BANTSIK','.013')   # 2026-12-11 oyuncak turu: bant 7 mm aşağıda (BS_OY_BANT .050 → .043; konseptte alın kısa, bant kaşa yakın)   # bundan fazla ezmek gereken saçta bant gizlenir (afro, dikenler): ezik göze batar. 2026-10-27: 1,1 → 1,3 cm
 # (çocuk yüzü karışımında kafatası biçimi değişti, kısa/yan saçta ezme 0,9 → 1,2 cm; varsayılan saçta bant görünür kalsın)
 # Saç hacmi (2026-10-27, oyuncak oranı; yasin: "tıknaz sevimli karikatür"): iri başta gerçek kalınlıktaki kabuk kask gibi
 # ince duruyor, arkadan ve yüksek kameradan biçim okunmuyordu. Kabuk kalınlığı bant çizgisinin üstünde hv'ye çıkar
@@ -108,7 +108,7 @@ def kabuk(B,zh,kal_f,ad,yumusat=2,alt=.7,sirt=False):
     for i,c in enumerate(sinir): kd.insert(c,i)
     kd.balance()
     # hacim bandın üstünde artar (alt kenarda eski kalınlık): bant eski ezme payıyla oturur, kütle tepede ve tepe arkasında
-    bc=Vector((0,gm.y-.085,gm.z+E('BS_OY_BANT','.050'))); bz=Vector((0,-.30,1)).normalized()
+    bc=Vector((0,gm.y-.085,gm.z+E('BS_OY_BANT','.043'))); bz=Vector((0,-.30,1)).normalized()
     hvf=lambda c: 1+(_HV[0]-1)*_ss(.012,.045,(c-bc).dot(bz))   # bandın üst kenarından (yarı yükseklik 1,2 cm) başlar
     yeni_co=[(v,v.co+v.normal*kal_f(v.co.copy(),v.normal.copy(),kd.find(v.co)[2])*hvf(v.co)) for v in bm.verts]
     for v,c in yeni_co: v.co=c
@@ -250,24 +250,27 @@ def _sac_kur(B,sid):
         # 2026-12-11 padel konsepti (yasin'in seçtiği karakter sayfası): kısa ama bandın üstünde kabarık, iri ve dağınık tutamlar.
         # Kabuk kalın ve geniş oluklu (topak topak), üstüne bandın üst kenarından yukarıda kalan kalın tabanlı, uçta sivrilen ve
         # hafif kıvrılan 18 tutam. Tutam bandın bölgesine girmez (bant her saçta aynı yerde oturur; sikistir ek parçayı ezmez).
-        o=kabuk(B,cizgi(B,alin=.061),kal_kisa(B,T=.020,percem=.010,oluk=.0065,frek=(6,11)),'sac_kisa')
-        bm=bmesh.new(); bc=Vector((0,gm.y-.085,gm.z+E('BS_OY_BANT','.050'))); bz=Vector((0,-.30,1)).normalized(); yz=Vector((0,0,1))
-        TT=[(90,1,.040)]+[(70,5,.046)]+[(52,7,.046)]+[(36,7,.038)]
+        # 2. geçiş (2026-12-11 oyuncak turu, yasin: konseptteki yumuşak, yuvarlak taranmış tutamlar): 18 sivri altıgen alev
+        # yerine 13 iri, yuvarlak uçlu tutam (8 kenar, uç kapalı ve küt), hepsi aynı yöne (sağ arkaya) taranır; kabuk olukları
+        # geniş ve sığ (topak topak değil dalgalı). Saç çizgisi alında bandın altında kalır (bandın altından koyu çentik görünmesin).
+        o=kabuk(B,cizgi(B,alin=E('BS_OY_KISAALIN','.066')),kal_kisa(B,T=.020,percem=.004,oluk=.0040,frek=(5,8)),'sac_kisa',yumusat=3)
+        bm=bmesh.new(); bc=Vector((0,gm.y-.085,gm.z+E('BS_OY_BANT','.043'))); bz=Vector((0,-.30,1)).normalized(); yz=Vector((0,0,1))
+        tara=Vector((-.35,-.80,.25)).normalized()   # tarama yönü (konseptte tutamlar figürün sağ arkasına yatar)
+        TT=[(86,1,.070,0)]+[(64,6,.072,15)]+[(43,7,.064,0)]
         n_=0
-        for el,adet,Lk in TT:
+        for el,adet,Lk,az0 in TT:
             for k in range(adet):
-                az=360.*k/adet+el*1.7+(25 if el==38 else 0)
+                az=az0+360.*k/adet
                 p,n=B.yuzey(B.yon(az,el))
-                if (p-bc).dot(bz)<.024: continue   # bandın altı/içi: tutam yok
-                t1=n.cross(yz); t1=t1.normalized() if t1.length>1e-4 else Vector((1,0,0)); t2=n.cross(t1).normalized()
-                ph=n_*2.39+el*.05; n_+=1
-                # alev biçimli tutam: kalın taban, uca doğru kıvrılıp sivrilir; yarı yatık (dik diken taç gibi, ucu deriye dönen
-                # topak karnabahar gibi duruyordu: iki deneme, 2026-12-11)
-                d=(n*.85+(t1*math.cos(ph)+t2*math.sin(ph))*.55+yz*.30).normalized()
-                L=Lk*(.85+.3*((n_*7)%5)/4)
-                kv=(t1*math.cos(ph+1.5)+t2*math.sin(ph+1.5))*.012   # uç kıvrımı
-                yol=[p-n*.010,p+d*L*.33+n*.007,p+d*L*.66+n*.005+kv*.5,p+d*L+kv*1.3]
-                tup(bm,yol,[.025,.022,.014,0.],kenar=6)
+                if (p-bc).dot(bz)<.020: continue   # bandın altı/içi: tutam yok
+                n_+=1; ph=n_*2.39
+                t=tara-n*tara.dot(n); t=(t.normalized() if t.length>1e-3 else n.cross(yz).normalized())
+                t=(t+n.cross(t)*(.35*math.sin(ph))).normalized()   # her tutam biraz farklı yöne (dağınık ama tek akış)
+                L=Lk*(.85+.30*((n_*7)%5)/4)
+                # ikinci derece eğri: kökten dışa kalkar, uca doğru başın üstüne yatar (yumuşak kıvrım, sivri değil küt-yuvarlak uç)
+                P0,P1,P2=p-n*.010,p+n*L*.55,p+n*L*.42+t*L
+                yol=[P0*(1-u)**2+P1*2*u*(1-u)+P2*u*u for u in (0,.3,.55,.8,1.)]
+                tup(bm,yol,[.024,.025,.020,.012,.004],kenar=8)
         ek.append(_ek_nesne(bm,'sac_kisa_ek'))
     elif sid=='kazima':
         # ince kabuklarda taban payı 3,2 mm: gövde sonradan %18,5'e sadeleşir ve tepe eğrisinde tam çözünürlüklü deriden
@@ -505,7 +508,7 @@ def bant(B,mat,halka_r):
     bile alt kenar deriye 2 mm, saçlıda saçın içinde kalır). Eskisi varsayılan saçın üstüne ölçülüyordu: başka saçta
     ya havada ya gömülü kalırdı."""
     gm=B.gm
-    ez=Vector((0,-.30,1)).normalized(); cx=Vector((0,gm.y-.085,gm.z+E('BS_OY_BANT','.050')))
+    ez=Vector((0,-.30,1)).normalized(); cx=Vector((0,gm.y-.085,gm.z+E('BS_OY_BANT','.043')))
     pts=[B.P[i] for f in B.F['body'] for i in f if B.UW[i].get('head',0)>.8]
     yuk,kal=E('BS_OY_BANTYUK','.031'),.0050   # 2026-12-11 konsept: geniş limon bant (2,4 → 3,1 cm)
     o=halka_r('oy_bant',cx,ez,pts,yuk,kal,mat,'bant',n=32,pay=BANT_KAL,prof=[(-.5,-.9),(-.36,1),(.36,1),(.5,-.9)])

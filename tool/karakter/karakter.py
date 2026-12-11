@@ -951,11 +951,16 @@ if MODE=='konsept':
         a_=math.radians(az); e_=math.radians(el); d=Vector((math.sin(a_)*math.cos(e_),math.cos(a_)*math.cos(e_),math.sin(e_)))
         cam.location=Vector((0,0,zc))+d*4; cam.rotation_euler=(math.pi/2-e_,0,math.atan2(d.y,d.x)+math.pi/2)
     # sayfa duruşu: konseptteki gibi dik, kollar gövdenin yanında hafif açık; raket sağ elde aşağı-öne sarkar (BS_KONSEPT_HAZIR=1: padel hazır duruşu)
-    dur=CLIPS['p_hazir'][0] if os.environ.get('BS_KONSEPT_HAZIR') else D(READY,root=(0,0,0.455),lean=(0,0.02,0),twist=0,wrR=(0.25,0.07,0.31),elR=(1,-0.5,0.2),rk=(0.10,0.60,-0.79),rkFace=(1,0,0),
-        wrL=(-0.25,0.03,0.31),elL=(-1,-0.5,0.2),anR=(0.11,0.0,0.05),anL=(-0.11,0.0,0.05),knR=(0,1,0),knL=(0,1,0),look=(0,1,0))
+    # 2026-12-11 oyuncak turu: bacaklar dik ve sağlam (eski 0,455 kök dizleri büküp bacakları yay gibi açıyordu), kollar gövdeye yakın
+    dur=CLIPS['p_hazir'][0] if os.environ.get('BS_KONSEPT_HAZIR') else D(READY,root=(0,0,float(os.environ.get('BS_KONSEPT_KOK','0.50'))),lean=(0,0.01,0),twist=0,wrR=(0.21,0.05,0.33),elR=(1,-0.3,0.0),rk=(0.10,0.60,-0.79),rkFace=(1,0,0),
+        wrL=(-0.21,0.03,0.33),elL=(-1,-0.3,0.0),anR=(0.10,0.0,0.05),anL=(-0.10,0.0,0.05),knR=(0,1,0),knL=(0,1,0),look=(0,1,0))
     build(dur); hide_bands(False); set_mats(None)
     for ad_,az in (('on',0),('capraz',35),('yan',90),('arka',180)): kcam(az); render(f'{OUT}/yeni_{ad_}.png')
-    build(BJ_HIT); hide_bands(False); set_mats(None); kcam(30,10,.62); render(f'{OUT}/yeni_vurus.png')
+    # vuruş: padel smaçı (p_remate temas karesi); diz: alçak top / derin diz bükümü (lunge temas karesi); hazır: oyun duruşu
+    def kp(ad,n=None): c=CLIPS[ad]; return c[getattr(c,'hit',None) if n is None and getattr(c,'hit',None) is not None else (n or 0)]
+    build(kp('p_remate')); hide_bands(False); set_mats(None); kcam(30,10,.62); render(f'{OUT}/yeni_vurus.png')
+    build(kp(os.environ.get('BS_KONSEPT_DIZ','lunge'))); hide_bands(False); set_mats(None); kcam(55,10,.50); render(f'{OUT}/yeni_diz.png')
+    build(CLIPS['p_hazir'][0]); hide_bands(False); set_mats(None); kcam(20,10,.52); render(f'{OUT}/yeni_hazir.png')
     if os.environ.get('BS_KONSEPT_YAKIN'):
         build(dur); hide_bands(False); set_mats(None); cam.data.ortho_scale=.5; kcam(-15,6,.80); render(f'{OUT}/yeni_yuz.png')
     print('KONSEPT DONE'); sys.exit(0)

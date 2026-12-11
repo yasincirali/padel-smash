@@ -15,6 +15,9 @@
 //    eşyadan gelir (Gorunum, GameRoot.OyuncuKur); diğer üç sporcu takım görünümünde.
 //  - Konsept görünümü (2026-12-11, yasin'in karakter sayfası): forma üç parça (forma / panel / aksan), bileklik hep sağ bilekte,
 //    kafa bandı varsayılan; renk kuralı Gorunum'un altındaki notta.
+//  - Skin yapısı (2026-12-11, oyuncak turu; sözleşme docs/karakter_skin_yapisi.md): FBX parçaları "oy_<parça>__<parça>": bas ve ten
+//    (deri), yuz (göz/kaş/ağız atlası), forma/panel/aksan (üst), sort/sortserit (alt), corap, bilek, bant, sac_<biçim>, ayk_<model>
+//    (yuva 0 saya, 1 panel, 2 atlas). Eski tek atlas ağı "govde" de tanınır (eski FBX ile çalışsın).
 using System.Collections.Generic;
 using UnityEngine;
 using PadelSmash.Core;
@@ -50,6 +53,8 @@ namespace PadelSmash.Game
         // aksan lacivert olur (limon formada limon şerit kaybolurdu). Kafa bandı aksan rengi, bileklik lacivert (giyili aksesuar
         // rengi bunları ezer). Hepsi Build anında bir kez; kare başı tahsisat yok.
         static readonly Color LACIVERT = new Color(.043f, .086f, .188f), SAHA_MAVI = new Color(.102f, .373f, .769f), LIMON = new Color(.843f, .949f, .235f), KIRIK = new Color(.957f, .945f, .918f);
+        // Deri ve şort (2026-12-11 skin yapısı): eskiden atlastaydı; artık ayrı parça, bir skin ten/şort rengini yalnız burada değiştirir.
+        static readonly Color TEN = new Color(.918f, .714f, .557f), SORT = LACIVERT;
         static float Fark(Color a, Color b) { return Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b); }
         static Color Panel(Color c)
         {
@@ -92,20 +97,26 @@ namespace PadelSmash.Game
             var formaM = Kit.Lit(renk, .15f); var panelM = Kit.Lit(Panel(renk), .15f); var aksanM = Kit.Lit(aksan, .2f);
             var bantM = Kit.Lit(gor != null && gor.aksesuar == "bant" ? gor.aksRenk : aksan, .2f);
             var bilekM = Kit.Lit(gor != null && gor.aksesuar == "bileklik" ? gor.aksRenk : LACIVERT, .2f);
-            var aykM = new[] { Kit.Lit(KIRIK, .3f), govdeM };   // ayakkabı: yuva 0 saya (kırık beyaz), yuva 1 atlas (panel, taban, balıksırtı)
+            var tenM = Kit.Lit(TEN, .15f); var sortM = Kit.Lit(SORT, .15f); var corapM = Kit.Lit(KIRIK, .1f);
+            var aykM = new[] { Kit.Lit(KIRIK, .3f), Kit.Lit(SAHA_MAVI, .3f), govdeM };   // ayakkabı: yuva 0 saya (kırık beyaz), 1 yan panel + topuk (saha mavisi), 2 atlas (taban, bağcık, balıksırtı)
+            var aykEskiM = new[] { aykM[0], govdeM };   // eski FBX: iki yuva
             var sacM = Kit.Lit(Kit.Hex(SAC_RENK[kim % SAC_RENK.Length]), .2f); if (sacTx != null) sacM.mainTexture = sacTx;
             Renderer kafaR = null, sapR = null; int acik = 0; bool sacBulundu = false;
             foreach (var r in model.GetComponentsInChildren<Renderer>(true))
             {
                 string ad = r.gameObject.name, e = Etiket(ad); bool goster = true;
-                if (e == "govde") r.sharedMaterial = govdeM;
+                if (e == "govde" || e == "yuz") r.sharedMaterial = govdeM;
+                else if (e == "ten" || e == "bas") r.sharedMaterial = tenM;
+                else if (e == "sort") r.sharedMaterial = sortM;
+                else if (e == "sortserit") r.sharedMaterial = aksanM;   // şort yan şeridi takımın vurgu rengi (forma aksanıyla aynı malzeme)
+                else if (e == "corap") r.sharedMaterial = corapM;
                 else if (e == "forma") r.sharedMaterial = formaM;
                 else if (e == "panel") r.sharedMaterial = panelM;
                 else if (e == "aksan") r.sharedMaterial = aksanM;
                 else if (e == "bant") { goster = gor == null || gor.aksesuar == "bant"; if (goster) r.sharedMaterial = bantM; }   // "yok"/"bileklik": bant gizli
                 else if (e == "bilek") r.sharedMaterial = bilekM;   // 2026-12-11: sağ bilekte ter bilekliği kıyafetin parçası (konsept), aksesuar rengini değiştirir
                 else if (e == "sac") { goster = ad.StartsWith("sac_" + sac + "__"); if (goster) { r.sharedMaterial = sacM; sacBulundu = true; } }
-                else if (e == "ayakkabi") { goster = ad.StartsWith("ayk_klasik__"); if (goster && r.sharedMaterials.Length == 2) r.sharedMaterials = aykM; }
+                else if (e == "ayakkabi") { goster = ad.StartsWith("ayk_klasik__"); if (goster) { int n = r.sharedMaterials.Length; if (n == 3) r.sharedMaterials = aykM; else if (n == 2) r.sharedMaterials = aykEskiM; } }
                 else if (e == "cerceve") { kafaR = r; goster = false; }
                 else if (e == "grip") { sapR = r; goster = false; }
                 else if (e == "koyu" || e == "tel" || e == "tel2" || e == "tuy" || e == "mantar") goster = false;
