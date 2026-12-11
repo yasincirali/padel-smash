@@ -221,9 +221,11 @@ namespace PadelSmash.Game
                 mac.Guncelle(sdt);
                 Olaylar();
                 topV.Ciz(mac.top); gosterge.Ciz(mac);
-                for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac, i, sdt);
+                // gercekDt (2026-12-11): vuruş klibine geçiş gerçek zamanla ilerler; duraklama (sdt = 0) temas pozunu dondurur ama
+                // geçişi dondurmaz (eskiden 72 ms'lik smaç duraklamasında figür %94 eski pozda kalıyordu).
+                for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac, i, sdt, dt);
             }
-            else { topV.Ciz(mac.top); gosterge.Ciz(mac); for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac, i, 0); }
+            else { topV.Ciz(mac.top); gosterge.Ciz(mac); for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac, i, 0, 0); }
             // Sıra önemli: önce kamera tabanını yazar, sonra His sarsıntıyı üstüne ekler. İkisi de duraklatmada da çalışır
             // (Birdie 2026-12-07: duraklatılınca sönmeyen sarsıntı ekranı titretiyordu).
             kamera.Guncelle(mac, dt); his.Guncelle(dt);
@@ -234,12 +236,43 @@ namespace PadelSmash.Game
 
         // ---- Girdi: tek parmak. Birdie dersleri: parmak fingerId ile izlenir (GetTouch(0) kenardaki başparmağa takılır),
         // ölçüler 640 px referans yüksekliğe çevrilir ki küçük ve büyük ekranda aynı kaydırma aynı vuruşu versin. ----
+        // Gecikme bütçesi (2026-12-11, yasin: "swipe hareketlerimin birebir anında gecikme olmadan oyuncunun yapabilmesi ... arcade
+        // hava"). Parmaktan tepkiye yol: (1) eski Input dokunuşu karede bir kez okur (Update başı; ≤ 1 kare, kaçınılmaz); (2) jest
+        // tanıma; (3) Core vuruşu; (4) görünür salınım; (5) ses ve titreşim. Eskiden (2) parmak KALKINCA yapılıyordu: tanıma bütün
+        // kaydırmayı bekliyordu (60 Hz'de hızlı fiske ~100 ms, orta ~170 ms, yavaş lob ~400 ms). Birdie (GameRoot.ReadInput) parmak
+        // ekrandayken vurur: pencere açıkken 70 px + .45 px/ms geçen kaydırma o karede vuruştur, açılmadan geldiyse erken tampona
+        // girer. Şimdi aynısı: eşik geçildiği karede (fiske ~35 ms, orta ~60 ms, lob ~140 ms) kaydırma Core'a gider (Komit);
+        // parmağın sonraki hareketi o vuruşu değiştirmez. Top henüz erişimde değilse Core kaydırmayı tamponda tutar (Mac.Kaydir).
+        // Kalkışta yalnız eşiğe varmamış hareket değerlendirilir: dokunuş (güvenli vuruş), kısa/yavaş kaydırma ve servis (eski yol).
+        // Kavis: yay çizen kaydırma eşikte henüz yay okunmaz. Yol bükülmeye başladıysa (KOMIT_BUKUM) Komit yay belli olana (46°)
+        // ya da KOMIT_UZUN'a dek bekler: düz kaydırma anında, víbora/kesik için yay çizen oyuncu yalnız kendi çizdiği kadar bekler.
+        // Hız: eşikte son 90 ms'nin ortalaması hızlanan fiskeyi düşük okur (smaç bandeja olur); son 45 ms'nin hızıyla büyüğü alınır
+        // (Birdie'den bilerek sapma; sabit hızlı kaydırmada ikisi aynıdır).
+        // Servis parmak kalkınca kalır (Birdie gibi): zaman baskısı yok, hız bütün hareketten okunur.
+        const float KOMIT_PX = 70f, KOMIT_HIZ = .45f, KOMIT_BUKUM = 20f, KOMIT_UZUN = 150f, KAVIS_ACI = 46f;
         struct Iz { public float x, y, t; }
-        readonly List<Iz> iz = new List<Iz>(64); int parmak = -1; bool basili; Vector2 basYer; float basT;
+        readonly List<Iz> iz = new List<Iz>(64); int parmak = -1; bool basili, komit; Vector2 basYer; float basT;
+
+        // Ekran turu için sentetik parmak (-bsekran; oyunda hiç kurulmaz): gerçek dokunuş yolunun (Isle) aynısından geçer.
+        bool turParmak, turBasili, turOnce; Vector2 turYer;
+        public void TurParmak(Vector2 ekran, bool bas) { turParmak = true; turYer = ekran; turBasili = bas; }
+        public void TurParmakBitir() { turParmak = false; turBasili = turOnce = false; }
+        public Vector2 TopEkran() { var p = cam.WorldToScreenPoint(Kit.W(mac.top.x, mac.top.y, mac.top.z)); return new Vector2(p.x, p.y); }
+
+        // Gecikme ölçümü (ekran turu ve tanı; oyunu etkilemez): dokunuştan Komit'e ve Komit'ten oyuncunun Vurus olayına kare sayısı.
+        public int TaniKomitKare = -1, TaniTemasKare = -1, TaniOlcum, TaniTamponlu; public float TaniKomitMs;
+        int dokunKare, komitKare; bool olcBekle;
+        public string GecikmeTani() { return "komit_kare " + TaniKomitKare + " (" + TaniKomitMs.ToString("0") + " ms) temas_kare " + TaniTemasKare + " olcum " + TaniOlcum + " tamponlu " + TaniTamponlu + " · core tampon alinan " + mac.TamponAlinan + " vuran " + mac.TamponVuran + " dusen " + mac.TamponDusen; }
 
         void Girdi()
         {
-            Vector2 pos = Vector2.zero; bool down = false, up = false;
+            if (turParmak)
+            {   // sentetik parmak: basıldı / sürüyor / kalktı geçişleri gerçek dokunuşla aynı
+                bool down = turBasili && !turOnce, up = !turBasili && turOnce; turOnce = turBasili;
+                if (turBasili || up) Isle(turYer, down, up);
+                return;
+            }
+            Vector2 pos = Vector2.zero; bool d = false, u = false;
             if (Input.touchCount > 0)
             {
                 for (int i = 0; i < Input.touchCount; i++)
@@ -247,8 +280,8 @@ namespace PadelSmash.Game
                     var t = Input.GetTouch(i);
                     if (parmak < 0 && t.phase == TouchPhase.Began) parmak = t.fingerId;
                     if (t.fingerId != parmak) continue;
-                    pos = t.position; down = t.phase == TouchPhase.Began; up = t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled;
-                    Isle(pos, down, up); if (up) parmak = -1; return;
+                    pos = t.position; d = t.phase == TouchPhase.Began; u = t.phase == TouchPhase.Ended || t.phase == TouchPhase.Canceled;
+                    Isle(pos, d, u); if (u) parmak = -1; return;
                 }
                 return;
             }
@@ -262,30 +295,82 @@ namespace PadelSmash.Game
         {
             float k = 640f / Mathf.Max(1, Screen.height), ms = Time.unscaledTime * 1000f;
             var p = new Iz { x = ham.x * k, y = (Screen.height - ham.y) * k, t = ms };   // y aşağı artar (Core: yukarı kaydırma dy < 0)
-            if (down) { iz.Clear(); basili = true; basYer = new Vector2(p.x, p.y); basT = ms; if (mac.faz == Faz.Bitti) { basili = false; return; } }   // maç bitti: sonuç kartı gelir
+            if (down) { iz.Clear(); basili = true; komit = false; basYer = new Vector2(p.x, p.y); basT = ms; dokunKare = Time.frameCount; if (mac.faz == Faz.Bitti) { basili = false; return; } }   // maç bitti: sonuç kartı gelir
             if (!basili) return;
             if (iz.Count < 64) iz.Add(p); else iz[63] = p;
-            if (!up) return;
-            basili = false; if (iz.Count == 0) return;
-            // Son 90 ms'nin vektörü ve hızı (Birdie SwipeVec).
-            var son = iz[iz.Count - 1]; var a = iz[0];
-            for (int i = 0; i < iz.Count; i++) if (son.t - iz[i].t <= 90) { a = iz[i]; break; }
-            float sure = Mathf.Max(16, son.t - a.t), dx = son.x - a.x, dy = son.y - a.y, hiz = Mathf.Sqrt(dx * dx + dy * dy) / sure;
+            if (!up) { if (!komit && mac.faz == Faz.Ralli) KomitDene(); return; }
+            basili = false; if (iz.Count == 0 || komit) return;   // vuruş parmak kalkmadan gitti; kalkış onu değiştirmez
+            float dx, dy, hiz; Vektor(90, out dx, out dy, out hiz);
+            var son = iz[iz.Count - 1];
             float toplam = Vector2.Distance(basYer, new Vector2(son.x, son.y));
             bool tap = toplam < 12 && ms - basT < 260;
-            // Kavis: kaydırmanın ilk ve son yarısının yönü 0,8 rad'dan fazla ayrışıyorsa kesik (víbora / slice).
-            bool kavis = false;
-            if (iz.Count >= 6)
-            {
-                var o = iz[iz.Count / 2]; var b = iz[0];
-                float a1 = Mathf.Atan2(o.y - b.y, o.x - b.x), a2 = Mathf.Atan2(son.y - o.y, son.x - o.x);
-                kavis = Mathf.Abs(Mathf.DeltaAngle(a1 * Mathf.Rad2Deg, a2 * Mathf.Rad2Deg)) > 46 && toplam > 40;
-            }
+            // Kavis (kalkışta): ilk ve son yarının yönü 46°'den fazla ayrışıyorsa kesik (víbora / slice); eski kural birebir.
+            bool kavis = iz.Count >= 6 && toplam > 40 && Bukum() > KAVIS_ACI;
             if (mac.faz == Faz.ServisBekle) { if (!tap) mac.KaydirServis(dx, dy, hiz); return; }
-            // İsabet: dokunuşun başladığı yer topun ekrandaki yerine ne kadar yakın.
+            Gonder(dx, dy, hiz, tap, kavis);
+        }
+
+        // Parmak ekrandayken: eşik geçildiyse kaydırma şimdi gider (yukarıdaki not).
+        void KomitDene()
+        {
+            var son = iz[iz.Count - 1]; float far = Vector2.Distance(basYer, new Vector2(son.x, son.y));
+            if (far < KOMIT_PX) return;
+            float dx, dy, hiz, hx, hy, hk; Vektor(90, out dx, out dy, out hiz); Vektor(45, out hx, out hy, out hk);
+            hiz = Mathf.Max(hiz, hk);
+            if (hiz < KOMIT_HIZ) return;
+            float bukum = Bukum(); bool kavis = bukum > KAVIS_ACI;
+            if (!kavis && bukum > KOMIT_BUKUM && far < KOMIT_UZUN) return;   // yay çiziliyor: belli olsun
+            komit = true; Gonder(dx, dy, hiz, false, kavis);
+        }
+
+        // Son "pencere" ms'nin vektörü ve hızı (Birdie SwipeVec; 90 ms).
+        void Vektor(float pencere, out float dx, out float dy, out float hiz)
+        {
+            var son = iz[iz.Count - 1]; var a = iz[0];
+            for (int i = 0; i < iz.Count; i++) if (son.t - iz[i].t <= pencere) { a = iz[i]; break; }
+            float sure = Mathf.Max(16, son.t - a.t); dx = son.x - a.x; dy = son.y - a.y; hiz = Mathf.Sqrt(dx * dx + dy * dy) / sure;
+        }
+        // Yolun bükülmesi (derece): ilk yarı ile son yarının yön farkı. Yarılardan biri 12 px'ten kısaysa ölçülemez (0): titreyen
+        // parmak düz kaydırmayı bekletmesin.
+        float Bukum()
+        {
+            int n = iz.Count; if (n < 3) return 0;
+            var b = iz[0]; var o = iz[n / 2]; var son = iz[n - 1];
+            float x1 = o.x - b.x, y1 = o.y - b.y, x2 = son.x - o.x, y2 = son.y - o.y;
+            if (x1 * x1 + y1 * y1 < 144 || x2 * x2 + y2 * y2 < 144) return 0;
+            return Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2(y1, x1) * Mathf.Rad2Deg, Mathf.Atan2(y2, x2) * Mathf.Rad2Deg));
+        }
+
+        // Kort yönü (2026-12-11; Birdie GameRoot.Yonlu 2026-11-22, yasin: "nereye yapıldıysa vuruş o directiona"). Core yönü ekran
+        // oranından okur: r = dx / max(50, |dy|), hedef x = top.x + r · .75 · (hedef y − top.y). .75 kabaca 46° eğimin kısaltmasıdır
+        // ve yalnız ekranın ortasında doğrudur: kenarda perspektif çizgileri içe eğilir, yan çizgiye paralel (içe eğik) kaydırma
+        // çapraz gidiyordu. Şimdi topun zemindeki izdüşümünden parmak yönünde %8 ekran boyu ilerideki noktanın kort karşılığı alınır
+        // ve Core'un formülü o kort yönünü verecek dx'e çevrilir; Core, eşikler ve ±1,3 sınırı (≈ 44° kort açısı) değişmez. Yalnız
+        // ileri (yukarı) kaydırmada; aşağı/yana çekişte eski ekran oranı (Birdie ile aynı).
+        float KortYonu(float dx, float dy)
+        {
+            float l = Mathf.Sqrt(dx * dx + dy * dy); if (dy > -1 || l < 1 || mac.s[0].taraf != 0) return dx;
+            Vector3 g = cam.WorldToScreenPoint(Kit.W(mac.top.x, mac.top.y, 0)); if (g.z <= 0) return dx;
+            float kk = Screen.height * .08f / l;   // ref px (y aşağı) → ekran (y yukarı): dy işaret değiştirir
+            Ray ray = cam.ScreenPointToRay(new Vector3(g.x + dx * kk, g.y - dy * kk, 0));
+            if (ray.direction.y > -1e-4f) return dx;
+            Vector3 w = ray.origin + ray.direction * (-ray.origin.y / ray.direction.y);
+            float ileri = w.z - mac.top.y; if (ileri < .05f) return dx;   // taraf 0'ın ilerisi +y (dünya z)
+            return (w.x - mac.top.x) / ileri / .75f * Mathf.Max(50, Mathf.Abs(dy));
+        }
+
+        // Kaydırmayı Core'a ver. İsabet: dokunuşun başladığı yer topun ekrandaki yerine ne kadar yakın (gönderildiği an).
+        void Gonder(float dx, float dy, float hiz, bool tap, bool kavis)
+        {
+            float k = 640f / Mathf.Max(1, Screen.height);
             Vector3 ts = cam.WorldToScreenPoint(Kit.W(mac.top.x, mac.top.y, mac.top.z));
             float mesafe = Vector2.Distance(basYer, new Vector2(ts.x * k, (Screen.height - ts.y) * k));
-            mac.Kaydir(new Kaydirma { dx = dx, dy = tap ? -1 : dy, speed = hiz, dist = mesafe, R = 46, tap = tap, curved = kavis });
+            bool vurdu = mac.Kaydir(new Kaydirma { dx = tap ? dx : KortYonu(dx, dy), dy = tap ? -1 : dy, speed = hiz, dist = mesafe, R = 46, tap = tap, curved = kavis });
+            TaniKomitKare = Time.frameCount - dokunKare; TaniKomitMs = Time.unscaledTime * 1000f - basT; komitKare = Time.frameCount;
+            olcBekle = vurdu || mac.TamponVar;
+            // Tampondaki kaydırma (top birkaç kare sonra erişime girecek): parmak hemen hafif bir tık hisseder, vuruşun kendisi
+            // temasta gelir. Anında vuran kaydırmada vuruş titreşimi zaten bu karede (His temas başına tek çağrı).
+            if (!vurdu && mac.TamponVar) { his.Komit(); TaniTamponlu++; }
         }
 
         // ---- Olaylar: Core kuyruğu → ses + yazı. (His kanalı Birdie Yerel taşınınca aynı yere bağlanır.) ----
@@ -300,6 +385,7 @@ namespace PadelSmash.Game
                     case Ev.Vurus:
                     {   // üç kanal tek yerden (His): vuruş türü + el + cam çıkışı ses, titreşim ve görseli seçer
                         var sv = mac.s[e.kim];
+                        if (e.kim == 0 && olcBekle && e.vurus != Vurus.Servis) { olcBekle = false; TaniTemasKare = Time.frameCount - komitKare; TaniOlcum++; }
                         if (sv.insan) his.Zamanlama(e.jest != Jest.Yok ? e.kalite : e.isabet == Isabet.TamOrta ? 1f : e.isabet == Isabet.Iyi ? .5f : 0f);   // Vurus'tan ÖNCE: perde ve titreşim ona göre
                         his.Vurus(e.vurus, sv.ters, sv.duvarCikisi, e.a, Kit.W(e.x, e.y, e.z), sv.insan);
                         // Güç vuruşu (üç tam zamanlamadan sonraki vuruş): kısa yazı + sarsıntı; ses/titreşim His'in sert vuruş kanalından.

@@ -48,6 +48,9 @@ namespace PadelSmash.Core
         public float split;               // rakip vururken küçük sıçrama (1 → 0)
         public bool duvarCikisi;          // son vuruş cam sonrası alındı (klip seçimi)
         public Jest jest; public bool kesik;   // son vuruşun kaydırma sınıfı ve kesik (slice) olup olmadığı (2026-12-10)
+        // Son vuruşun istenen hedefi (sapmasız; 2026-12-11 girdi gecikmesi turu): görünüm gövdeyi vuruş anında bu yöne çevirir
+        // (yasin "kaydırmam birebir, anında"; parmağın yönü gövdede de okunsun). Yalnız görünüm okur, oyun mantığı kullanmaz.
+        public float hedefX, hedefY;
     }
 
     public class MacAyar
@@ -166,7 +169,7 @@ namespace PadelSmash.Core
 
         void ServisKur(float bekle)
         {
-            faz = Faz.ServisBekle; araT = bekle; servisHak = 2; ralliVurus = 0; alan = -1;
+            faz = Faz.ServisBekle; araT = bekle; servisHak = 2; ralliVurus = 0; alan = -1; tamponVar = false;
             int st = skor.ServisciTaraf; servisci = st * 2 + skor.ServisciOyuncu; bool sag = skor.ServisSagdan;
             for (int i = 0; i < 4; i++) s[i].yanX = SagX(s[i].taraf) * (s[i].no == 0 ? 1 : -1);
             // Servis atan o sayıda attığı yanda kalır; ortağı öbür yarıyı alır.
@@ -243,6 +246,9 @@ namespace PadelSmash.Core
             birikim += dt * pencereK; int n = 0;
             while (birikim >= Top.DT && n++ < 16) { birikim -= Top.DT; Adim(); }
             if (birikim > Top.DT) birikim = 0;   // uzun kare (duraklama dönüşü): arayı kapatmaya çalışma
+            // Erken kaydırma tamponu gerçek zamanla yaşlanır (pencere çarpanı uygulanmaz: insanın tepki payı gerçek zamandadır).
+            // Bu karenin adımları tamponu zaten denedi; süre bittiyse kaydırma "erken" ıskadır (TamponDus).
+            if (tamponVar) { tamponYas += dt; if (tamponYas > TamponSure) TamponDus(); }
             top.araOran = Clamp(birikim / Top.DT, 0, 1); top.zamanK = pencereK;   // yalnız sunum (TopView ara değerleme)
         }
 
@@ -270,6 +276,8 @@ namespace PadelSmash.Core
                         if (kesikBonus && t.yuzey == Yuzey.Zemin) { KesikSekme(top); kesikBonus = false; }
                         if (t.yuzey == Yuzey.Bant || t.yuzey == Yuzey.File) Tahmin();   // file topun yolunu değiştirdi
                     }
+                    // Erken kaydırma tamponu (2026-12-11): erişime girdiği İLK 240 Hz örnekte vurulur, YZ'den önce (oyuncunun isteği).
+                    if (tamponVar) { bool tuz; if (Erisim(s[0], out tuz)) { tamponVar = false; TamponVuran++; KaydirmaKaydi(); KaydirVur(tamponSw, tuz, true); if (faz != Faz.Ralli) break; } }
                     if (alan >= 0) { var a = s[alan]; if (!a.insan || ayar.insanBot) YzVurusDene(a); }
                     // Güvenlik: hakemin karar veremediği bir durumda (olmamalı) ralli asılı kalmasın.
                     if (top.durdu && kural.canli) { durTemas.x = top.x; durTemas.y = top.y; KararUygula(kural.TemasAl(ref durTemas) == Karar.Yok ? Karar.Let : Karar.Sayi); }
@@ -298,6 +306,8 @@ namespace PadelSmash.Core
 
         void KararUygula(Karar kr)
         {
+            // Sayı bitti ama bekleyen kaydırma vuramadı: ıskadır, göstergede yazılsın ("Erken"/"Geç"; eskiden kaydırma anında yazılırdı).
+            if (tamponVar) TamponDus();
             alan = -1; pencereAcik = false;
             if (kr == Karar.Let) { Yay(Ev.Let, kural.vuran, top.x, top.y, top.z, 0); faz = Faz.ServisBekle; araT = .7f; HazirSifirla(); return; }
             if (kr == Karar.ServisHata)
@@ -339,6 +349,10 @@ namespace PadelSmash.Core
         void Vur(Sporcu a, Vurus tur, float tx, float ty, float guc, float sapma, Isabet isabet, float spin = float.NaN, float dikeyK = .8f, Jest jest = Jest.Yok, float kalite = 0, float payEk = 0, float zayif = 0, bool gucVurus = false, bool fileHata = false)
         {
             bool servis = tur == Vurus.Servis;
+            // Kim vurursa vursun bekleyen erken kaydırma düşer (2026-12-11): ortak topu aldıysa ya da oyuncu zaten vurduysa o kaydırma
+            // bu topa aitti; sessiz düşer (ıska yazılmaz, çünkü top oyuncunun erişimine hiç girmedi).
+            tamponVar = false;
+            a.hedefX = tx; a.hedefY = ty;
             // 2026-12-10 kural denetimi: hakemin vuruş kararı (file üstünden vuruş, çift vuruş, bekleyen let) artık uygulanır;
             // eskiden dönüş değeri yok sayılıyordu, karar çıksa canli kapanır ama top uçmaya devam ederdi (ralli asılı kalırdı).
             a.duvarCikisi = !servis && kural.duvarSonrasi;
@@ -713,15 +727,95 @@ namespace PadelSmash.Core
             return HizZor() + (uz ? .45f : 0) + OyuncuBaski() * .8f + (kural.sek == 0 && top.z < .7f ? .5f : 0) + (kural.duvarSonrasi ? .2f : 0);
         }
 
+        // ---- Erken kaydırma tamponu (2026-12-11, yasin: "swipe hareketlerimin birebir anında gecikme olmadan oyuncunun
+        // yapabilmesi ... arcade hava") ----
+        // Eskiden top erişimde değilken gelen kaydırma ıskaydı. Görünüm artık kaydırmayı parmak kalkınca değil, eşiği geçtiği
+        // anda (~40–60 ms) gönderir; bu, vuruşu parmak hareketinin başına çeker, yani kaydırmalar ortalama daha erken gelir.
+        // Birdie U3 (2026-10-31, GameRoot erkenSw): pencere açılmadan yapılan belirgin kaydırma saklanır, pencere ERKEN_MS içinde
+        // açılırsa vuruş olur; Kolay 120 ms, Usta 80 ms (yasin cihazda bu hisle "tam içime sinen" dedi). Padelde aynı değerler,
+        // Yarı yardımlı arada. Süre GERÇEK zamandır (Guncelle'nin dt'si, pencere çarpanından önce): tolerans insanın tepki
+        // dağılımına verilir, top ne kadar yavaşlarsa yavaşlasın aynı kalır.
+        // Kurallar:
+        //  - Top erişimdeyse kaydırma aynı çağrıda vurur (aynı Tik; değişmedi).
+        //  - Değilse ve top oyuncuya geliyorsa saklanır; topun erişime girdiği İLK 240 Hz örnekte (Adim) vurulur. Görünüm bu sürede
+        //    vuruş klibinin hazırlığını hemen oynatır (TamponVar/TamponKalan), gövde topa yetişir.
+        //  - Erken vuruş en çok Iyi'dir (tam orta yok; Birdie'de de "good"): tampon zamanlamayı bağışlar, ödüllendirmez (İ4:
+        //    zamanlama yetenekten önemli). Gösterge "Erken" yazar (sonKaydirmaBolge −1), oyuncu yine öğrenir.
+        //  - Top tampon süresi içinde erişime giremeyecekse (tahmin dizisi, YakindaErisilir) kaydırma hemen ıskadır: erken ise
+        //    "Erken", top uzaklaşıyorsa "Geç" bekletmeden yazılır. Tamponda süre dolarsa da "Erken" ıskadır (TamponDus).
+        //  - Topa başkası (ortak) vurursa sessiz düşer; sayı biterse ıska yazılır.
+        // Bot maçlarının oyuncu botu yalnız erişimdeyken kaydırır: tampon BotMac denge bantlarını değiştirmez (core_test ölçer).
+        public static readonly float[] TAMPON_SN = { .12f, .10f, .08f };   // Yardımlı, Yarı, Pro (gerçek sn)
+        public float TamponSure { get { return TAMPON_SN[(int)ayar.yardim]; } }
+        bool tamponVar; Kaydirma tamponSw; float tamponYas; AtisPlani tamponPlan;
+        public bool TamponVar { get { return tamponVar; } }
+        public float TamponYas { get { return tamponYas; } }
+        public AtisPlani TamponPlani { get { return tamponPlan; } }   // görünüm: hazırlık klibi ve gövde yönü (temas anında tür yeniden hesaplanır)
+        // Temasa kalan tahmini oyun saniyesi (görünümün hazırlık klibi için): plan oyuncununsa erişimin başına, değilse 0.
+        public float TamponKalan { get { return !tamponVar ? 0 : alan == 0 && planYetisir ? Math.Max(0, planErisBas - saat) : 0; } }
+        public int TamponAlinan, TamponVuran, TamponDusen;   // tanı (ekran turu, core_test): tampona giren, oradan vuran, süresi dolan
+
+        bool PlanliKaydirma { get { return alan == 0 && planYetisir && faz == Faz.Ralli; } }
+        // Gösterge (yalnız okunur): kaydırmanın plana göre zamanı, vursa da vurmasa da. Oyun durumu değişmez. Tamponlu kaydırmada
+        // kaydırma sonuçlandığı anda (vuruş ya da süre dolması) yazılır ki "Erken" yazısı ancak gerçekten ıskaysa çıksın.
+        void KaydirmaKaydi()
+        {
+            bool planli = PlanliKaydirma;
+            sonKaydirmaNo++; sonKaydirmaVurdu = false; sonKaydirmaFark = planli ? saat - planT : float.NaN;
+            sonKaydirmaBolge = !planli ? 0 : saat < planErisBas ? -2 : saat < planTamBas ? -1 : saat <= planTamSon ? 0 : saat <= planErisSon ? 1 : 2;
+        }
+        bool TampondaBekler()
+        {
+            if (ayar.insanBot || faz != Faz.Ralli || !kural.canli || kural.vuran == 0 || top.disarda) return false;
+            if (kural.servis && Karsilayan() != s[0]) return false;
+            return YakindaErisilir(TamponSure * Math.Max(.05f, pencereK));
+        }
+        // Top önümüzdeki "sure" oyun saniyesinde oyuncunun erişimine girecek mi (tahmin dizisinden, Erisim'in koşullarıyla; .1 m
+        // pay). Oyuncunun o andaki yeri: durma noktasına (tx, ty) azami hızla gidiyor varsayılır (Yuru'nun ivme sınırı yok sayılır:
+        // cömert). Pencere çarpanı şimdiki değerinde alınır (ağır çekim derinleşirse gerçek oyun süresi daha kısa). Kesin karar yine
+        // Adim'deki Erisim ve tamponun süresidir; bu yalnız "hiç şansı yok" kaydırmayı beklemeden ıska yazar: erken ise "Erken",
+        // top erişilebilir kısmını geçtiyse "Geç". İlk sürüm planErisBas'a bakıyordu: top planlanan temastan önce de erişimden
+        // geçebiliyor (lobun inişi, sekmeden önce uzanma halkası), o zaman tampon haksız yere reddediyordu (core_test tampon, 12
+        // topun 7'si); yaklaşma ölçütü de yetmedi (inen top yatayda uzaklaşırken alçalıp uzanma halkasına giriyor).
+        bool YakindaErisilir(float sure)
+        {
+            if (pN == 0) return true;
+            var a = s[0]; int y = (int)ayar.yardim; float r1 = ERISIM_IC[y] + .1f, r2 = ERISIM_DIS[y] + .1f;
+            float ex = a.tx - a.x, ey = a.ty - a.y, el = Hyp(ex, ey);
+            int i0 = Math.Max(0, (int)((saat - pBas) / TDT) - 1), i1 = Math.Min(pN - 1, i0 + (int)(sure / TDT) + 2);
+            for (int i = i0; i <= i1; i++)
+            {
+                float t = pBas + (i + 1) * TDT - saat; if (t < -TDT) continue;
+                if (Kort.TarafOf(py[i]) != 0 || pz[i] < .15f || pz[i] > 2.9f) continue;
+                if (kural.servis && psek[i] == 0) continue;
+                float yol = el > 1e-3f ? Math.Min(el, a.hiz * Math.Max(0, t)) / el : 0;
+                float d = Hyp(px[i] - (a.x + ex * yol), py[i] - (a.y + ey * yol));
+                if (d <= r1 || (d <= r2 && pz[i] < 1.4f)) return true;
+            }
+            return false;
+        }
+        void TamponDus()
+        {
+            tamponVar = false; TamponDusen++;
+            KaydirmaKaydi(); if (PlanliKaydirma && sonKaydirmaBolge > -2 && saat < planErisSon) sonKaydirmaBolge = -2;   // erişime giremeden bitti: "Erken"
+        }
+
         public bool Kaydir(Kaydirma sw)
         {
             var a = s[0]; bool uz;
-            // Gösterge (yalnız okunur): kaydırmanın plana göre zamanı, vursa da vurmasa da. Oyun durumu değişmez.
-            bool planli = alan == 0 && planYetisir && faz == Faz.Ralli;
-            sonKaydirmaNo++; sonKaydirmaVurdu = false; sonKaydirmaFark = planli ? saat - planT : float.NaN;
-            sonKaydirmaBolge = !planli ? 0 : saat < planErisBas ? -2 : saat < planTamBas ? -1 : saat <= planTamSon ? 0 : saat <= planErisSon ? 1 : 2;
-            if (!Erisim(a, out uz)) return false;
-            var p = KaydirmaPlani(sw); float kalite; Isabet q = IsabetOku(sw, uz, out kalite); float zaman = kalite;
+            if (Erisim(a, out uz)) { tamponVar = false; KaydirmaKaydi(); return KaydirVur(sw, uz, false); }
+            if (TampondaBekler()) { tamponVar = true; tamponSw = sw; tamponYas = 0; tamponPlan = KaydirmaPlani(sw); TamponAlinan++; return false; }
+            tamponVar = false; KaydirmaKaydi(); return false;
+        }
+
+        // Kaydırmanın vuruşa dönüşü (Kaydir'dan anında, Adim'den tampon). erken: tampondan, en çok Iyi.
+        bool KaydirVur(Kaydirma sw, bool uz, bool erken)
+        {
+            var a = s[0];
+            var p = KaydirmaPlani(sw); float kalite; Isabet q = IsabetOku(sw, uz, out kalite);
+            if (erken && q == Isabet.TamOrta) { q = Isabet.Iyi; kalite = .74f; }
+            if (erken && PlanliKaydirma && saat < planTamBas) sonKaydirmaBolge = -1;   // gösterge: "Erken" (vurdu); tam orta aralığından sonra vurduysa kendi bölgesi
+            float zaman = kalite;
             int y = (int)ayar.yardim; bool kisa = Atis.Tanim(p.tur).derin < 4f;
             // Uyumsuz jest kaliteyi düşürür; Yardımlı'da "kötü yok" kuralı sürer (acemi cezalandırılmaz, Iyi bandında kalır).
             float uyum = Uyumsuzluk(p, uz, p.guvenli);

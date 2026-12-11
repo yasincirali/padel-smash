@@ -200,6 +200,12 @@ namespace PadelSmash.Game
             if (tikKlip != null) tikKaynak.PlayOneShot(tikKlip);
             HapIste(Hap.Hafif, .3f, Hap.Yok, 0);
         }
+        // Kaydırma alındı tıkı (2026-12-11, girdi gecikmesi turu): kaydırma eşiği geçtiği anda Core'a gider; top henüz erişimde değilse
+        // tampondadır ve vuruş birkaç kare (≤ 120 ms) sonra temasta gelir. Parmak o arada "anlaşıldı"yı hissetsin diye çok hafif
+        // yumuşak darbe; ses yok (vuruş sesi temasın kendisidir, iki "tok" yanlış okunur). Birdie'de tampon sessizdir; padelde
+        // vuruşun görünür hazırlığı (SporcuView) ile birlikte tık, eşik anını elde de işaretler. Hareketi azalt titreşimi kesmez.
+        // Temas aynı karede gelirse (HapIste karede en güçlüsünü seçer) bu tık vuruş darbesinin içinde kaybolur: çift darbe olmaz.
+        public void Komit() { HapIste(Hap.Yumusak, .22f, Hap.Yok, 0); }
         // Gösterge için: hareketi azalt açık mı (genişleyen/nabız atan süs kapanır, bilgi taşıyan halka kalır).
         public bool Azalt { get { return azalt; } }
 

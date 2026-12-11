@@ -29,6 +29,7 @@ namespace PadelSmash.Game
 
         public static Sfx Build(Transform parent)
         {
+            SesArabellek();   // ilk AudioSource ve AudioClip'ten ÖNCE (Reset ses sistemini yeniden kurar)
             var g = new GameObject("ses"); g.transform.SetParent(parent, false); var s = g.AddComponent<Sfx>();
             s.yakin = new AudioSource[YAKIN_N]; s.uzak = new AudioSource[UZAK_N];
             for (int i = 0; i < YAKIN_N; i++) s.yakin[i] = Kaynak(g);
@@ -43,6 +44,23 @@ namespace PadelSmash.Game
             s.zemin = s.ZeminSesi(); s.cam = s.CamSesi(); s.file = s.FileSesi(); s.isabet = s.IsabetSesi();
             s.tel = new AudioClip[] { s.TelSesi(1), s.TelSesi(2) };
             return s;
+        }
+
+        // Ses arabelleği (2026-12-11, girdi gecikmesi turu; Birdie Kalite.SesArabellek 2026-11-06 kararının karşılığı). Vuruş sesi
+        // önceden sentezli ve temas karesinde Play ile çalıyor (kuyruk yok); kalan gecikme DSP arabelleğinde. Unity'nin varsayılan
+        // arabelleği iOS'ta 1024 örnek (48 kHz'de ~21 ms, karışım için iki arabellek ~43 ms); titreşim yerel çağrıyla anında
+        // geldiği için ses elde hissedilen darbenin gerisinde kalıyordu. 256 örnek ≈ 5 ms. AudioManager.asset depoda yok
+        // (varsayılan), ayar koddan: Sfx.Build ilk ses nesnesinden önce çağırır. Birdie zayıf cihazda (kalite basamağı 0) çıtırtı
+        // riski yüzünden dokunmaz; padelde kalite basamağı yok, karşılığı 3 GB altı bellek (iPhone 8 ve öncesi sınıfı, tahmin).
+        // Zaten ≤ 256 ise dokunulmaz. Cihazda doğrulanmadı: çıtırtı duyulursa eşik yükseltilir ya da 512'ye çıkılır.
+        public static string ArabellekTani = "";
+        static void SesArabellek()
+        {
+            var c = AudioSettings.GetConfiguration(); int once = c.dspBufferSize;
+            if (SystemInfo.systemMemorySize > 0 && SystemInfo.systemMemorySize < 3000) { ArabellekTani = once + " (zayıf cihaz, değişmedi)"; return; }
+            if (once > 0 && once <= 256) { ArabellekTani = once + " (değişmedi)"; return; }
+            c.dspBufferSize = 256; bool ok = AudioSettings.Reset(c);
+            ArabellekTani = once + " -> " + AudioSettings.GetConfiguration().dspBufferSize + (ok ? "" : " (Reset reddedildi)") + " @ " + AudioSettings.outputSampleRate + " Hz";
         }
 
         static AudioSource Kaynak(GameObject g)

@@ -192,26 +192,56 @@ namespace PadelSmash.Game
         static float TemasT(string k) { Klip c; if (klipler == null || !klipler.TryGetValue(k, out c) || c.poses < 2) return .3f; return (c.last - c.first) / FPS * c.hitK / (c.poses - 1f); }
         static bool Dongu(string k) { Klip c; return klipler != null && klipler.TryGetValue(k, out c) && c.loop; }
         static float Smooth(float u) { u = Mathf.Clamp01(u); return u * u * (3 - 2 * u); }
-
-
-        public void Ciz(Mac mac, int i, float dt)
+        float NisanAci(Sporcu s, float hx, float hy)
         {
+            float yan = (hx - s.x) * sagIsaret, ileri = (hy - s.y) * sagIsaret; if (ileri < .5f) return 0;   // geriye nişan yok
+            return Mathf.Clamp(Mathf.Atan2(yan, ileri) * Mathf.Rad2Deg * NISAN_K, -NISAN_AZAMI, NISAN_AZAMI);
+        }
+
+
+        // Vuruş anı (2026-12-11, girdi gecikmesi turu; yasin "kaydırmam birebir, anında"). Ölçüm (klip/Core okuması): top temas
+        // karesinde raketten çıkıyor ve klip zaten temas pozundan (TemasT) başlıyor, ama (1) geçiş 0,11 sn smoothstep idi: ilk
+        // karede temas pozunun payı %6, yarıya ~50 ms'de, tamamına 110 ms'de varıyordu; (2) geçiş benzetim dt'siyle (sdt) ilerliyordu,
+        // vuruş duraklamasında (smaç 72 ms, sonra 90 ms .35 rampa) sdt = 0 olduğu için figür duraklama boyunca %94 eski pozda
+        // donuyordu: top gitmiş, raket henüz gelmemiş. Birdie Match.GecisSure vuruştan vuruşa .06 sn kullanır. Şimdi vuruş klibine
+        // geçiş VURUS_GECIS ve gerçek dt (gdt) ile: duraklama temas pozunu dondurur, geçişi değil. Erken kaydırma tamponda beklerken
+        // (Mac.TamponVar) kaydırılan vuruşun klibi hazırlıktan hemen oynar, temasa kalan tahmini süreyle temas pozuna varır:
+        // gövde parmağın anında yanıt verir, temas pozu ile top teması aynı ana düşer. Vuruşta gövde parmağın yönüne döner (nisan).
+        const float VURUS_GECIS = .05f, TAMPON_GECIS = .08f, GECIS = .11f, NISAN_K = .5f, NISAN_AZAMI = 18f, NISAN_HIZ = 30f;
+        float gecisSure = GECIS, nisan; bool gecisGercek;
+        public void Ciz(Mac mac, int i, float dt, float gdt = -1)
+        {
+            if (gdt < 0) gdt = dt;
             var s = mac.s[i]; transform.localPosition = Kit.W(s.x, s.y, 0);
             if (yedek != null) { yedek.Ciz(s, dt); yedek.transform.localPosition = Vector3.zero; return; }
             if (anim == null) return;
             float kalan = s.hazirT > 0 ? s.hazirT - mac.saat : -1;
             bool hazirlik = kalan > 0 && mac.alan == i && mac.faz == Faz.Ralli;
+            bool tampon = s.insan && mac.TamponVar && s.sw <= 0 && mac.faz == Faz.Ralli;   // erken kaydırma vuruşu bekliyor
             // Gövde dönüşü vuruşta 0, hazırlıkta temasa kalan süreyle söner: vuruş klipleri fileye bakarak çizildi (temas pozu değişmez).
-            float k = s.sw > 0 ? 0 : hazirlik ? Smooth((kalan - DON_TEMAS0) / (DON_TEMAS1 - DON_TEMAS0)) : 1;
+            float k = s.sw > 0 || tampon ? 0 : hazirlik ? Smooth((kalan - DON_TEMAS0) / (DON_TEMAS1 - DON_TEMAS0)) : 1;
             bool ustten = mac.alan == i && (s.hazir == Vurus.Bandeja || s.hazir == Vurus.Vibora || s.hazir == Vurus.Remate);
             AyakIsi(s, dt, k, ustten);
-            yon.localRotation = Quaternion.Euler(0, yonTaban + donus, 0);
+            // Nişan: vuruşta (ve tamponda bekleyen vuruşun hazırlığında) gövde istenen hedefe doğru döner; açı kısılır ve sınırlanır
+            // ki temas pozu topun yanından kopmasın. Takipte söner. Kendi çerçevede (+ sağ), donus ile aynı işaret.
+            float nh = 0;
+            if (s.sw > 0 && s.vurus != Vurus.Servis) nh = NisanAci(s, s.hedefX, s.hedefY) * Smooth(s.sw * 1.6f);
+            else if (tampon) { var tp = mac.TamponPlani; nh = NisanAci(s, tp.tx, tp.ty); }
+            if (gdt > 0) nisan += (nh - nisan) * (1 - Mathf.Exp(-gdt * NISAN_HIZ));
+            yon.localRotation = Quaternion.Euler(0, yonTaban + donus + nisan, 0);
             // Hangi klip, hangi an?
             string ad; float t; bool altIzin = false, ayakAna = false;
             if (s.sw > 0)
             {   // temas anı sw = 1; Core sw'yi 3,2/sn ile düşürür: takip klibin temas karesinden ileri oynar
                 ad = VurusKlibi(s.vurus, s.ters, s.duvarCikisi); t = TemasT(ad) + (1 - s.sw) / 3.2f;
                 altIzin = s.vurus != Vurus.Servis;   // servisin bacakları servisin kendisi
+            }
+            else if (tampon)
+            {   // kaydırılan vuruşun hazırlığı: temasa kalan tahmini oyun süresi kadar temas pozunun gerisinden (plan yoksa tamponun kalanı)
+                var tp = mac.TamponPlani; bool ters = (mac.top.x - s.x) * sagIsaret < -.05f;
+                ad = VurusKlibi(tp.tur, ters, mac.kural.duvarSonrasi);
+                float kal = mac.TamponKalan > 0 ? mac.TamponKalan : Mathf.Max(0, (mac.TamponSure - mac.TamponYas) * mac.pencereK);
+                t = Mathf.Max(0, TemasT(ad) - kal); altIzin = true;
             }
             else
             {
@@ -236,8 +266,12 @@ namespace PadelSmash.Game
                 }
             }
             if (!durum.ContainsKey(ad)) { ad = "idle"; ayakAna = false; }
-            if (ad != simdi) { onceki = simdi; oncekiT = simdiT; simdi = ad; karisim = 0; }
-            simdiT = t; karisim = Mathf.Min(1, karisim + dt / .11f);
+            if (ad != simdi)
+            {
+                onceki = simdi; oncekiT = simdiT; simdi = ad; karisim = 0;
+                gecisGercek = s.sw > 0 || tampon; gecisSure = s.sw > 0 ? VURUS_GECIS : tampon ? TAMPON_GECIS : GECIS;
+            }
+            simdiT = t; karisim = Mathf.Min(1, karisim + (gecisGercek ? gdt : dt) / gecisSure);
             // ayak işinden ayak işine geçişte (chassé → kros, back → geri) sönen klip de aynı fazda yürür: bütün döngülerde faz 0 =
             // basış (karakter.py dongu), donuk eski poz ayağı sürüklemesin
             if (onceki != null && karisim < 1 && ayakEksen.ContainsKey(onceki)) oncekiT = faz * Uzunluk(onceki);

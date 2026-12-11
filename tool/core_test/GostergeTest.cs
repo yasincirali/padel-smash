@@ -60,7 +60,13 @@ namespace PadelSmash.Test
                 {
                     SaateKadar(e, e.planErisBas - .2f); float f0 = e.planT - e.saat;
                     e.Kaydir(Orta());
-                    if (!e.sonKaydirmaVurdu && e.sonKaydirmaFark < 0 && e.sonKaydirmaBolge == -2 && Math.Abs(e.sonKaydirmaFark + f0) < 1e-3f) erken++;
+                    // 2026-12-11 erken kaydırma tamponu: cömert ön kontrol kaydırmayı tampona alabilir; süre (≤ 120 ms) dolunca
+                    // aynı "Erken" ıska yazılır. Fark o zaman ıskanın yazıldığı andadır (yine negatif).
+                    bool tp = e.TamponVar; for (int f = 0; f < 12 && e.TamponVar; f++) { e.Guncelle(1f / 60f); e.OlaylariBosalt(); }
+                    // Top planlanan erişimden önce de erişime girebilir (planErisBas durma noktasından ölçülür); tampon onu vurduysa
+                    // gösterge yine "Erken" der (bölge −1). Bu örnek erken ıska sayılmaz ama hata da değildir.
+                    if (tp && e.sonKaydirmaVurdu && e.sonKaydirmaBolge == -1) { }
+                    else if (!e.sonKaydirmaVurdu && e.sonKaydirmaFark < 0 && e.sonKaydirmaBolge == -2 && (tp || Math.Abs(e.sonKaydirmaFark + f0) < 1e-3f)) erken++;
                     else h += T.Dogru(false, "tohum " + tohum + ": erken kaydırma (vurdu " + e.sonKaydirmaVurdu + " fark " + e.sonKaydirmaFark + " bolge " + e.sonKaydirmaBolge + ")");
                 }
                 // 3) Aynı tohum, tam orta aralığı bittikten sonra kaydır: fark > 0, bölge +1 ya da +2 ("Geç").
@@ -71,6 +77,7 @@ namespace PadelSmash.Test
                     if (g.planNo == gn && g.faz == Faz.Ralli)
                     {
                         g.Kaydir(Orta());
+                        for (int f = 0; f < 12 && g.TamponVar; f++) { g.Guncelle(1f / 60f); g.OlaylariBosalt(); }   // tampon (2026-12-11) sonuçlansın
                         if (g.sonKaydirmaFark > 0 && g.sonKaydirmaBolge >= 1) gec++;
                         else h += T.Dogru(false, "tohum " + tohum + ": geç kaydırma (fark " + g.sonKaydirmaFark + " bolge " + g.sonKaydirmaBolge + ")");
                     }

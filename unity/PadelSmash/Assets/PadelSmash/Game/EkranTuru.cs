@@ -118,6 +118,7 @@ namespace PadelSmash.Game
             root.EgimKur(54f);
             for (int t = 0; t < Tema.Sayi; t++) { root.TemaKur(t); yield return RalliKare("30_tema_" + t); rap.AppendLine("tema " + t + " " + Tema.Ad(t)); }
             root.TemaKur(0);
+            yield return GecikmeOlc();
             // Başka oranlar: tablet (3:4) ve küçük telefon (9:16). Kadraj ekran oranına göre yeniden çözülür.
             yield return Boyut(768, 1024, "10_tablet");
             yield return Boyut(320, 568, "11_kucuk_telefon");
@@ -129,6 +130,38 @@ namespace PadelSmash.Game
             File.WriteAllText(Path.Combine(dir, "rapor.txt"), rap.ToString());
             Debug.Log("EkranTuru bitti, hata " + hata);
             Application.Quit(0);
+        }
+
+        // Kaydırma gecikmesi (2026-12-11, yasin "swipe hareketlerimin birebir anında gecikme olmadan"): insan maçında sentetik
+        // parmak (GameRoot.TurParmak, gerçek dokunuşla aynı Isle yolu) topun ekrandaki yerinden yukarı ~1,5 px/ms (640 px ölçeği)
+        // kaydırır. Çift denemeler planlanan temasın tam orta aralığında (anında vuruş), tek denemeler erişimden hemen önce
+        // (tampon). Rapor: "gecikme kare <dokunuş→Vurus> komit <dokunuş→Core> temas <Core→Vurus> tampon <0|1> ms <dokunuş→Core>".
+        // Yazılım GL'de kare ~100+ ms: kare sayısı anlamlı, ms yalnız göreli. Cihazda ölçülmedi.
+        IEnumerator GecikmeOlc()
+        {
+            root.YeniMac(new MacAyar { tohum = 31337, yardim = Yardim.Yardimli });
+            int olcN = 0; float bas = Time.unscaledTime;
+            while (olcN < 4 && Time.unscaledTime - bas < 90)
+            {
+                var m = root.Mac;
+                if (m.faz == Faz.Bitti) { root.YeniMac(new MacAyar { tohum = 31338 + (uint)olcN, yardim = Yardim.Yardimli }); yield return null; continue; }
+                if (m.faz == Faz.ServisBekle && m.servisci == 0 && m.araT <= 0) m.KaydirServis(0, -160, 1f);
+                float erisKalan = m.planErisBas - m.saat;
+                bool an = m.InsanAlici && (olcN % 2 == 0 ? m.saat >= m.planTamBas && m.saat <= m.planT : erisKalan <= .08f && erisKalan > .02f);
+                if (!an) { yield return null; continue; }
+                int olc0 = root.TaniOlcum, tp0 = root.TaniTamponlu;
+                Vector2 p = root.TopEkran(); float olcek = Screen.height / 640f;
+                root.TurParmak(p, true); yield return null;
+                for (int f = 0; f < 8; f++) { p.y += 1.5f * Time.unscaledDeltaTime * 1000f * olcek; root.TurParmak(p, true); yield return null; }
+                root.TurParmak(p, false); yield return null; root.TurParmakBitir();
+                for (int f = 0; f < 30 && root.TaniOlcum == olc0; f++) yield return null;
+                bool vurdu = root.TaniOlcum > olc0;
+                rap.AppendLine("gecikme kare " + (vurdu ? (root.TaniKomitKare + root.TaniTemasKare).ToString() : "vurmadi") + " komit " + root.TaniKomitKare + " temas " + (vurdu ? root.TaniTemasKare.ToString() : "-")
+                    + " tampon " + (root.TaniTamponlu > tp0 ? 1 : 0) + " ms " + root.TaniKomitMs.ToString("0") + " deneme " + (olcN % 2 == 0 ? "zamaninda" : "erken"));
+                olcN++;
+                float w = Time.unscaledTime; while (root.Mac.InsanAlici && Time.unscaledTime - w < 3) yield return null;
+            }
+            rap.AppendLine("gecikme_ozet " + root.GecikmeTani() + " ses_arabellek " + Sfx.ArabellekTani + (olcN < 4 ? " eksik " + olcN + "/4" : ""));
         }
 
         // Aynı tohumlu bot maçında ilk ralli vuruşlarından sonraki an: adaylar aynı sahneyle kıyaslanır.
