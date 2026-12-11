@@ -67,6 +67,9 @@ namespace PadelSmash.Core
         // Yalnız oyuncuya (s[0]) uygulanır: servis hızı, smaç hızı, kesik topun ilk sekmeden sonraki hızı, cam sonrası vuruşun
         // sapması, koşu hızı. Seviye başı oranlar Ilerleme'de (tahmin, yasin onaylamadı); tavanda bile zamanlama belirleyici kalır.
         public float yServis, ySmac, yKesik, yCam, yAyak;
+        // Uygulamalı öğretici (2026-12-11, tur-1 fikir 12): top yalnız Mac.Besle ile oyuna girer. Rakip ve ortak vurmaz, YZ servis
+        // atmaz, oyuncunun yarısında alıcı hep oyuncudur (s[0]). false = eski davranış birebir (normal maç ve BotMac bu yola girmez).
+        public bool ogretici;
     }
 
     public class Mac
@@ -263,7 +266,7 @@ namespace PadelSmash.Core
                     ServisTopu();
                     if (araT > 0) { araT -= dt; if (araT <= 0) Yay(Ev.ServisHazir, servisci, top.x, top.y, top.z, servisHak); break; }
                     var sv = s[servisci];
-                    if ((!sv.insan || ayar.insanBot) && Hyp(sv.x - sv.tx, sv.y - sv.ty) < .3f) YzServis(sv);
+                    if (!ayar.ogretici && (!sv.insan || ayar.insanBot) && Hyp(sv.x - sv.tx, sv.y - sv.ty) < .3f) YzServis(sv);
                     break;
                 case Faz.Ralli:
                     top.Adim();
@@ -278,7 +281,7 @@ namespace PadelSmash.Core
                     }
                     // Erken kaydırma tamponu (2026-12-11): erişime girdiği İLK 240 Hz örnekte vurulur, YZ'den önce (oyuncunun isteği).
                     if (tamponVar) { bool tuz; if (Erisim(s[0], out tuz)) { tamponVar = false; TamponVuran++; KaydirmaKaydi(); KaydirVur(tamponSw, tuz, true); if (faz != Faz.Ralli) break; } }
-                    if (alan >= 0) { var a = s[alan]; if (!a.insan || ayar.insanBot) YzVurusDene(a); }
+                    if (alan >= 0 && !ayar.ogretici) { var a = s[alan]; if (!a.insan || ayar.insanBot) YzVurusDene(a); }
                     // Güvenlik: hakemin karar veremediği bir durumda (olmamalı) ralli asılı kalmasın.
                     if (top.durdu && kural.canli) { durTemas.x = top.x; durTemas.y = top.y; KararUygula(kural.TemasAl(ref durTemas) == Karar.Yok ? Karar.Let : Karar.Sayi); }
                     break;
@@ -422,6 +425,7 @@ namespace PadelSmash.Core
             {
                 var a = s[rt * 2 + ai];
                 if (kural.servis && a != Karsilayan()) continue;
+                if (ayar.ogretici && rt == 0 && ai == 1) continue;   // öğretici: oyuncunun topu ortağa kaymasın
                 for (int i = 0; i < pN; i += 2)
                 {
                     float t = (i + 1) * TDT - gec; if (t < .08f) continue;
@@ -453,7 +457,7 @@ namespace PadelSmash.Core
                 int son = -1; for (int i = pN - 1; i >= 0; i--) if (Kort.TarafOf(py[i]) == rt) { son = i; break; }
                 if (son < 0) { inisVar = false; planTamVar = false; planNo++; return; }   // gösterge: plan yok
                 float da = Hyp(px[son] - s[rt * 2].x, py[son] - s[rt * 2].y), db = Hyp(px[son] - s[rt * 2 + 1].x, py[son] - s[rt * 2 + 1].y);
-                enA = rt * 2 + (da <= db ? 0 : 1); if (kural.servis) enA = Array.IndexOf(s, Karsilayan()); enI = son;
+                enA = rt * 2 + (da <= db ? 0 : 1); if (kural.servis) enA = Array.IndexOf(s, Karsilayan()); if (ayar.ogretici && rt == 0) enA = 0; enI = son;
             }
             else planYetisir = true;
             alan = enA; planT = pBas + (enI + 1) * TDT; planX = px[enI]; planY = py[enI]; planZ = pz[enI]; planVole = psek[enI] == 0; planDuvar = pduvar[enI]; planBaski = planYetisir ? enBas : 1;
@@ -493,6 +497,25 @@ namespace PadelSmash.Core
             if (kural.servis && psek[i] == 0) return false;
             float d = Hyp(px[i] - a.tx, py[i] - a.ty);
             return d <= r1 || (!tam && d <= r2 && pz[i] < 1.4f);
+        }
+
+        // ---- Öğretici besleme (2026-12-11, tur-1 fikir 12: uygulamalı öğretici, ilk 10 saniyede "vay") ----
+        // Yalnız ayar.ogretici açıkken. Oyuncu (ox, oy) noktasına, besleyen rakip (s[2]) topun yanına konur; top (bx, by, bz)'den
+        // verilen türde, oyuncunun yarısındaki (tx, ty) zemin hedefine atılır. Uydurma yol yok: atış normal vuruşun tek çıkışından
+        // (Vur → Atis.Coz) sapmasız geçer, sonra gerçek fizik ve gerçek plan/pencere/gösterge. Kural sıradan ralli vuruşu sayar
+        // (servis değil: vole ve baş üstü serbest). Dönen false: öğretici kapalı ya da hakem atışı reddetti (olmamalı).
+        public bool Besle(float ox, float oy, float bx, float by, float bz, Vurus tur, float tx, float ty, float guc)
+        {
+            if (!ayar.ogretici || by <= 0 || ty >= 0) return false;
+            tamponVar = false; alan = -1;
+            var o = s[0]; o.x = o.tx = ox; o.y = o.ty = oy; o.vx = o.vy = 0; o.hazirT = -1; o.hazir = Vurus.Yok;
+            var b = s[2]; b.x = b.tx = Clamp(bx + .35f, -4.6f, 4.6f); b.y = b.ty = by; b.vx = b.vy = 0;   // top besleyenin sağında (taraf 1'in sağı −x)
+            filede[0] = Math.Abs(oy) < FILE_ONU; filede[1] = by < FILE_ONU;
+            faz = Faz.Ralli; araT = 0; ralliVurus = 0;
+            top.Koy(bx, by, bz);
+            kural.ServisBasla(0, true); kural.servis = false;   // son vuran "oyuncunun çifti": rakibin vuruşu sıradan ralli vuruşu
+            Vur(b, tur, tx, ty, guc, 0, Isabet.Iyi, float.NaN, 0);
+            return faz == Faz.Ralli && kural.canli;
         }
 
         // ---- Yapay zekâ ----

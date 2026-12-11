@@ -15,6 +15,8 @@
 // portre kamerası) üstünde cam paneller; 46_menu_kariyer (kariyer haritası katmanı) ve 47_menu_tablet (768x1024) eklendi. Yazı taşma
 // taraması yeni ekranları da kapsar (kariyer katmanı ve maç sonu alt sayfası kökün içinde). Rapor satırının sonuna menü kamerasının
 // durumu ("sahne kamera menu fov … poz …") eklenir: kadrajın çözüldüğünü ve maç kamerasından ayrıldığını gösterir.
+// 2026-12-11 uygulamalı öğretici: gecikme ölçümünden sonra OgreticiTur (60_ogretici_1, 61_ogretici_vurus, "ogretici adim <n> bitti <0|1>").
+// 2026-12-11 uygulamalı öğretici: gecikme ölçümünden sonra OgreticiTur (60_ogretici_1, 61_ogretici_vurus, "ogretici adim <n> bitti <0|1>").
 using System.Collections;
 using System.IO;
 using System.Text;
@@ -126,6 +128,7 @@ namespace PadelSmash.Game
             for (int t = 0; t < Tema.Sayi; t++) { root.TemaKur(t); yield return RalliKare("30_tema_" + t); rap.AppendLine("tema " + t + " " + Tema.Ad(t)); }
             root.TemaKur(0);
             yield return GecikmeOlc();
+            yield return OgreticiTur();
             // Başka oranlar: tablet (3:4) ve küçük telefon (9:16). Kadraj ekran oranına göre yeniden çözülür.
             yield return Boyut(768, 1024, "10_tablet");
             yield return Boyut(320, 568, "11_kucuk_telefon");
@@ -172,6 +175,41 @@ namespace PadelSmash.Game
                 float w = Time.unscaledTime; while (root.Mac.InsanAlici && Time.unscaledTime - w < 3) yield return null;
             }
             rap.AppendLine("gecikme_ozet " + root.GecikmeTani() + " ses_arabellek " + Sfx.ArabellekTani + (olcN < 4 ? " eksik " + olcN + "/4" : ""));
+        }
+
+        // Uygulamalı öğretici (2026-12-11, Game/Ogretici.cs): OgreticiTekrar ile açılır (tur PlayerPrefs'e yazmaz; OgreticiBitir de
+        // Tur'da yazmaz). Sentetik parmak (TurParmak, gerçek Isle yolu) her adımın öğrettiği kaydırmayı halka hedefe otururken yapar:
+        // 1 orta hızda yukarı, 2 yavaş yukarı, 3 yay (yukarı sonra sağa), 4 hızlı yukarı. Kareler: 60_ogretici_1 (talimat + halka,
+        // vuruştan önce), 61_ogretici_vurus (vuruş adı). Rapor: her adım için "ogretici adim <n> bitti <0|1>". Yazılım GL'de kare
+        // ~100+ ms: parmak geç kalabilir; öğretici 3 beslemede kendiliğinden geçer, tur takılmaz (en çok 120 sn, sonra Geç).
+        IEnumerator OgreticiTur()
+        {
+            root.OgreticiTekrar();
+            float bas = Time.unscaledTime; bool kare1 = false, kare2 = false; int sonAdim = -1, parmakNo = -1;
+            while (root.OgreticiAcik && root.OgreticiDurum != GameRoot.OgrDurum.Bitis && Time.unscaledTime - bas < 120)
+            {
+                var m = root.Mac;
+                if (root.OgrSonAdim != sonAdim) { sonAdim = root.OgrSonAdim; rap.AppendLine("ogretici adim " + (sonAdim + 1) + " bitti " + (root.OgrSonBasari ? 1 : 0)); }
+                if (root.OgreticiDurum == GameRoot.OgrDurum.Ucus && root.OgrVurdu && !kare2) { kare2 = true; yield return Bekle(2); yield return Cek("61_ogretici_vurus"); tasma += root.OgrYaziTasma("61_ogretici_vurus", rap); continue; }
+                bool an = root.OgreticiDurum == GameRoot.OgrDurum.Ucus && !root.OgrVurdu && m.InsanAlici && m.saat >= m.planT - .12f;
+                if (!kare1 && root.OgreticiDurum == GameRoot.OgrDurum.Ucus && m.InsanAlici && m.IdealKalan <= .6f) { kare1 = true; yield return Cek("60_ogretici_1"); tasma += root.OgrYaziTasma("60_ogretici_1", rap); continue; }
+                if (!an || parmakNo == m.planNo) { yield return null; continue; }
+                parmakNo = m.planNo;   // besleme başına bir kaydırma
+                int adim = root.OgrAdim; float hiz = adim == 1 ? .5f : adim == 3 ? 2.4f : 1.4f, olcek = Screen.height / 640f;
+                Vector2 p = root.TopEkran(); root.TurParmak(p, true); yield return null;
+                for (int f = 0; f < 10 && !root.OgrVurdu; f++)
+                {
+                    // yay: kare başı sabit 20 px (640 ölçeği) önce yukarı, sonra sağa; eşik (70 px) bükülmeden önce geçilmesin ki kavis okunsun
+                    float d = adim == 2 ? 20f * olcek : hiz * Time.unscaledDeltaTime * 1000f * olcek;
+                    if (adim == 2 && f >= 3) { if (f >= 6) break; p.x += d; } else p.y += d;
+                    root.TurParmak(p, true); yield return null;
+                }
+                root.TurParmak(p, false); yield return null; root.TurParmakBitir();
+            }
+            if (root.OgrSonAdim != sonAdim) rap.AppendLine("ogretici adim " + (root.OgrSonAdim + 1) + " bitti " + (root.OgrSonBasari ? 1 : 0));
+            rap.AppendLine("ogretici durum " + root.OgreticiDurum + " sure_sn " + (Time.unscaledTime - bas).ToString("0.0") + (kare1 ? "" : " kare60_yok") + (kare2 ? "" : " kare61_yok"));
+            root.OgreticiBitir();   // "Maça başla" (ya da 120 sn'de Geç): kariyer maçı açılır; turda kayıt yok
+            yield return Bekle(4);
         }
 
         // Aynı tohumlu bot maçında ilk ralli vuruşlarından sonraki an: adaylar aynı sahneyle kıyaslanır.

@@ -135,6 +135,7 @@ namespace PadelSmash.Game
         // "Oyna": kariyer maçı. Basamağın rakip/ortak becerisi ve yetenek bonusları maç ayarına, kort basamağın teması.
         public void Oyna()
         {
+            if (!Tur && !OgreticiBitti && !OgreticiAcik) { OgreticiTekrar(); return; }   // ilk "Oyna": uygulamalı öğretici (Ogretici.cs)
             var ayar = new MacAyar { tohum = (uint)System.Environment.TickCount | 1u };
             ilerleme.Uygula(ayar);
             int k = Ilerleme.BasamakKort(ilerleme.basamak); if (k % Tema.Sayi != Tema.No || kortKok == null) TemaKur(k);
@@ -144,6 +145,7 @@ namespace PadelSmash.Game
         public void MenuyeDon() { MenuAc(0); }
         public void MenuAc(int sayfa)
         {
+            OgrKapat();
             if (!Tur) { int k = Ilerleme.BasamakKort(ilerleme.basamak); if (k % Tema.Sayi != Tema.No) TemaKur(k); }
             denemeId = -1; MacKur(MenuAyar()); Durum = EkranDurum.Menu; sonucT = -1; SahneGir(true);
             if (menu != null) { menu.Kirlet(); menu.SayfaAc(sayfa, false); }
@@ -207,9 +209,10 @@ namespace PadelSmash.Game
             {
                 if (!mac.ayar.insanBot) Girdi();
                 // Vuruş duraklaması (hit-stop): His sert vuruşta zamanı kısa süre durdurur; benzetim ve pozlar onunla ölçeklenir.
-                float sdt = dt * his.ZamanOlcegi;
+                float sdt = dt * his.ZamanOlcegi * OgrZaman;   // OgrZaman: öğreticinin 1. adımında ek ağır çekim, yoksa 1
                 mac.Guncelle(sdt);
                 Olaylar();
+                if (OgreticiAcik) OgreticiGuncelle(dt);
                 topV.Ciz(mac.top); gosterge.Ciz(mac);
                 // gercekDt (2026-12-11): vuruş klibine geçiş gerçek zamanla ilerler; duraklama (sdt = 0) temas pozunu dondurur ama
                 // geçişi dondurmaz (eskiden 72 ms'lik smaç duraklamasında figür %94 eski pozda kalıyordu).
@@ -286,6 +289,7 @@ namespace PadelSmash.Game
         {
             float k = 640f / Mathf.Max(1, Screen.height), ms = Time.unscaledTime * 1000f;
             var p = new Iz { x = ham.x * k, y = (Screen.height - ham.y) * k, t = ms };   // y aşağı artar (Core: yukarı kaydırma dy < 0)
+            if (down && OgrEngel(ham)) { basili = false; return; }   // öğretici: "Geç" düğmesi ve bitiş ekranı vuruş değildir
             if (down) { iz.Clear(); basili = true; komit = false; basYer = new Vector2(p.x, p.y); basT = ms; dokunKare = Time.frameCount; if (mac.faz == Faz.Bitti) { basili = false; return; } }   // maç bitti: sonuç kartı gelir
             if (!basili) return;
             if (iz.Count < 64) iz.Add(p); else iz[63] = p;
@@ -297,7 +301,7 @@ namespace PadelSmash.Game
             bool tap = toplam < 12 && ms - basT < 260;
             // Kavis (kalkışta): ilk ve son yarının yönü 46°'den fazla ayrışıyorsa kesik (víbora / slice); eski kural birebir.
             bool kavis = iz.Count >= 6 && toplam > 40 && Bukum() > KAVIS_ACI;
-            if (mac.faz == Faz.ServisBekle) { if (!tap) mac.KaydirServis(dx, dy, hiz); return; }
+            if (mac.faz == Faz.ServisBekle) { if (!tap && !OgreticiAcik) mac.KaydirServis(dx, dy, hiz); return; }
             Gonder(dx, dy, hiz, tap, kavis);
         }
 
@@ -376,6 +380,7 @@ namespace PadelSmash.Game
                     case Ev.Vurus:
                     {   // üç kanal tek yerden (His): vuruş türü + el + cam çıkışı ses, titreşim ve görseli seçer
                         var sv = mac.s[e.kim];
+                        if (OgreticiAcik) OgrVurus(e);
                         if (e.kim == 0 && olcBekle && e.vurus != Vurus.Servis) { olcBekle = false; TaniTemasKare = Time.frameCount - komitKare; TaniOlcum++; }
                         if (sv.insan) his.Zamanlama(e.jest != Jest.Yok ? e.kalite : e.isabet == Isabet.TamOrta ? 1f : e.isabet == Isabet.Iyi ? .5f : 0f);   // Vurus'tan ÖNCE: perde ve titreşim ona göre
                         his.Vurus(e.vurus, sv.ters, sv.duvarCikisi, e.a, Kit.W(e.x, e.y, e.z), sv.insan);
@@ -387,7 +392,7 @@ namespace PadelSmash.Game
                     case Ev.Cam: his.Cam(Kit.W(e.x, e.y, e.z), e.a); kamera.Sars(e.a * .6f); break;
                     case Ev.Tel: his.Tel(Kit.W(e.x, e.y, e.z), e.a); break;
                     case Ev.File: case Ev.Bant: his.File(Kit.W(e.x, e.y, e.z)); break;
-                    case Ev.Sayi: his.Sayi(e.kim == 0); kamera.SayiBitti(e.kim); Mesaj(e.odul != Odul.Yok ? OdulYazi(e.odul) : NedenYazi(e.neden, e.kim == 0), e.odul != Odul.Yok ? 1.5f : 1.1f); break;
+                    case Ev.Sayi: his.Sayi(e.kim == 0); kamera.SayiBitti(e.kim); if (!OgreticiAcik) Mesaj(e.odul != Odul.Yok ? OdulYazi(e.odul) : NedenYazi(e.neden, e.kim == 0), e.odul != Odul.Yok ? 1.5f : 1.1f); break;
                     case Ev.ServisHata: Mesaj("Servis hatası", .8f); break;
                     case Ev.CiftHata: Mesaj("Çift hata", 1f); break;
                     case Ev.Let: Mesaj("Tekrar", .8f); break;
@@ -460,7 +465,7 @@ namespace PadelSmash.Game
 
         void OnGUI()
         {
-            if (mac == null || AcilisAcik || Durum != EkranDurum.Mac || Event.current.type != EventType.Repaint) return;
+            if (mac == null || AcilisAcik || Durum != EkranDurum.Mac || OgreticiAcik || Event.current.type != EventType.Repaint) return;   // öğretici: skor yok, yazılar UI Toolkit'te
             float u = Mathf.Min(Screen.width / 390f, Screen.height / 845f); int ekran = Screen.width * 8192 + Screen.height;
             if (hEkran != ekran || hKutu == null) { hEkran = ekran; HudKur(u); }
             var sk = mac.skor; bool tb = sk.TieBreakMi || sk.SuperTieBreakMi;

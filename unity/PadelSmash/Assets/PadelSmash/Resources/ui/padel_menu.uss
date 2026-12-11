@@ -168,3 +168,23 @@
 /* ---- hareket ---- */
 .az-hareket .pk-serit, .az-hareket .pk-gecis, .az-hareket .pk-xp-dolu, .az-hareket .pk-sekme-hap { transition-duration: 0s; }
 .az-hareket .pk-dugme:active, .az-hareket .pk-kart:active, .az-hareket .pk-segment:active, .az-hareket .pk-esya:active, .az-hareket .pk-kolon:active, .az-hareket .pk-dokun:active { scale: 1 1; }
+
+/* ---- Uygulamalı öğretici (2026-12-11, Game/Ogretici.cs; tur-1 fikir 12 ve 4) ----
+   Maçın üstünde menü kökünün kardeşi. Talimat paneli üstte, skor şeridinin yerinde (öğreticide skor yok; 46° kadrajda uzak duvarın
+   üstü boş): oyuncu ve iniş yeri ekranın alt yarısında açık kalır. Vuruş adı uzak yarının üstünde (%24), bir an. Bitişte alt sayfa.
+   Renkler mevcut rollerden: cam + kırık beyaz yazı, tek limon birincil ("Maça başla"). "Geç" yazı düğmesi: dolgusuz, 48 birim
+   (320 pt telefonda 44 pt), kırık beyaz kalın yazı; anlamı yazıdan. Geçişler yalnız opaklık; Hareketi azalt'ta 0 sn. */
+.pk-ogr-kok { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.pk-ogr-ust { position: absolute; left: 12px; right: 12px; }
+.pk-ogr-panel { flex-direction: row; align-items: center; padding-left: 14px; padding-right: 4px; padding-top: 8px; padding-bottom: 8px; min-height: 60px; }
+.pk-ogr-gec { min-width: 56px; min-height: 48px; justify-content: center; align-items: center; padding-left: 10px; padding-right: 10px; margin-left: 8px; border-radius: 10px; flex-shrink: 0; transition-property: background-color; transition-duration: 0.08s; }
+.pk-ogr-gec:active { background-color: rgba(244, 241, 234, 0.12); }
+.pk-ogr-ad { position: absolute; left: 16px; right: 16px; top: 24%; align-items: center; opacity: 0; }
+.pk-ogr-ad--acik { opacity: 1; }
+.pk-ogr-ad-hap { padding-left: 22px; padding-right: 22px; padding-top: 8px; padding-bottom: 10px; border-radius: 16px; max-width: 100%; }
+.pk-ogr-bitis { position: absolute; left: 0; right: 0; bottom: 0; opacity: 1; }
+.pk-ogr-bitis.pk-ogr-gizli { opacity: 0; }
+.pk-ogr-satir { flex-direction: row; align-items: center; min-height: 32px; border-bottom-width: 1px; border-bottom-color: rgba(244, 241, 234, 0.14); }
+.pk-ogr-basla { margin-top: 14px; }
+.pk-ogr-gecis { transition-property: opacity; transition-duration: 0.18s; transition-timing-function: ease-out-cubic; }
+.az-hareket .pk-ogr-gecis, .az-hareket .pk-ogr-gec { transition-duration: 0s; }
