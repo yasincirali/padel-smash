@@ -1,0 +1,39 @@
+{
+    "Padel": {
+        "checkpoints": [
+            {
+                "steps": 99999,
+                "file_path": "ml-sonuc/padel/Padel/Padel-99999.onnx",
+                "reward": 0.0,
+                "creation_time": 1797119921.7378664,
+                "auxillary_file_paths": [
+                    "ml-sonuc/padel/Padel/Padel-99999.pt"
+                ]
+            },
+            {
+                "steps": 103166,
+                "file_path": "ml-sonuc/padel/Padel/Padel-103166.onnx",
+                "reward": 0.0,
+                "creation_time": 1797119951.8236284,
+                "auxillary_file_paths": [
+                    "ml-sonuc/padel/Padel/Padel-103166.pt"
+                ]
+            }
+        ],
+        "elo": 1246.294474475646,
+        "final_checkpoint": {
+            "steps": 103166,
+            "file_path": "ml-sonuc/padel/Padel.onnx",
+            "reward": 0.0,
+            "creation_time": 1797119951.8236284,
+            "auxillary_file_paths": [
+                "ml-sonuc/padel/Padel/Padel-103166.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.2.0.dev0",
+        "torch_version": "2.8.0+cpu"
+    }
+}
