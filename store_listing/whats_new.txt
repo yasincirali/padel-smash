@@ -6,6 +6,7 @@ B. Servis: oyuncu topu yere bırakıp bir kez sektiriyor, sonra bel altından vu
 C. Top bir oyuncunun gövdesine değerse sayı biter; ekranda yazar ve tok bir ses duyulur.
 D. Tek oyunlarda (1, 3, 5...) "Taraf değiştir" uyarısı çıkıyor.
 E. File bandına değen servis artık doğru şekilde tekrar ediliyor.
+F. Sayı bitince top havada donmuyor, sekmeye devam ediyor.
 0. Ağır çekim neredeyse kapatıldı: vuruştan önce top artık yavaşlayıp havada asılı kalmıyor, gerçek hızında düşüyor. Top hâlâ havada uçuyor ya da süzülüyor gibi mi? Vurmak zorlaştı mı?
 1. Raket topa değiyor: oyuncu artık topun yüksekliğine göre doğru vuruşu seçiyor ve raket topla buluşuyor. Alçak topta eğiliyor, yüksek topta uzanıyor mu? Raket hâlâ topun uzağından geçiyor gibi görünüyor mu?
 2. Koşu: kalkış, durma ve dönüş artık daha ağırlıklı ve gerçekçi. Oyuncu kayıyor gibi mi, yoksa ayakları yere basıyor mu? Topa yetişmek zorlaştı mı?

@@ -402,6 +402,13 @@ namespace PadelSmash.Core
                     if (top.durdu && kural.canli) { durTemas.x = top.x; durTemas.y = top.y; KararUygula(kural.TemasAl(ref durTemas) == Karar.Yok ? Karar.Let : Karar.Sayi); }
                     break;
                 case Faz.Ara:
+                    // Sayı arasında top fiziği sürer (2026-12-12, tarama oyun-tasarimi.md 1; ekran turu r36 top.csv kare 436+): eskiden top
+                    // sayının bittiği karede havada donuyordu, "top havada asılı" okunuyordu. Hakem kapalı; sekme/cam sesi görünüm için yayılır.
+                    if (!top.durdu)
+                    {
+                        top.Adim();
+                        for (int k = 0; k < top.temasN; k++) { var t = top.temas[k]; if (t.yuzey == Yuzey.Zemin || t.yuzey == Yuzey.Cam) Yay(t.yuzey == Yuzey.Zemin ? Ev.Zemin : Ev.Cam, -1, t.x, t.y, t.z, t.hiz); }
+                    }
                     araT -= dt;
                     if (araT <= 0) { if (skor.MacBitti) { faz = Faz.Bitti; Yay(Ev.Mac, skor.MacKazanan, 0, 0, 0, 0); } else ServisKur(.5f); }
                     break;
