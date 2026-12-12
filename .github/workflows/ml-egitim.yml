@@ -102,9 +102,13 @@ jobs:
           EXE=$(ls build/StandaloneLinux64/PadelSmash* | grep -v '_Data' | head -1); sudo chmod -R a+rwX build
           DEVAM=""; [ -d ml-sonuc/padel ] && DEVAM="--resume" && echo "kayıttan devam"
           S=$(( ${{ inputs.dakika }} > 300 ? 300 : ${{ inputs.dakika }} ))
-          timeout --signal=INT --kill-after=120 $(( S * 60 )) mlagents-learn tool/ml/padel_poca.yaml --env="$EXE" --run-id=padel --results-dir=ml-sonuc \
-            --no-graphics --timeout-wait=300 $DEVAM --env-args -padelegitim -logFile "$RUNNER_TEMP/oyuncu.log" || echo "mlagents çıkış $?"
-          grep -h "PadelEgitim\|Exception" "$RUNNER_TEMP"/oyuncu*.log 2>/dev/null | tail -20 || true
+          # e2: --no-graphics (-nographics -batchmode) oyuncusu bağlandıktan sonra SIGSEGV ile düştü. Ekran turundaki gibi xvfb +
+          # yazılım GL altında açılır (kamera yok, çizim yok; maliyet küçük).
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri > /dev/null
+          export LIBGL_ALWAYS_SOFTWARE=1
+          timeout --signal=INT --kill-after=120 $(( S * 60 )) xvfb-run -a -s "-screen 0 640x480x24" mlagents-learn tool/ml/padel_poca.yaml --env="$EXE" --run-id=padel --results-dir=ml-sonuc \
+            --timeout-wait=300 --width=64 --height=64 $DEVAM --env-args -force-glcore -logFile "$RUNNER_TEMP/oyuncu.log" -padelegitim || echo "mlagents çıkış $?"
+          tail -80 "$RUNNER_TEMP"/oyuncu*.log 2>/dev/null | grep -v ALSA || true
           ls -la ml-sonuc/padel || true
 
       - name: Kaydı sakla (önbellek)
@@ -124,6 +128,6 @@ jobs:
           D="e${{ github.run_number }}"; mkdir -p "$W/$D"
           cp ml-sonuc/padel/*.onnx "$W/$D/" 2>/dev/null || true
           cp ml-sonuc/padel/run_logs/training_status.json ml-sonuc/padel/run_logs/timers.json "$W/$D/" 2>/dev/null || true
-          grep -h "PadelEgitim" "$RUNNER_TEMP"/oyuncu*.log 2>/dev/null | tail -50 > "$W/$D/oyuncu.txt" || true
+          tail -300 "$RUNNER_TEMP"/oyuncu*.log 2>/dev/null > "$W/$D/oyuncu.txt" || true
           echo "${{ github.sha }}" > "$W/$D/sha.txt"
           cd "$W" && git add -A && git commit -qm "ml $D" && for i in 1 2 3; do git push -q origin ml-sonuc && break; sleep 5; done
