@@ -115,6 +115,8 @@ namespace PadelSmash.Core
         // Tahmin: son vuruştan itibaren topun yolu (120 Hz örnek). Hakemin kopyası da ileri sarılır ki "top ne zamana kadar oyunda" bilinsin.
         const int TN = 600; const float TDT = Top.DT * 2;
         readonly float[] px = new float[TN], py = new float[TN], pz = new float[TN], pvz = new float[TN]; readonly byte[] psek = new byte[TN]; readonly bool[] pduvar = new bool[TN];
+        // Sayı arası sunum topu (Faz.Ara): görünüm CizTop'u çizer.
+        public readonly Top araTop = new Top(); public Top CizTop { get { return faz == Faz.Ara ? araTop : top; } }
         int pN; float pBas; readonly Top gTop = new Top(); readonly Kural gKural = new Kural();
         // Plan: karşılayan çiftte topu kim, nerede, ne zaman alacak.
         public int alan = -1; public float planT, planX, planY, planZ; public bool planVole, planDuvar, planYetisir; public float planBaski;   // baski: yetişmek için gereken hız / sporcunun hızı (0 rahat, 1 son anda)
@@ -352,7 +354,7 @@ namespace PadelSmash.Core
                     bool tuz; if (Erisim(s[0], out tuz)) { bool erken = tamponErken; tamponVar = false; TamponVuran++; KaydirVur(tamponSw, tuz, erken); } else TamponDus();
                 }
             }
-            top.araOran = Clamp(birikim / Top.DT, 0, 1); top.zamanK = pencereK;   // yalnız sunum (TopView ara değerleme)
+            top.araOran = Clamp(birikim / Top.DT, 0, 1); top.zamanK = pencereK; araTop.araOran = top.araOran; araTop.zamanK = 1;   // yalnız sunum (TopView ara değerleme)
         }
 
         void Adim()
@@ -403,11 +405,12 @@ namespace PadelSmash.Core
                     break;
                 case Faz.Ara:
                     // Sayı arasında top fiziği sürer (2026-12-12, tarama oyun-tasarimi.md 1; ekran turu r36 top.csv kare 436+): eskiden top
-                    // sayının bittiği karede havada donuyordu, "top havada asılı" okunuyordu. Hakem kapalı; sekme/cam sesi görünüm için yayılır.
-                    if (!top.durdu)
+                    // sayının bittiği karede havada donuyordu, "top havada asılı" okunuyordu. Yalnız sunum kopyası (araTop) yürür: maçın topu
+                    // ve hakem dokunulmaz (ilk denemede asıl top yürüyünce sporcuların sayı arası yerleşimi değişti, botmac dengesi kaydı).
+                    if (!araTop.durdu)
                     {
-                        top.Adim();
-                        for (int k = 0; k < top.temasN; k++) { var t = top.temas[k]; if (t.yuzey == Yuzey.Zemin || t.yuzey == Yuzey.Cam) Yay(t.yuzey == Yuzey.Zemin ? Ev.Zemin : Ev.Cam, -1, t.x, t.y, t.z, t.hiz); }
+                        araTop.Adim();
+                        for (int k = 0; k < araTop.temasN; k++) { var t = araTop.temas[k]; if ((t.yuzey == Yuzey.Zemin || t.yuzey == Yuzey.Cam) && t.hiz > 1.5f && !araTop.yuvar) Yay(t.yuzey == Yuzey.Zemin ? Ev.Zemin : Ev.Cam, -1, t.x, t.y, t.z, t.hiz); }
                     }
                     araT -= dt;
                     if (araT <= 0) { if (skor.MacBitti) { faz = Faz.Bitti; Yay(Ev.Mac, skor.MacKazanan, 0, 0, 0, 0); } else ServisKur(.5f); }
@@ -524,7 +527,7 @@ namespace PadelSmash.Core
             Olay o = skor.SayiVer(taraf);
             if ((o & Olay.Oyun) != 0) Yay(Ev.Oyun, skor.OlayTaraf, 0, 0, 0, 0);
             if ((o & Olay.Set) != 0) Yay(Ev.Set, skor.OlayTaraf, 0, 0, 0, 0);
-            faz = Faz.Ara; araT = (o & (Olay.Oyun | Olay.Set)) != 0 ? 1.6f : 1.1f;
+            top.Kopyala(araTop); faz = Faz.Ara; araT = (o & (Olay.Oyun | Olay.Set)) != 0 ? 1.6f : 1.1f;
             // Taraf değişimi (2026-12-12, FIP Rule 1/4; kurallar-denetim.md 2.5, P1): Skor olayı üretiyordu, Mac yok sayıyordu. Gerçek
             // padelde tek oyunlardan sonra (tie-break'te her 6 puanda) çiftler kort yarısı değiştirir; sebebi rüzgâr, güneş ve ışığın
             // iki yarıya eşit dağılmasıdır. Oyunda ikisi de yok ve kort simetrik; kamera hep oyuncu çiftinin arkasında. Fiziksel

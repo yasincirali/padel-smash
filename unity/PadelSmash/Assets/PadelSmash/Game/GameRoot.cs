@@ -213,13 +213,13 @@ namespace PadelSmash.Game
                 mac.Guncelle(sdt);
                 Olaylar();
                 if (OgreticiAcik) OgreticiGuncelle(dt);
-                topV.Ciz(mac.top); gosterge.Ciz(mac);
+                topV.Ciz(mac.CizTop); gosterge.Ciz(mac);
                 // gercekDt (2026-12-11): vuruş klibine geçiş gerçek zamanla ilerler; duraklama (sdt = 0) temas pozunu dondurur ama
                 // geçişi dondurmaz (eskiden 72 ms'lik smaç duraklamasında figür %94 eski pozda kalıyordu).
                 for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac, i, sdt, dt);
             }
             else if (Durum != EkranDurum.Mac) SahneGuncelle(dt);   // menü ve maç sonu: sahne (yalnız oyuncunun karakteri canlı)
-            else { topV.Ciz(mac.top); gosterge.Ciz(mac); for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac, i, 0, 0); }
+            else { topV.Ciz(mac.CizTop); gosterge.Ciz(mac); for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac, i, 0, 0); }
             // Sıra önemli: önce kamera tabanını yazar, sonra His sarsıntıyı üstüne ekler. İkisi de duraklatmada da çalışır
             // (Birdie 2026-12-07: duraklatılınca sönmeyen sarsıntı ekranı titretiyordu).
             kamera.Guncelle(mac, dt); his.Guncelle(dt);
