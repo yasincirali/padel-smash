@@ -1,4 +1,4 @@
-On dördüncü deneme sürümü. Oyunda görünür bir değişiklik yok: rakip yapay zekâsını eğitmek için altyapı eklendi. Aşağıdakiler önceki sürümden.
+On beşinci deneme sürümü. Akıcılık iyileştirmeleri: maç sonu, açılış ve karakter animasyonunda kısa takılmalar azaltıldı. Oynarken takılma görürsen hangi anda olduğunu yaz. Aşağıdakiler önceki sürümlerden.
 
 Ne değişti, ne denemeli:
 J. Alt çubukta yeni "Market" sekmesi: üç set var. Bir sete dokun, karakterin üstünde dene; set olarak almak tek tek almaktan ucuz.
