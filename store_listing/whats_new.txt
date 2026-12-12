@@ -1,4 +1,4 @@
-On üçüncü deneme sürümü. Market, yeni kıyafet yuvaları, günlük hediye, görevler ve seviye yolu; ayrıca padel kuralları ve vuruş anı.
+On dördüncü deneme sürümü. Oyunda görünür bir değişiklik yok: rakip yapay zekâsını eğitmek için altyapı eklendi. Aşağıdakiler önceki sürümden.
 
 Ne değişti, ne denemeli:
 J. Alt çubukta yeni "Market" sekmesi: üç set var. Bir sete dokun, karakterin üstünde dene; set olarak almak tek tek almaktan ucuz.
