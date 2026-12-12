@@ -813,8 +813,16 @@ namespace PadelSmash.Core
             Vur(a, tur, tx, ty, 1f, .2f + (1 - a.beceri) * (.6f + zor) + zor * .2f, Isabet.Iyi);
         }
 
+        // Dış YZ beyni (2026-12-13, yasin "ml-agents ekleyelim"; rapor /mnt/project-files/padel/arge/ml-agents.md): YZ vuruş
+        // kararını (tür + hedef) dışarıdan alır. Eğitim hattı (Egitim/, PADEL_ML) ML-Agents ajanını buraya bağlar; ileride
+        // eğitilmiş model oyunda da aynı kancadan oynar. Konumlanma, zamanlama, hata payı ve vuruş çözücüsü kuraldan kalır (beyin
+        // hile yapamaz). null ya da false dönerse kural YZ'si seçer: oyun ve testler eski davranışta birebir.
+        public interface IBeyin { bool Sec(Mac m, int sporcu, bool saldir, out Vurus tur, out float tx, out float ty); }
+        public IBeyin beyin;
+
         void YzSec(Sporcu a, bool saldir, out Vurus tur, out float tx, out float ty)
         {
+            if (beyin != null) { int i = 0; while (i < 3 && s[i] != a) i++; if (beyin.Sec(this, i, saldir, out tur, out tx, out ty)) return; }
             int rt = 1 - a.taraf; bool rakipFilede = filede[rt]; float ys = -YSign(a.taraf);   // hedef yarının y işareti
             float yf = Math.Abs(top.y), z = top.z, r = R01(); bool vole = kural.sek == 0;
             // Hedef x: rakiplerin arası (orta) ya da köşe; biraz da kişiye (ayağına).

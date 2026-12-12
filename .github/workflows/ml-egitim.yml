@@ -1,0 +1,128 @@
+name: ML-Agents eğitimi
+
+# Padel YZ'sinin vuruş kararını ML-Agents (POCA + self-play) ile eğitir (2026-12-13, yasin "ml-agents ekleyelim";
+# rapor /mnt/project-files/padel/arge/ml-agents.md). Yalnız elle başlatılır; mağaza build'ine ve ekran turuna dokunmaz:
+# paket (com.unity.ml-agents, sabit commit) ve PADEL_ML tanımı yalnız bu işin derlemesinde eklenir.
+# Süre: GitHub işi en çok 6 sa; eğitim `dakika` kadar koşar, kaydı önbelleğe yazar, sonraki koşu kayıttan devam eder (--resume).
+# Sonuç (.onnx, training_status.json: ELO) ml-sonuc dalına e<run>/ olarak yazılır (bulut oturumu artifact indiremiyor).
+
+on:
+  workflow_dispatch:
+    inputs:
+      dakika:
+        description: "Eğitim süresi (dakika, en çok 300)"
+        default: "300"
+      sifirdan:
+        description: "Kayıttan devam etme, sıfırdan başla (true/false)"
+        default: "false"
+
+concurrency:
+  group: ml-egitim
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+env:
+  MLA_SHA: 4649106d09088a6135397e0f8ed7015ec600834a   # ml-agents main, paket 4.1.0 + düzeltmeler; Unity ve Python aynı commit
+
+jobs:
+  egitim:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Disk aç
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          df -h /
+
+      - name: Paketi ve PADEL_ML tanımını ekle (yalnız bu derleme)
+        run: |
+          M=unity/PadelSmash/Packages/manifest.json
+          jq --arg u "https://github.com/Unity-Technologies/ml-agents.git?path=com.unity.ml-agents#$MLA_SHA" '.dependencies["com.unity.ml-agents"]=$u' $M > /tmp/m.json && mv /tmp/m.json $M
+          echo "-define:PADEL_ML" > unity/PadelSmash/Assets/csc.rsp
+          cat $M
+
+      - name: Unity Library önbelleği (geri yükle)
+        uses: actions/cache/restore@v4
+        with:
+          path: unity/PadelSmash/Library
+          key: unity-library-ml-v1-${{ hashFiles('unity/PadelSmash/Assets/**', 'unity/PadelSmash/Packages/**') }}
+          restore-keys: |
+            unity-library-ml-v1-
+            unity-library-linux-v1-
+
+      - name: Unity Linux oyuncusu (eğitim)
+        uses: game-ci/unity-builder@v4.8.2
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          unityVersion: 6000.0.58f2
+          targetPlatform: StandaloneLinux64
+          projectPath: unity/PadelSmash
+          buildMethod: PadelSmash.EditorAraclari.CiBuild.Linux
+          buildName: PadelSmash
+          versioning: None
+          allowDirtyBuild: true
+
+      - name: Unity Library önbelleği (kaydet)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: unity/PadelSmash/Library
+          key: unity-library-ml-v1-${{ hashFiles('unity/PadelSmash/Assets/**', 'unity/PadelSmash/Packages/**') }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10.12"
+
+      - name: mlagents kur (aynı commit, CPU torch)
+        run: |
+          python -m pip install -q --upgrade pip
+          pip install -q torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+          git clone -q https://github.com/Unity-Technologies/ml-agents.git /tmp/mla && git -C /tmp/mla checkout -q $MLA_SHA
+          pip install -q /tmp/mla/ml-agents-envs /tmp/mla/ml-agents
+          mlagents-learn --help > /dev/null && echo "mlagents hazır"
+
+      - name: Önceki kayıt (önbellek)
+        if: inputs.sifirdan != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: ml-sonuc
+          key: ml-kayit-${{ github.run_id }}
+          restore-keys: ml-kayit-
+
+      - name: Eğit
+        run: |
+          EXE=$(ls build/StandaloneLinux64/PadelSmash* | grep -v '_Data' | head -1); sudo chmod -R a+rwX build
+          DEVAM=""; [ -d ml-sonuc/padel ] && DEVAM="--resume" && echo "kayıttan devam"
+          S=$(( ${{ inputs.dakika }} > 300 ? 300 : ${{ inputs.dakika }} ))
+          timeout --signal=INT --kill-after=120 $(( S * 60 )) mlagents-learn tool/ml/padel_poca.yaml --env="$EXE" --run-id=padel --results-dir=ml-sonuc \
+            --no-graphics --timeout-wait=300 $DEVAM --env-args -padelegitim -logFile "$RUNNER_TEMP/oyuncu.log" || echo "mlagents çıkış $?"
+          grep -h "PadelEgitim\|Exception" "$RUNNER_TEMP"/oyuncu*.log 2>/dev/null | tail -20 || true
+          ls -la ml-sonuc/padel || true
+
+      - name: Kaydı sakla (önbellek)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ml-sonuc
+          key: ml-kayit-${{ github.run_id }}
+
+      - name: ml-sonuc dalına yaz
+        if: always()
+        run: |
+          git config user.name "padel-ml"; git config user.email "ml@users.noreply.github.com"
+          W="$RUNNER_TEMP/sonuc"
+          if git fetch origin ml-sonuc 2>/dev/null; then git worktree add -B ml-sonuc "$W" origin/ml-sonuc
+          else git worktree add --detach "$W" && (cd "$W" && git checkout --orphan ml-sonuc && git rm -rfq . && echo "ML-Agents eğitim sonuçları (ml-egitim.yml)" > README.md && git add README.md); fi
+          D="e${{ github.run_number }}"; mkdir -p "$W/$D"
+          cp ml-sonuc/padel/*.onnx "$W/$D/" 2>/dev/null || true
+          cp ml-sonuc/padel/run_logs/training_status.json ml-sonuc/padel/run_logs/timers.json "$W/$D/" 2>/dev/null || true
+          grep -h "PadelEgitim" "$RUNNER_TEMP"/oyuncu*.log 2>/dev/null | tail -50 > "$W/$D/oyuncu.txt" || true
+          echo "${{ github.sha }}" > "$W/$D/sha.txt"
+          cd "$W" && git add -A && git commit -qm "ml $D" && for i in 1 2 3; do git push -q origin ml-sonuc && break; sleep 5; done

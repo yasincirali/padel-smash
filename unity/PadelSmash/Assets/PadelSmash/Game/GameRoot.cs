@@ -46,7 +46,12 @@ namespace PadelSmash.Game
         static bool Tur { get { return EkranTuru.Dizin() != null; } }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
-        static void Boot() { new GameObject("Padel").AddComponent<GameRoot>(); }
+        static void Boot()
+        {
+            // ML-Agents eğitim kipi (2026-12-13, Egitim/PadelEgitim.cs, yalnız ml-egitim.yml derlemesinde): oyun ve menü kurulmaz.
+            if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-padelegitim") >= 0) return;
+            new GameObject("Padel").AddComponent<GameRoot>();
+        }
 
         void Awake()
         {
