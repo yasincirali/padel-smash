@@ -305,7 +305,7 @@ namespace PadelSmash.Game
         void KariyerAc(bool anim)
         {
             if (root.Ilerleme == null) return;
-            kariyerAcik = true; KariyerKur(root.Ilerleme); KatmanAc(kariyerKatman, anim);
+            katman = 0; kariyerAcik = true; KariyerKur(root.Ilerleme); KatmanAc(kariyerKatman, anim);
         }
         void KariyerKapat(bool anim)
         {

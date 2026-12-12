@@ -17,7 +17,7 @@ namespace PadelSmash.Core
     // renk: "#rrggbb" ya da null (saç rengi görünümde; "yok" aksesuarı). anahtar: görünümün anahtarı (saç mesh adı, aksesuar türü).
     public struct Esya { public Slot slot; public int id; public string ad; public int fiyat; public int kilitSeviye; public string renk; public string anahtar; }
 
-    public struct MacOdul { public bool kazandi; public int xp, jeton, yetenekPuan; public bool gununIlki, seviyeAtladi, basamakAtladi; }
+    public struct MacOdul { public bool kazandi; public int xp, jeton, yetenekPuan, seviyeJeton, yeniSeviye, gorevBitti; public bool gununIlki, seviyeAtladi, basamakAtladi; }
 
     public sealed class Ilerleme
     {
@@ -36,6 +36,12 @@ namespace PadelSmash.Core
         // (3–8. seviye) ilk haftaya yayılır. Seviye üst sınırı yok; kilitler 8'de biter.
         public const int XP_GALIBIYET = 50, XP_YENILGI = 20;
         public int XpHedef { get { return 100 + 50 * (seviye - 1); } }
+        // Seviye yolu (2026-12-13, tur-3 fikir 1): her yeni seviye jeton verir, eşya kilitleri (kilitSeviye) aynı yolda görünür.
+        // 40 + 10n: Sv 2 → 60, Sv 8 → 120 (kabaca iki galibiyet). Tahmin, yasin onaylamadı.
+        public static int SeviyeOdul(int yeniSeviye) { return 40 + 10 * Math.Max(1, yeniSeviye); }
+        // O seviyede kilidi açılan eşyalar (seviye yolu ekranı); tahsisatsız sayım + n'inci.
+        public static int AcilanSayisi(int sv) { int n = 0; for (int s = 0; s < SLOT_N; s++) foreach (var e in KATALOG[s]) if (e.kilitSeviye == sv && e.fiyat > 0) n++; return n; }
+        public static Esya Acilan(int sv, int k) { for (int s = 0; s < SLOT_N; s++) foreach (var e in KATALOG[s]) if (e.kilitSeviye == sv && e.fiyat > 0) { if (k == 0) return e; k--; } return KATALOG[0][0]; }
 
         // ---- Yetenekler (tahmin, yasin onaylamadı) ----
         // Seviye 2, 3, 4, 5'e çıkış bedeli 2, 3, 4, 6 puan: yetenek başına 15, hepsi 75. Puan: galibiyet 2, yenilgi 1, günün ilk
@@ -188,7 +194,8 @@ namespace PadelSmash.Core
             }
             else { o.xp = XP_YENILGI; o.jeton = JETON_YENILGI; o.yetenekPuan = PUAN_YENILGI; }
             jeton += o.jeton; yetenekPuan += o.yetenekPuan; xp += o.xp;
-            while (xp >= XpHedef) { xp -= XpHedef; seviye++; o.seviyeAtladi = true; }
+            while (xp >= XpHedef) { xp -= XpHedef; seviye++; o.seviyeAtladi = true; int sj = SeviyeOdul(seviye); o.seviyeJeton += sj; jeton += sj; }
+            o.yeniSeviye = seviye;
             return o;
         }
 

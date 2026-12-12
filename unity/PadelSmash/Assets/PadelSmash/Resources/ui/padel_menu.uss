@@ -188,3 +188,9 @@
 .pk-ogr-basla { margin-top: 14px; }
 .pk-ogr-gecis { transition-property: opacity; transition-duration: 0.18s; transition-timing-function: ease-out-cubic; }
 .az-hareket .pk-ogr-gecis, .az-hareket .pk-ogr-gec { transition-duration: 0s; }
+
+/* 2026-12-13 tur 3: Bugün katmanı (günlük hediye hücreleri, görev satırları) */
+.pk-hediye { width: 13%; min-height: 72px; border-radius: 10px; border-width: 1px; border-color: rgba(244, 241, 234, 0.22); background-color: rgba(26, 95, 196, 0.30); padding-top: 6px; padding-bottom: 6px; align-items: center; justify-content: space-between; }
+.pk-hediye--sira { border-width: 2px; border-color: #d7f23c; background-color: rgba(26, 95, 196, 0.6); }
+.pk-hediye--alindi { background-color: rgba(11, 22, 48, 0.6); }
+.pk-gorev { flex-direction: row; align-items: center; min-height: 64px; padding-top: 10px; padding-bottom: 10px; border-bottom-width: 1px; border-bottom-color: rgba(244, 241, 234, 0.14); }

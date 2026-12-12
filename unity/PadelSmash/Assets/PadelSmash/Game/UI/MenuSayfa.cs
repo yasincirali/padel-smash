@@ -44,7 +44,10 @@ namespace PadelSmash.Game
         void UstKur(Ilerleme il)
         {
             ust.Clear(); var ic = Satir(ust); ic.AddToClassList("pk-sutun");
-            var sv = Sabit("pk-hap", ic); sv.AddToClassList("pk-hap--seviye"); sv.style.paddingLeft = 12;
+            // 2026-12-13 (tur 3): seviye hapı dokunulur, Seviye yolu katmanını açar (sıradaki ödüller ve açılan eşyalar). Jeton ve
+            // puan hapları bilgi olarak kalır.
+            var sv = Y("pk-hap", ic); sv.AddToClassList("pk-hap--seviye"); sv.style.paddingLeft = 12; sv.name = "Seviye yolu";
+            Bagla(sv, () => { Titresim.Cal(Hap.Hafif, .3f); KatmanTurAc(2, true); });
             var svk = Sabit(null, sv);
             svk.Add(Yazi("Sv " + il.seviye, 16, "pk-rakam"));
             var iz = Sabit("pk-xp-iz", svk); iz.style.width = Mathf.Round(62 * K);
@@ -87,6 +90,7 @@ namespace PadelSmash.Game
             var ok = OkSekil(true); ok.style.marginLeft = 10; ok.style.marginRight = 6; kart.Add(ok);
             Bagla(kart, () => { Titresim.Cal(Hap.Hafif, .3f); KariyerAc(true); });
 
+            BugunKart(alt);
             alt.Add(Dugme("Oyna", () => root.Oyna(), true));
 
             // çevrim içi: tek bilgi satırı, basılamaz (rehber A9); ne geleceğini söyler, bozuk düğme gibi durmaz
@@ -269,6 +273,8 @@ namespace PadelSmash.Game
         void KariyerKur(Ilerleme il)
         {
             kariyerKatman.Clear();
+            if (katman == 1) { GunlukKur(il); return; }
+            if (katman == 2) { SeviyeKur(il); return; }
             int b = il.basamak, n = Ilerleme.BasamakSayisi;
             var bas = Sabit("pk-baslik", kariyerKatman); bas.AddToClassList("pk-sutun");
             bas.Add(GeriDugme(() => KariyerKapat(true)));
@@ -350,6 +356,9 @@ namespace PadelSmash.Game
             for (int i = 0; i < 3; i++) { sayacGosterilen[i] = az ? sayacHedef[i] : 0; sayacYazi[i].text = Arti(sayacGosterilen[i]); }
             sayacT = 0; sayacAcik = !az;
             if (o.gununIlki) { var g = Yazi("Günün ilk galibiyeti: +" + Ilerleme.PUAN_GUNUN_ILKI + " puan dahil", 13, "pk-soluk"); g.style.marginTop = 6; ic.Add(g); }
+            // tur 3: seviye ödülü ve biten görevler (jeton sayacının dışında, kendi satırında; görev ödülü Bugün'de elle alınır)
+            if (o.seviyeJeton > 0) { var r = Satir(ic); r.style.marginTop = 6; r.Add(Jeton(14)); var l = Yazi("Seviye ödülü: +" + o.seviyeJeton + " jeton", 14, "pk-kalin"); l.style.marginLeft = 6; r.Add(l); }
+            if (o.gorevBitti > 0) { var r = Satir(ic); r.style.marginTop = 4; var on = Onay(13, false); on.style.marginRight = 6; on.style.marginTop = -3; r.Add(on); var l = Yazi(o.gorevBitti + " görev tamamlandı. Ödülü Oyna sayfasındaki Bugün kartında.", 13); l.style.flexShrink = 1; l.style.whiteSpace = WhiteSpace.Normal; r.Add(l); }
 
             // seviye: çubuk eski xp'den yeniye dolar (seviye atlandıysa sıfırdan yeni seviyenin xp'sine; arada tam tur gösterilmez)
             var sr = Satir(ic); sr.style.marginTop = 12;

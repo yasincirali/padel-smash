@@ -33,6 +33,14 @@ namespace PadelSmash.Game
         public EkranDurum Durum { get; private set; }
         Ilerleme ilerleme; MenuKok menu; float sonucT = -1; bool sonKazandi;
         public Ilerleme Ilerleme { get { return ilerleme; } }
+        // Günlük hediye + görevler (2026-12-13, tur 3; Core/Gunluk.cs). Ayrı anahtar: ilerleme kaydı biçimi değişmez.
+        const string KAYIT_G = "ps_gunluk";
+        Gunluk gunluk = new Gunluk(); readonly MacOzet ozet = new MacOzet();
+        public Gunluk Gunluk { get { gunluk.GunuKur(GunNo()); return gunluk; } }
+        public int Gun { get { return GunNo(); } }
+        public int HediyeAl() { int j = gunluk.HediyeAl(ilerleme, GunNo()); if (j > 0) Kaydet(); return j; }
+        public int GorevAl(int i) { int j = gunluk.GorevAl(i, ilerleme, GunNo()); if (j > 0) Kaydet(); return j; }
+        public void TurGunluk(Gunluk g) { if (g != null) gunluk = g; if (menu != null) menu.Kirlet(); }
         public MenuKok Menu { get { return menu; } }
         const string KAYIT = "ps_ilerleme";
         static bool Tur { get { return EkranTuru.Dizin() != null; } }
@@ -60,6 +68,7 @@ namespace PadelSmash.Game
             // 2026-12-10: kort kariyer basamağından gelir (Ilerleme.BasamakKort); eski "her açılış sıradaki zemin" dönüşü kalktı.
             // Ekran turu hep tema 0 ile başlar ki kareler koşudan koşuya kıyaslanabilsin.
             ilerleme = Ilerleme.Yukle(Tur ? null : PlayerPrefs.GetString(KAYIT, ""));
+            gunluk = Gunluk.Yukle(Tur ? null : PlayerPrefs.GetString(KAYIT_G, "")); gunluk.GunuKur(GunNo());
             TemaKur(Tur ? 0 : Ilerleme.BasamakKort(ilerleme.basamak)); topV = TopView.Build(transform); sfx = Sfx.Build(transform);
             his = His.Build(transform, sfx, cam, topV); kamera = Kamera.Build(cam);
             // Göstergeler (2026-12-10, yasin "top perspektifi", "tam ne zaman vurmalıyım"): iniş halkası, vuruş halkası, hale, ok.
@@ -100,7 +109,7 @@ namespace PadelSmash.Game
         public float Egim = 46f;
         public void EgimKur(float e) { Egim = Mathf.Clamp(e, 30f, 65f); KadrajKur(); }
         // Maç başlatır ve menüyü kapatır (ekran turu da bunu doğrudan çağırır: menü ve sonuç kartı gizlenir, kareler eskisi gibi).
-        public void YeniMac(MacAyar ayar) { denemeId = -1; MacKur(ayar); Durum = EkranDurum.Mac; sonucT = -1; SahneCik(); }
+        public void YeniMac(MacAyar ayar) { ozet.Sifirla(); denemeId = -1; MacKur(ayar); Durum = EkranDurum.Mac; sonucT = -1; SahneCik(); }
         void MacKur(MacAyar ayar)
         {
             mac = new Mac(ayar);
@@ -154,7 +163,7 @@ namespace PadelSmash.Game
         public void SonucGoster(MacOdul o) { Durum = EkranDurum.Sonuc; sonucT = -1; SahneSonuc(o.kazandi); if (menu != null) menu.SonucGoster(o, SkorYazi()); }
         void MacSonu()
         {
-            var o = ilerleme.MacBitti(sonKazandi, GunNo()); Kaydet(); SonucGoster(o);
+            ozet.Bitti(sonKazandi); var o = ilerleme.MacBitti(sonKazandi, GunNo()); o.gorevBitti = gunluk.MacEkle(ozet, GunNo()); Kaydet(); SonucGoster(o);
         }
         // Maç skoru sonuç kartı için ("4–2"): set bittiyse ilk setin oyunları, yoksa süren setin oyunları. Yalnız sonuçta bir kez.
         string SkorYazi()
@@ -164,7 +173,7 @@ namespace PadelSmash.Game
             return a + "–" + b;
         }
         static int GunNo() { return (int)(System.DateTime.Now.Date - new System.DateTime(1970, 1, 1)).TotalDays; }   // yerel gün (günün ilk galibiyeti)
-        public void Kaydet() { if (Tur) return; PlayerPrefs.SetString(KAYIT, ilerleme.Kaydet()); PlayerPrefs.Save(); }
+        public void Kaydet() { if (Tur) return; PlayerPrefs.SetString(KAYIT, ilerleme.Kaydet()); PlayerPrefs.SetString(KAYIT_G, gunluk.Kaydet()); PlayerPrefs.Save(); }
         // Ekran turu: sabit ilerleme (PlayerPrefs'e yazılmaz), oyuncu görünümü ona göre.
         public void TurIlerleme(Ilerleme il) { if (il == null) return; ilerleme = il; GorunumYenile(); if (menu != null) menu.Kirlet(); }
 
@@ -211,6 +220,7 @@ namespace PadelSmash.Game
                 // Vuruş duraklaması (hit-stop): His sert vuruşta zamanı kısa süre durdurur; benzetim ve pozlar onunla ölçeklenir.
                 float sdt = dt * his.ZamanOlcegi * OgrZaman;   // OgrZaman: öğreticinin 1. adımında ek ağır çekim, yoksa 1
                 mac.Guncelle(sdt);
+                if (!OgreticiAcik && !mac.ayar.insanBot) ozet.Isle(mac);   // görev sayımı yalnız oyuncunun gerçek maçında
                 Olaylar();
                 if (OgreticiAcik) OgreticiGuncelle(dt);
                 topV.Ciz(mac.CizTop); gosterge.Ciz(mac);

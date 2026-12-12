@@ -1,6 +1,9 @@
-On ikinci deneme sürümü. Padel kuralları ve vuruş anı.
+On üçüncü deneme sürümü. Günlük hediye, görevler ve seviye yolu; ayrıca padel kuralları ve vuruş anı.
 
 Ne değişti, ne denemeli:
+G. Oyna sayfasında yeni "Bugün" kartı: dokun, günlük hediyeni al. Her gün bir hediye var, bir gün kaçırırsan kaldığın yerden devam eder.
+H. Her gün üç padel görevi (ör. "6 bandeja vur", "Voleyle 3 sayı kazan"). Maçta yaptıkların sayılır, biten görevin jetonunu Bugün kartından al.
+I. Sol üstteki seviyeye dokun: Seviye yolu açılır. Her seviye jeton verir, hangi seviyede hangi eşyanın açıldığı yazar. Seviye atlayınca maç sonunda ödülü görürsün.
 A. Raket vuruş anında topun üstünde: önceden top raketten çıkıyor, raket bir an sonra yetişiyordu. Vuruşlar artık topa değiyor gibi görünüyor mu?
 B. Servis: oyuncu topu yere bırakıp bir kez sektiriyor, sonra bel altından vuruyor (resmi kural).
 C. Top bir oyuncunun gövdesine değerse sayı biter; ekranda yazar ve tok bir ses duyulur.

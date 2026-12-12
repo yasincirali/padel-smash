@@ -80,7 +80,7 @@ namespace PadelSmash.Test
             h += T.Dogru(!o4.gununIlki && o4.yetenekPuan == 1, "yenilgi günün ilki sayılmaz");
             var o5 = m.MacBitti(true, 101);
             h += T.Dogru(o5.gununIlki && o5.yetenekPuan == 4, "ertesi gün yine günün ilki");
-            h += T.Dogru(m.mac == 5 && m.galibiyet == 3 && m.yetenekPuan == 12 && m.jeton == 230, "toplamlar: maç " + m.mac + " puan " + m.yetenekPuan + " jeton " + m.jeton);
+            h += T.Dogru(m.mac == 5 && m.galibiyet == 3 && m.yetenekPuan == 12 && m.jeton == 230 + Ilerleme.SeviyeOdul(2), "toplamlar (Sv 2 ödülü dahil, 2026-12-13): maç " + m.mac + " puan " + m.yetenekPuan + " jeton " + m.jeton);
             h += T.Dogru(m.seviye == 2 && m.xp == 190 - 100, "xp ve seviye: " + m.seviye + "/" + m.xp);
             h += T.Dogru(o2.seviyeAtladi && !o1.seviyeAtladi, "seviye atlama bayrağı (ikinci galibiyette 100 xp)");
 

@@ -73,6 +73,13 @@ namespace PadelSmash.Game
                 // 2026-12-11 kariyer haritası (fikir 10): Oyna'nın kariyer kartından açılan katman, hareketsiz açılır
                 root.Menu.SayfaAc(0, false); root.Menu.TurKariyer(true); yield return Bekle(12); yield return MenuCek("46_menu_kariyer");
                 root.Menu.TurKariyer(false);
+                // 2026-12-13 tur 3: Bugün (hediye 2. gün hazır, bir görev bitmiş alınmamış, biri yarıda) ve Seviye yolu
+                var gl = new Gunluk(); gl.HediyeAl(new Ilerleme(), root.Gun - 1); gl.GunuKur(root.Gun);
+                var oz = new MacOzet { bandeja = 4, vibora = 2, smac = 3, kazanan = 5, voleKazanan = 2, duvarCikisi = 1, tamOrta = 6, enUzunRalli = 9 }; oz.Bitti(true);
+                gl.MacEkle(oz, root.Gun); root.TurGunluk(gl);
+                root.Menu.TurKatman(1); yield return Bekle(12); yield return MenuCek("48_menu_bugun");
+                root.Menu.TurKatman(2); yield return Bekle(12); yield return MenuCek("49_menu_seviye");
+                root.Menu.TurKatman(-1); root.TurGunluk(new Gunluk());
             }
             root.TurIlerleme(Ilerleme.Yukle(null));   // bot maçı varsayılan görünümle
             // Sabit tohumlu bot maçı: dört sporcuyu da yapay zekâ oynatır, kareler koşudan koşuya karşılaştırılabilir.
