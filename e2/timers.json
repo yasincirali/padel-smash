@@ -1,0 +1,47 @@
+{
+    "name": "root",
+    "metadata": {
+        "timer_format_version": "0.1.0",
+        "start_time_seconds": "1797118576",
+        "python_version": "3.10.12 (main, Sep 30 2024, 21:31:33) [GCC 13.2.0]",
+        "command_line_arguments": "/opt/hostedtoolcache/Python/3.10.12/x64/bin/mlagents-learn tool/ml/padel_poca.yaml --env=build/StandaloneLinux64/PadelSmash --run-id=padel --results-dir=ml-sonuc --no-graphics --timeout-wait=300 --env-args -padelegitim -logFile /home/runner/work/_temp/oyuncu.log",
+        "mlagents_version": "1.2.0.dev0",
+        "mlagents_envs_version": "1.2.0.dev0",
+        "communication_protocol_version": "1.5.0",
+        "pytorch_version": "2.8.0+cpu",
+        "numpy_version": "1.23.5",
+        "end_time_seconds": "1797118607"
+    },
+    "total": 30.62078033800003,
+    "count": 1,
+    "self": 0.006826943999953983,
+    "children": {
+        "run_training.setup": {
+            "total": 0.01840790400001424,
+            "count": 1,
+            "self": 0.01840790400001424
+        },
+        "TrainerController.start_learning": {
+            "total": 30.595545490000063,
+            "count": 1,
+            "self": 0.0003964200001291829,
+            "children": {
+                "TrainerController._reset_env": {
+                    "total": 30.595137842999975,
+                    "count": 1,
+                    "self": 30.595137842999975
+                },
+                "trainer_threads": {
+                    "total": 1.1409999842726393e-06,
+                    "count": 1,
+                    "self": 1.1409999842726393e-06
+                },
+                "TrainerController._save_models": {
+                    "total": 1.0085999974762672e-05,
+                    "count": 1,
+                    "self": 1.0085999974762672e-05
+                }
+            }
+        }
+    }
+}
