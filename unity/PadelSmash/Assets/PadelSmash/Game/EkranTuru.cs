@@ -80,6 +80,10 @@ namespace PadelSmash.Game
                 root.Menu.TurKatman(1); yield return Bekle(12); yield return MenuCek("48_menu_bugun");
                 root.Menu.TurKatman(2); yield return Bekle(12); yield return MenuCek("49_menu_seviye");
                 root.Menu.TurKatman(-1); root.TurGunluk(new Gunluk());
+                // 2026-12-13 tur 3: Market (Gece kulübü seti denemede) ve Karakter'de ayakkabı yuvası (Limon seçili, deneme)
+                root.Menu.TurSet(0); root.Menu.SayfaAc(3, false); yield return Bekle(12); yield return MenuCek("50_menu_market");
+                root.Menu.TurSec(Slot.Ayakkabi, 3); root.Menu.SayfaAc(1, false); yield return Bekle(12); yield return MenuCek("51_menu_ayakkabi");
+                root.Menu.TurSec(Slot.Kiyafet, 3); root.Menu.SayfaAc(0, false);
             }
             root.TurIlerleme(Ilerleme.Yukle(null));   // bot maçı varsayılan görünümle
             // Sabit tohumlu bot maçı: dört sporcuyu da yapay zekâ oynatır, kareler koşudan koşuya karşılaştırılabilir.

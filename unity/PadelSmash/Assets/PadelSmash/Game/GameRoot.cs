@@ -109,7 +109,7 @@ namespace PadelSmash.Game
         public float Egim = 46f;
         public void EgimKur(float e) { Egim = Mathf.Clamp(e, 30f, 65f); KadrajKur(); }
         // Maç başlatır ve menüyü kapatır (ekran turu da bunu doğrudan çağırır: menü ve sonuç kartı gizlenir, kareler eskisi gibi).
-        public void YeniMac(MacAyar ayar) { ozet.Sifirla(); denemeId = -1; MacKur(ayar); Durum = EkranDurum.Mac; sonucT = -1; SahneCik(); }
+        public void YeniMac(MacAyar ayar) { ozet.Sifirla(); denemeId = -1; denemeSet = null; MacKur(ayar); Durum = EkranDurum.Mac; sonucT = -1; SahneCik(); }
         void MacKur(MacAyar ayar)
         {
             mac = new Mac(ayar);
@@ -130,6 +130,8 @@ namespace PadelSmash.Game
             var sac = Giyim(Slot.Sac); if (!string.IsNullOrEmpty(sac.anahtar)) g.sac = sac.anahtar;
             var rk = Giyim(Slot.Raket); if (rk.renk != null) g.raket = Kit.Hex(rk.renk);
             var ak = Giyim(Slot.Aksesuar); g.aksesuar = ak.anahtar ?? "yok"; if (ak.renk != null) g.aksRenk = Kit.Hex(ak.renk);
+            var so = Giyim(Slot.Sort); if (so.renk != null) g.sort = Kit.Hex(so.renk);
+            var ay = Giyim(Slot.Ayakkabi); if (ay.renk != null) g.aykSaya = Kit.Hex(ay.renk); if (ay.anahtar != null && ay.anahtar.StartsWith("#")) g.aykPanel = Kit.Hex(ay.anahtar);
             var ki = Giyim(Slot.Kiyafet);
             return SporcuView.Build(transform, mac.s[0], ki.renk != null ? Kit.Hex(ki.renk) : Kit.Hex("#0b1630"), g);
         }
@@ -156,7 +158,7 @@ namespace PadelSmash.Game
         {
             OgrKapat();
             if (!Tur) { int k = Ilerleme.BasamakKort(ilerleme.basamak); if (k % Tema.Sayi != Tema.No) TemaKur(k); }
-            denemeId = -1; MacKur(MenuAyar()); Durum = EkranDurum.Menu; sonucT = -1; SahneGir(true);
+            denemeId = -1; denemeSet = null; MacKur(MenuAyar()); Durum = EkranDurum.Menu; sonucT = -1; SahneGir(true);
             if (menu != null) { menu.Kirlet(); menu.SayfaAc(sayfa, false); }
         }
         // Maç sonu kartını gösterir (akış MacSonu'ndan; ekran turu hazır ödülle doğrudan).

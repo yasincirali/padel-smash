@@ -31,8 +31,8 @@ namespace PadelSmash.Game
         public GameRoot root;
         UIDocument doc; bool temaYok, kuruldu; StyleSheet uss;
         VisualElement kok, govde, ust, gorunum, serit, sekmeCubugu, sonucKatman, kariyerKatman;
-        public const int SAYFA_N = 3;
-        static readonly string[] SEKME_AD = { "Oyna", "Karakter", "Yetenekler" };
+        public const int SAYFA_N = 4;
+        static readonly string[] SEKME_AD = { "Oyna", "Karakter", "Yetenekler", "Market" };   // 2026-12-13 Market sona (sayfa sırası ekran turunda sabit)
         readonly VisualElement[] sayfa = new VisualElement[SAYFA_N], sekme = new VisualElement[SAYFA_N], altBlok = new VisualElement[SAYFA_N];
         readonly Label[] sekmeYazi = new Label[SAYFA_N];
         int aktif; bool kirli = true; float K = 1; bool kariyerAcik;
@@ -90,7 +90,7 @@ namespace PadelSmash.Game
             {
                 int n = i; var s = Y("pk-sekme", sic); sekme[i] = s; s.name = "sekme_" + SEKME_AD[i];
                 var hap = Sabit("pk-sekme-hap", s);
-                hap.Add(i == 0 ? Ucgen(16) : i == 1 ? Kisi(17) : Cubuklar(16));
+                hap.Add(i == 0 ? Ucgen(16) : i == 1 ? Kisi(17) : i == 2 ? Cubuklar(16) : Canta(16));
                 sekmeYazi[i] = Yazi(SEKME_AD[i], 12, "pk-orta"); s.Add(sekmeYazi[i]);
                 Bagla(s, () => SayfaAc(n, true));
             }
@@ -199,8 +199,9 @@ namespace PadelSmash.Game
             else
             {
                 int sf = kariyerAcik ? 0 : aktif;
-                t = sf == 0 ? GameRoot.SahneTur.Oyna : sf == 2 ? GameRoot.SahneTur.Yetenek
-                  : slotSec == Slot.Sac ? GameRoot.SahneTur.KarakterUst : slotSec == Slot.Aksesuar ? GameRoot.SahneTur.KarakterAks : GameRoot.SahneTur.Karakter;
+                t = sf == 0 ? GameRoot.SahneTur.Oyna : sf == 2 ? GameRoot.SahneTur.Yetenek : sf == 3 ? GameRoot.SahneTur.Market
+                  : slotSec == Slot.Sac ? GameRoot.SahneTur.KarakterUst : slotSec == Slot.Aksesuar ? GameRoot.SahneTur.KarakterAks
+                  : slotSec == Slot.Sort || slotSec == Slot.Ayakkabi ? GameRoot.SahneTur.KarakterAlt : GameRoot.SahneTur.Karakter;
                 alt = altBlok[sf]; ustY = ust.layout.height > 0 ? ust.worldBound.yMax + 8 : safeUst + 60;
             }
             if (alt == null || alt.panel == null) return;
@@ -218,8 +219,10 @@ namespace PadelSmash.Game
             i = Mathf.Clamp(i, 0, SAYFA_N - 1); bool degisti = i != aktif; int onceki = aktif; aktif = i;
             if (!kuruldu) return;   // ağaç henüz yok: Iskelet aktif sayfayı açar
             // Karakter'den çıkış: deneme geri alınır (satın alınmayan eşya karakterde kalmaz), seçim giyiliye döner
-            if (onceki == 1 && i != 1) { root.DenemeBitir(true); esyaSec = -1; kirli = true; }
+            if ((onceki == 1 || onceki == 3) && i != onceki) { root.DenemeBitir(true); esyaSec = -1; setSec = -1; kirli = true; }
             if (i == 1 && esyaSec >= 0 && root.Durum == GameRoot.EkranDurum.Menu) root.Dene(slotSec, esyaSec);
+            if (i == 3 && root.Durum == GameRoot.EkranDurum.Menu && root.Ilerleme != null)
+            { if (setSec < 0) setSec = VarsayilanSet(root.Ilerleme); if (!root.Ilerleme.SetGiyili(setSec)) root.DeneSet(setSec); }
             // 2026-12-11: .az-hareket yalnız Hareketi azalt ayarını yansıtır. Eskiden hareketsiz sayfa açılışı (ilk kurulum) da bu
             // sınıfı koyuyordu ve kullanıcı ilk kez sekme değiştirene dek basış ve katman geçişleri kapalı kalıyordu. Hareketsiz
             // açılış artık yalnız şeridin bu tek geçişini keser (.pk-aninda, 100 ms sonra kalkar).
@@ -290,8 +293,9 @@ namespace PadelSmash.Game
         // Dokunuş eşya şeridinin içinde mi (panel koordinatı: x · s, (ekran boyu − y) · s)?
         bool Engelde(Vector2 p, float s)
         {
-            if (aktif != 1 || karuselSv == null || karuselSv.panel == null) return false;
-            var b = karuselSv.worldBound; float x = p.x * s, y = (Screen.height - p.y) * s;
+            var hs = aktif == 1 ? karuselSv : aktif == 3 ? marketSv : null;   // 2026-12-13: Market set şeridi de
+            if (hs == null || hs.panel == null) return false;
+            var b = hs.worldBound; float x = p.x * s, y = (Screen.height - p.y) * s;
             return b.Contains(new Vector2(x, y));
         }
 

@@ -68,6 +68,21 @@ namespace PadelSmash.Test
             var sv = new Ilerleme(); int j1 = sv.jeton; var o = sv.MacBitti(true, 1); o = sv.MacBitti(true, 2);
             h += T.Dogru(o.seviyeAtladi && sv.seviye == 2 && o.seviyeJeton == Ilerleme.SeviyeOdul(2) && sv.jeton - j1 == 2 * Ilerleme.JETON_GALIBIYET + Ilerleme.SeviyeOdul(2), "seviye 2 jetonu");
             h += T.Dogru(Ilerleme.AcilanSayisi(3) > 0 && Ilerleme.Acilan(3, 0).kilitSeviye == 3, "seviye yolunda açılan eşya");
+            // ---- Setler ve yeni yuvalar (2026-12-13) ----
+            var e4 = Ilerleme.Yukle("PI1|7|40|1250|5|30|18|1|1|2|0|2,3,1,2,1|3,5,1,3|1,2,0,1");
+            h += T.Dogru(e4.seviye == 7 && e4.Giyili(Slot.Kiyafet) == 2 && e4.Giyili(Slot.Sort) == 0 && e4.Sahip(Slot.Ayakkabi, 0) && !e4.Sahip(Slot.Ayakkabi, 1), "4 yuvalı eski kayıt okunur, yeni yuvalar varsayılan");
+            var e6 = Ilerleme.Yukle(e4.Kaydet()); h += T.Dogru(e6.Kaydet() == e4.Kaydet() && e6.seviye == 7, "6 yuvalı kayıt gidiş-dönüş");
+            var st = new Ilerleme { seviye = 20, jeton = 10000 };
+            for (int k = 0; k < Ilerleme.SETLER.Length; k++)
+            {
+                int tek = st.SetTekTek(k), f = st.SetFiyat(k);
+                h += T.Dogru(f < tek && f > 0 && f % 10 == 0, "set " + k + " indirimli (" + f + " < " + tek + ")");
+                int j0 = st.jeton; h += T.Dogru(st.SetAl(k) && st.SetSahip(k) && st.SetGiyili(k) && j0 - st.jeton == f && !st.SetAl(k), "set " + k + " alınır, giyilir, ikinci kez alınmaz");
+            }
+            var kisi = new Ilerleme { seviye = 20, jeton = 10000 }; kisi.SatinAl(Slot.Kiyafet, 4);
+            h += T.Dogru(kisi.SetTekTek(0) == new Ilerleme().SetTekTek(0) - Ilerleme.Katalog(Slot.Kiyafet)[4].fiyat, "sahip olunan parça set fiyatına girmez");
+            h += T.Dogru(!new Ilerleme { jeton = 99999 }.SetAlabilir(0), "set kilidi (seviye " + Ilerleme.SetKilit(0) + ")");
+            for (int sl = 0; sl < Ilerleme.SLOT_N; sl++) h += T.Dogru(Ilerleme.Katalog((Slot)sl)[0].fiyat == 0 && Ilerleme.Katalog((Slot)sl).Length <= 31, "yuva " + sl + " öğe 0 ücretsiz");
             return h;
         }
     }

@@ -11,7 +11,7 @@ using System.Text;
 namespace PadelSmash.Core
 {
     public enum Yetenek { Servis, Smac, Kesik, Cam, Ayak }
-    public enum Slot { Sac, Kiyafet, Raket, Aksesuar }
+    public enum Slot { Sac, Kiyafet, Raket, Aksesuar, Sort, Ayakkabi }   // 2026-12-13: Sort, Ayakkabi sona (kayıt sırası)
 
     // Katalog öğesi. id = Katalog(slot) dizisindeki sıra (kayıt bunu tutar: sona ekle, sırayı değiştirme).
     // renk: "#rrggbb" ya da null (saç rengi görünümde; "yok" aksesuarı). anahtar: görünümün anahtarı (saç mesh adı, aksesuar türü).
@@ -21,12 +21,12 @@ namespace PadelSmash.Core
 
     public sealed class Ilerleme
     {
-        public const int YETENEK_N = 5, SLOT_N = 4, SEVIYE_MAX = 5;
+        public const int YETENEK_N = 5, SLOT_N = 6, SLOT_ESKI = 4, SEVIYE_MAX = 5;
 
         // kort: oyuncunun oynadığı kort teması (0..4); kariyerde basamak atlayınca o basamağın kortuna geçer.
         public int seviye = 1, xp, jeton, yetenekPuan, mac, galibiyet, kort, basamak;
         readonly int[] yet = { 1, 1, 1, 1, 1 };
-        readonly int[] sahip = { 1, 1, 1, 1 };     // slot başına sahip olunan öğelerin bit maskesi; öğe 0 hep sahip
+        readonly int[] sahip = { 1, 1, 1, 1, 1, 1 };     // slot başına sahip olunan öğelerin bit maskesi; öğe 0 hep sahip
         readonly int[] giyili = new int[SLOT_N];
         int basIlerleme;                           // geçerli basamaktaki galibiyet
         int sonGalibiyetGun = int.MinValue;        // günün ilk galibiyeti için
@@ -120,12 +120,30 @@ namespace PadelSmash.Core
                 E(Slot.Aksesuar, 4, "Siyah ter bandı", 1250, 7, "#16181d", "bant"),
                 E(Slot.Aksesuar, 5, "Bantsız", 0, 1, null, "yok"),
             },
+            // 2026-12-13 (tur 3 fikir 5): şort ve ayakkabı yuvaları. Parçalar karakterde zaten ayrı (docs/karakter_skin_yapisi.md:
+            // oy_sort, ayk_klasik saya + panel); yeni mesh yok, yalnız renk. Ayakkabıda renk = saya, anahtar = yan panel + topuk.
+            new[]
+            {
+                E(Slot.Sort, 0, "Lacivert", 0, 1, "#0b1630", "sort"),
+                E(Slot.Sort, 1, "Beyaz", 300, 1, "#f2f4f7", "sort"),
+                E(Slot.Sort, 2, "Saha mavisi", 300, 2, "#1a5fc4", "sort"),
+                E(Slot.Sort, 3, "Siyah", 600, 4, "#16181d", "sort"),
+                E(Slot.Sort, 4, "Mercan", 600, 6, "#ff6b5a", "sort"),
+            },
+            new[]
+            {
+                E(Slot.Ayakkabi, 0, "Klasik", 0, 1, "#f4f1ea", "#1a5fc4"),
+                E(Slot.Ayakkabi, 1, "Gece", 300, 1, "#0b1630", "#d7f23c"),
+                E(Slot.Ayakkabi, 2, "Mercan", 600, 2, "#f4f1ea", "#ff6b5a"),
+                E(Slot.Ayakkabi, 3, "Limon", 600, 5, "#d7f23c", "#0b1630"),
+                E(Slot.Ayakkabi, 4, "Altın taban", 1250, 9, "#16181d", "#d4a72c"),
+            },
         };
         static Esya E(Slot s, int id, string ad, int fiyat, int kilit, string renk, string anahtar)
         { return new Esya { slot = s, id = id, ad = ad, fiyat = fiyat, kilitSeviye = kilit, renk = renk, anahtar = anahtar }; }
 
         public static Esya[] Katalog(Slot s) { int i = (int)s; return i >= 0 && i < SLOT_N ? KATALOG[i] : KATALOG[0]; }
-        static readonly string[] SAD = { "Saç", "Kıyafet", "Raket", "Aksesuar" };
+        static readonly string[] SAD = { "Saç", "Forma", "Raket", "Aksesuar", "Şort", "Ayakkabı" };
         public static string SlotAd(Slot s) { int i = (int)s; return i >= 0 && i < SLOT_N ? SAD[i] : ""; }
 
         static bool Gecerli(Slot s, int id) { int i = (int)s; return i >= 0 && i < SLOT_N && id >= 0 && id < KATALOG[i].Length; }
@@ -144,6 +162,40 @@ namespace PadelSmash.Core
         }
         // Giyili öğe (görünüm kısayolu).
         public Esya GiyiliEsya(Slot s) { return Katalog(s)[Giyili(s)]; }
+        // Ekranda yuva sırası (kayıt sırasından ayrı): baştan ayağa, sonra raket ve aksesuar.
+        public static readonly Slot[] SLOT_SIRA = { Slot.Sac, Slot.Kiyafet, Slot.Sort, Slot.Ayakkabi, Slot.Raket, Slot.Aksesuar };
+
+        // ---- Nadirlik (2026-12-13, tur 3 fikir 4) ----
+        // Fiyattan türetilir (veri tek yerde): 0 Temel, ≤300 Sıradan, ≤600 Nadir, üstü Efsane. Ekranda glif + yazı, yalnız renk değil.
+        public static int Nadirlik(Esya e) { return e.fiyat <= 0 ? 0 : e.fiyat <= 300 ? 1 : e.fiyat <= 600 ? 2 : 3; }
+        static readonly string[] NAD = { "Temel", "Sıradan", "Nadir", "Efsane" };
+        public static string NadirlikAd(int n) { return NAD[n < 0 ? 0 : n > 3 ? 3 : n]; }
+
+        // ---- Setler (2026-12-13, tur 3 fikir 4) ----
+        // Birlikte tasarlanmış görünüm; eksik parçaların toplamından SET_INDIRIM yüzde indirimle tek seferde alınır, hepsi giyilir.
+        // Rastgelelik ve süre yok (Birdie kuralı). Kilit: setin en yüksek parça kilidi. Tahmin, yasin onaylamadı.
+        public const int SET_INDIRIM = 20;
+        public struct Set { public string ad, aciklama; public int[] id; }   // id[slot] = eşya, -1 setin parçası değil
+        public static readonly Set[] SETLER =
+        {
+            new Set { ad = "Gece kulübü", aciklama = "Siyah ve altın, gece kortlarına", id = new[] { -1, 4, 3, -1, 3, 4 } },
+            new Set { ad = "Mercan sahil", aciklama = "Açık renk, yaz turnuvası", id = new[] { -1, 2, -1, 1, 1, 2 } },
+            new Set { ad = "Limon hızı", aciklama = "Takımın rengi, baştan ayağa", id = new[] { -1, 3, -1, 2, 2, 3 } },
+        };
+        public bool SetSahip(int k) { var t = SETLER[k]; for (int s = 0; s < SLOT_N; s++) if (t.id[s] >= 0 && !Sahip((Slot)s, t.id[s])) return false; return true; }
+        public bool SetGiyili(int k) { var t = SETLER[k]; for (int s = 0; s < SLOT_N; s++) if (t.id[s] >= 0 && giyili[s] != t.id[s]) return false; return true; }
+        public static int SetKilit(int k) { var t = SETLER[k]; int m = 1; for (int s = 0; s < SLOT_N; s++) if (t.id[s] >= 0) m = Math.Max(m, KATALOG[s][t.id[s]].kilitSeviye); return m; }
+        public int SetTekTek(int k) { var t = SETLER[k]; int f = 0; for (int s = 0; s < SLOT_N; s++) if (t.id[s] >= 0 && !Sahip((Slot)s, t.id[s])) f += KATALOG[s][t.id[s]].fiyat; return f; }
+        public int SetFiyat(int k) { int f = SetTekTek(k); return f <= 0 ? 0 : (f * (100 - SET_INDIRIM) / 100 + 5) / 10 * 10; }
+        public bool SetAlabilir(int k) { return !SetSahip(k) && seviye >= SetKilit(k) && jeton >= SetFiyat(k); }
+        public bool SetAl(int k)
+        {
+            if (!SetAlabilir(k)) return false;
+            jeton -= SetFiyat(k); var t = SETLER[k];
+            for (int s = 0; s < SLOT_N; s++) if (t.id[s] >= 0) { sahip[s] |= 1 << t.id[s]; giyili[s] = t.id[s]; }
+            return true;
+        }
+        public void SetGiy(int k) { if (!SetSahip(k)) return; var t = SETLER[k]; for (int s = 0; s < SLOT_N; s++) if (t.id[s] >= 0) giyili[s] = t.id[s]; }
 
         // ---- Kariyer (tahmin, yasin onaylamadı) ----
         // Tek başına kariyer: oyuncu tek karakteri yönetir, ortak YZ. Her basamakta belli sayıda galibiyetle üst basamağa çıkılır;
@@ -238,9 +290,9 @@ namespace PadelSmash.Core
                 if (!Sayi(p[9], out v)) return new Ilerleme(); r.basIlerleme = Sinir(v, 0, BasamakGalibiyet(r.basamak) * 1000);
                 if (!Sayi(p[10], out v)) return new Ilerleme(); r.sonGalibiyetGun = v;
                 var ys = p[11].Split(','); var ss = p[12].Split(','); var gs = p[13].Split(',');
-                if (ys.Length != YETENEK_N || ss.Length != SLOT_N || gs.Length != SLOT_N) return new Ilerleme();
+                if (ys.Length != YETENEK_N || ss.Length != gs.Length || (ss.Length != SLOT_N && ss.Length != SLOT_ESKI)) return new Ilerleme();   // 2026-12-13: 4 yuvalı eski kayıt okunur, yeni yuvalar varsayılan
                 for (int i = 0; i < YETENEK_N; i++) { if (!Sayi(ys[i], out v)) return new Ilerleme(); r.yet[i] = Sinir(v, 1, SEVIYE_MAX); }
-                for (int i = 0; i < SLOT_N; i++)
+                for (int i = 0; i < ss.Length; i++)
                 {
                     if (!Sayi(ss[i], out v)) return new Ilerleme();
                     int tum = (1 << KATALOG[i].Length) - 1; r.sahip[i] = (v & tum) | 1;   // öğe 0 hep sahip; katalog dışı bit düşer

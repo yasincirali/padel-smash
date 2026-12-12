@@ -32,7 +32,7 @@ namespace PadelSmash.Game
         {
             var il = root.Ilerleme; if (il == null) return;
             if (esyaSec < 0) esyaSec = il.Giyili(slotSec);
-            UstKur(il); OynaKur(il); KarakterKur(il); YetenekKur(il);
+            UstKur(il); OynaKur(il); KarakterKur(il); YetenekKur(il); MarketKur(il);
             if (kariyerAcik) KariyerKur(il);
             if (root.Durum == GameRoot.EkranDurum.Sonuc) SonucKur(il);
             for (int i = 0; i < SAYFA_N; i++) sekmeYazi[i].style.fontSize = Mathf.Max(12f, Mathf.Round(12 * K));
@@ -109,14 +109,15 @@ namespace PadelSmash.Game
             var sh = Y("pk-sheet", s); sh.AddToClassList("pk-sutun"); altBlok[1] = sh;
             var kat = Ilerleme.Katalog(slotSec); esyaSec = Mathf.Clamp(esyaSec, 0, kat.Length - 1);
 
-            // slot rayı: dört eşit segment, seçili limon dolgu + kalın yazı
+            // slot rayı: altı eşit segment (2026-12-13: şort ve ayakkabı eklendi; baştan ayağa sıra Ilerleme.SLOT_SIRA), seçili limon
+            // dolgu + kalın yazı. Altı yazı dar telefonda 12 pt'ye iner; ekran turu yazi_tasma ile denetlenir.
             var ray = Sabit("pk-segmentler", sh);
-            for (int i = 0; i < Ilerleme.SLOT_N; i++)
+            foreach (var sl in Ilerleme.SLOT_SIRA)
             {
-                int n = i; bool sec = (Slot)i == slotSec;
-                var g = Y("pk-segment", ray); if (sec) g.AddToClassList("pk-segment--secili"); g.name = Ilerleme.SlotAd((Slot)i);
-                g.Add(Yazi(Ilerleme.SlotAd((Slot)i), 13, sec ? "pk-kalin" : null, "pk-orta"));
-                Bagla(g, () => SlotDegis((Slot)n));
+                var n = sl; bool sec = sl == slotSec;
+                var g = Y("pk-segment", ray); if (sec) g.AddToClassList("pk-segment--secili"); g.name = Ilerleme.SlotAd(sl);
+                var gy = Yazi(Ilerleme.SlotAd(sl), 12, sec ? "pk-kalin" : null, "pk-orta"); gy.style.flexShrink = 1; g.Add(gy);
+                Bagla(g, () => SlotDegis(n));
             }
 
             // eşya şeridi (yatay kaydırma): şerit yeniden kurulsa da kaydırma yeri korunur, seçili kart görünür alana getirilir
@@ -135,6 +136,7 @@ namespace PadelSmash.Game
                 var orn = Sabit("pk-ornek", c);
                 if (e.renk != null) orn.style.backgroundColor = Kit.Hex(e.renk);
                 else if (slotSec == Slot.Sac) orn.Add(Kisi(18));   // saçın rengi görünümde, eşyada değil: kişi glifi
+                if (slotSec == Slot.Ayakkabi && e.anahtar != null && e.anahtar.StartsWith("#")) { var pn = Sabit(null, orn); pn.style.position = Position.Absolute; pn.style.left = 0; pn.style.right = 0; pn.style.bottom = 0; pn.style.height = Length.Percent(38); pn.style.backgroundColor = Kit.Hex(e.anahtar); }   // ayakkabı: saya + panel
                 var ad = Yazi(e.ad, 13, "pk-kalin", "pk-orta"); ad.style.maxWidth = Length.Percent(100); c.Add(ad);
                 var du = Sabit("pk-esya-durum", c);
                 if (il.Giyili(slotSec) == id) { var o = Onay(10, false); o.style.marginRight = 6; o.style.marginTop = -3; du.Add(o); du.Add(Yazi("Giyili", 12, "pk-kalin")); }

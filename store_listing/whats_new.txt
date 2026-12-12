@@ -1,6 +1,8 @@
-On üçüncü deneme sürümü. Günlük hediye, görevler ve seviye yolu; ayrıca padel kuralları ve vuruş anı.
+On üçüncü deneme sürümü. Market, yeni kıyafet yuvaları, günlük hediye, görevler ve seviye yolu; ayrıca padel kuralları ve vuruş anı.
 
 Ne değişti, ne denemeli:
+J. Alt çubukta yeni "Market" sekmesi: üç set var. Bir sete dokun, karakterin üstünde dene; set olarak almak tek tek almaktan ucuz.
+K. Karakter sayfasında şort ve ayakkabı yuvaları eklendi. Ayakkabıyı seçince kamera ayaklara iner.
 G. Oyna sayfasında yeni "Bugün" kartı: dokun, günlük hediyeni al. Her gün bir hediye var, bir gün kaçırırsan kaldığın yerden devam eder.
 H. Her gün üç padel görevi (ör. "6 bandeja vur", "Voleyle 3 sayı kazan"). Maçta yaptıkların sayılır, biten görevin jetonunu Bugün kartından al.
 I. Sol üstteki seviyeye dokun: Seviye yolu açılır. Her seviye jeton verir, hangi seviyede hangi eşyanın açıldığı yazar. Seviye atlayınca maç sonunda ödülü görürsün.

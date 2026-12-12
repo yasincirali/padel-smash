@@ -24,22 +24,35 @@ namespace PadelSmash.Game
 {
     public partial class GameRoot
     {
-        public enum SahneTur { Oyna, Karakter, KarakterUst, KarakterAks, Yetenek, Sonuc }
+        public enum SahneTur { Oyna, Karakter, KarakterUst, KarakterAks, Yetenek, Sonuc, KarakterAlt, Market }
 
         // ---- Deneme giyimi (Karakter sayfası: satın alınmamış eşya seçilince karakterin üstünde görünür) ----
         // Birdie §7.7: deneme satın almadan ayrı ve açıkça "deneme" yazar (MenuSayfa). Sayfadan çıkınca ya da slot değişince geri
         // alınır (DenemeBitir). Kayda yazılmaz; yalnız görünüm. Karakter yalnız seçim değişince yeniden kurulur (FBX örneği birkaç ms).
         Slot denemeSlot; int denemeId = -1;
-        Esya Giyim(Slot s) { return denemeId >= 0 && s == denemeSlot ? Ilerleme.Katalog(s)[denemeId] : ilerleme.GiyiliEsya(s); }
-        public bool DenemeVar { get { return denemeId >= 0; } }
+        // 2026-12-13 Market: set denemesi (birden çok yuva birlikte). Tek yuva denemesinin üstüne gelir; DenemeBitir ikisini de siler.
+        int[] denemeSet;
+        Esya Giyim(Slot s)
+        {
+            if (denemeSet != null && denemeSet[(int)s] >= 0) return Ilerleme.Katalog(s)[denemeSet[(int)s]];
+            return denemeId >= 0 && s == denemeSlot ? Ilerleme.Katalog(s)[denemeId] : ilerleme.GiyiliEsya(s);
+        }
+        public bool DenemeVar { get { return denemeId >= 0 || denemeSet != null; } }
+        public void DeneSet(int k)
+        {
+            if (k < 0 || k >= Ilerleme.SETLER.Length) return;
+            var id = Ilerleme.SETLER[k].id; if (denemeSet == id && denemeId < 0) return;
+            denemeId = -1; denemeSet = id; GorunumYenile();
+        }
         public void Dene(Slot s, int id)
         {
             var kat = Ilerleme.Katalog(s); if (id < 0 || id >= kat.Length) return;
             int yeni = id == ilerleme.Giyili(s) ? -1 : id;
+            if (denemeSet != null) { denemeSet = null; denemeSlot = s; denemeId = yeni; GorunumYenile(); return; }
             if (yeni == denemeId && (yeni < 0 || s == denemeSlot)) return;
             denemeSlot = s; denemeId = yeni; GorunumYenile();
         }
-        public void DenemeBitir(bool yenile) { if (denemeId < 0) return; denemeId = -1; if (yenile) GorunumYenile(); }
+        public void DenemeBitir(bool yenile) { if (denemeId < 0 && denemeSet == null) return; denemeId = -1; denemeSet = null; if (yenile) GorunumYenile(); }
 
         // ---- Sahne durumu ----
         // Sahne noktası: kortun ortası, arka cama 1,5 m. Kamera karakterin önünden arka cama bakar: arkada cam, tel ve çevre derinleşir.
@@ -122,6 +135,8 @@ namespace PadelSmash.Game
                 case SahneTur.Karakter: yaw = 20; egim = 6; fov = 34; hAlt = .40f; hUst = 2.15f; return;      // kıyafet, raket: dizden yukarı
                 case SahneTur.KarakterUst: yaw = 22; egim = 4; fov = 28; hAlt = 1.30f; hUst = 2.18f; return;  // saç: göğüsten yukarı
                 case SahneTur.KarakterAks: yaw = 24; egim = 5; fov = 30; hAlt = .85f; hUst = 2.18f; return;   // bant ve bileklik: belden yukarı
+                case SahneTur.KarakterAlt: yaw = 26; egim = 12; fov = 32; hAlt = -.04f; hUst = 1.20f; return;  // 2026-12-13 şort, ayakkabı: belden aşağı
+                case SahneTur.Market: yaw = 22; egim = 7; fov = 40; hAlt = -.02f; hUst = 2.15f; return;        // set: tam boy
                 case SahneTur.Yetenek: yaw = 34; egim = 6; fov = 45; hAlt = .45f; hUst = 2.80f; return;       // vuruş yandan okunur
                 case SahneTur.Sonuc: yaw = 12; egim = 7; fov = 40; hAlt = -.02f; hUst = 2.50f; return;
                 default: yaw = 16; egim = 7; fov = 40; hAlt = -.02f; hUst = 2.15f; return;                    // Oyna: tam boy

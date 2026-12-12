@@ -113,6 +113,14 @@ namespace PadelSmash.Game
             g.style.borderTopLeftRadius = b * .4f; g.style.borderTopRightRadius = b * .4f; g.style.borderBottomLeftRadius = 2; g.style.borderBottomRightRadius = 2;
             return k;
         }
+        // Market sekmesi (2026-12-13): alışveriş çantası: üstte sap (çerçeve), altta dolu gövde.
+        static VisualElement Canta(float b)
+        {
+            var c = Sabit(null, null); c.style.width = b; c.style.height = b; c.style.alignItems = Align.Center; c.style.flexShrink = 0;
+            var sap = Sabit("pk-canta-sap", c); sap.style.width = Mathf.Round(b * .45f); sap.style.height = Mathf.Round(b * .38f);
+            var g = Sabit("pk-canta-govde", c); g.style.width = b; g.style.height = Mathf.Round(b * .62f); g.style.marginTop = -Mathf.Round(b * .02f);
+            return c;
+        }
         static VisualElement Cubuklar(float b)
         {
             var c = Sabit("pk-cubuklar", null); c.style.height = b;

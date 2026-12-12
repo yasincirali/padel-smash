@@ -129,7 +129,7 @@
 .pk-esya { width: 104px; min-height: 112px; margin-left: 3px; margin-right: 3px; border-radius: 8px; border-width: 2px; border-color: rgba(244, 241, 234, 0.16); background-color: rgba(244, 241, 234, 0.06); align-items: center; padding-top: 8px; padding-bottom: 6px; padding-left: 6px; padding-right: 6px; transition-property: scale; transition-duration: 0.08s; }
 .pk-esya:active { scale: 0.97 0.97; }
 .pk-esya--secili { border-color: #d7f23c; background-color: rgba(26, 95, 196, 0.35); }
-.pk-ornek { width: 34px; height: 34px; border-radius: 17px; border-width: 1.5px; border-color: #f4f1ea; margin-bottom: 6px; justify-content: center; align-items: center; }
+.pk-ornek { overflow: hidden; width: 34px; height: 34px; border-radius: 17px; border-width: 1.5px; border-color: #f4f1ea; margin-bottom: 6px; justify-content: center; align-items: center; }
 .pk-esya-durum { flex-direction: row; align-items: center; justify-content: center; margin-top: 4px; min-height: 18px; }
 .pk-bilgi { flex-direction: row; align-items: center; margin-top: 10px; margin-bottom: 8px; min-height: 24px; }
 
@@ -194,3 +194,19 @@
 .pk-hediye--sira { border-width: 2px; border-color: #d7f23c; background-color: rgba(26, 95, 196, 0.6); }
 .pk-hediye--alindi { background-color: rgba(11, 22, 48, 0.6); }
 .pk-gorev { flex-direction: row; align-items: center; min-height: 64px; padding-top: 10px; padding-bottom: 10px; border-bottom-width: 1px; border-bottom-color: rgba(244, 241, 234, 0.14); }
+
+/* 2026-12-13 tur 3: Market sekme glifi, set kartı, nadirlik çipi */
+.pk-canta-sap { border-width: 2px; border-bottom-width: 0; border-color: #f4f1ea; border-top-left-radius: 5px; border-top-right-radius: 5px; }
+.pk-canta-govde { background-color: #f4f1ea; border-radius: 3px; }
+.pk-sekme--secili .pk-canta-sap { border-color: #0b1630; }
+.pk-sekme--secili .pk-canta-govde { background-color: #0b1630; }
+.pk-set { width: 168px; margin-right: 10px; padding: 10px; border-radius: 12px; border-width: 1px; border-color: rgba(244, 241, 234, 0.22); background-color: rgba(26, 95, 196, 0.30); transition-property: scale, background-color; transition-duration: 0.08s; }
+.pk-set--secili { border-width: 2px; border-color: #d7f23c; background-color: rgba(26, 95, 196, 0.6); }
+.pk-set:active { scale: 0.97 0.97; }
+.pk-set-renkler { flex-direction: row; margin-top: 6px; margin-bottom: 6px; }
+.pk-set-renk { width: 22px; height: 22px; border-radius: 11px; border-width: 1.5px; border-color: #f4f1ea; margin-right: 4px; }
+.pk-nadir { flex-direction: row; align-items: center; border-radius: 6px; padding-left: 6px; padding-right: 6px; min-height: 20px; border-width: 1px; border-color: rgba(244, 241, 234, 0.55); align-self: flex-start; }
+.pk-nadir--3 { border-color: #d4a72c; }
+.pk-nadir--2 { border-color: #7fd3ff; }
+.az-hareket .pk-set:active { scale: 1 1; }
+.pk-segment { margin-left: 2px; margin-right: 2px; padding-left: 1px; padding-right: 1px; }   /* 2026-12-13: altı yuva */

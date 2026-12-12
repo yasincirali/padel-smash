@@ -44,7 +44,7 @@ namespace PadelSmash.Game
         // Oyuncunun giydikleri (2026-12-10 menü C, Karakter sayfası): yalnız insan oyuncunun görünümüne verilir, diğer üç sporcu null
         // (eski görünüm birebir). sac = katalog anahtarı (SAC listesindeki mesh adı), forma rengi Build'in renk argümanıdır.
         // aksesuar "yok" / "bant" (kafa bandı) / "bileklik": FBX'te "__bant" ve "__bilek" parçaları var; seçilmeyen gizlenir.
-        public sealed class Gorunum { public string sac = "kisa", aksesuar = "bant"; public Color raket = new Color(.043f, .086f, .188f), aksRenk = new Color(.843f, .949f, .235f); }
+        public sealed class Gorunum { public string sac = "kisa", aksesuar = "bant"; public Color raket = new Color(.043f, .086f, .188f), aksRenk = new Color(.843f, .949f, .235f); public Color? sort, aykSaya, aykPanel; }   // 2026-12-13: şort + ayakkabı yuvaları (null = takım varsayılanı)
 
         // Forma deseni (2026-12-11, yasin'in seçtiği karakter sayfası): FBX'te forma üç parça: "__forma" ana renk (lacivert), "__panel"
         // alt-sol panel (saha mavisi), "__aksan" sağ kalçadan sol göğse çapraz şerit + şort yan şeritleri (limon). Ana renk Build'in renk
@@ -98,8 +98,8 @@ namespace PadelSmash.Game
             var formaM = Kit.Lit(renk, .15f); var panelM = Kit.Lit(Panel(renk), .15f); var aksanM = Kit.Lit(aksan, .2f);
             var bantM = Kit.Lit(gor != null && gor.aksesuar == "bant" ? gor.aksRenk : aksan, .2f);
             var bilekM = Kit.Lit(gor != null && gor.aksesuar == "bileklik" ? gor.aksRenk : LACIVERT, .2f);
-            var tenM = Kit.Lit(TEN, .15f); var sortM = Kit.Lit(SORT, .15f); var corapM = Kit.Lit(KIRIK, .1f);
-            var aykM = new[] { Kit.Lit(KIRIK, .3f), Kit.Lit(SAHA_MAVI, .3f), govdeM };   // ayakkabı: yuva 0 saya (kırık beyaz), 1 yan panel + topuk (saha mavisi), 2 atlas (taban, bağcık, balıksırtı)
+            var tenM = Kit.Lit(TEN, .15f); var sortM = Kit.Lit(gor != null && gor.sort.HasValue ? gor.sort.Value : SORT, .15f); var corapM = Kit.Lit(KIRIK, .1f);
+            var aykM = new[] { Kit.Lit(gor != null && gor.aykSaya.HasValue ? gor.aykSaya.Value : KIRIK, .3f), Kit.Lit(gor != null && gor.aykPanel.HasValue ? gor.aykPanel.Value : SAHA_MAVI, .3f), govdeM };   // ayakkabı: yuva 0 saya (kırık beyaz), 1 yan panel + topuk (saha mavisi), 2 atlas (taban, bağcık, balıksırtı)
             var aykEskiM = new[] { aykM[0], govdeM };   // eski FBX: iki yuva
             var sacM = Kit.Lit(Kit.Hex(SAC_RENK[kim % SAC_RENK.Length]), .2f); if (sacTx != null) sacM.mainTexture = sacTx;
             Renderer kafaR = null, sapR = null; int acik = 0; bool sacBulundu = false;
