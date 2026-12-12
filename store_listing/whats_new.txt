@@ -1,6 +1,7 @@
 Yedinci deneme sürümü. Karakter yenilendi: iri oyuncak baş, yeni yüz, saç bandı, çapraz şeritli forma, delikli padel raketi. Menüler baştan yapıldı, vuruş artık parmağını beklemiyor ve ilk açılışta kısa bir öğretici var.
 
 Ne değişti, ne denemeli:
+0. Top düzeltmesi: top artık rakete gelmeden yön değiştirmiyor. Erken kaydırsan da oyuncu vuruşa hemen başlar, top rakete değdiği anda yola çıkar. Top hâlâ havada, raketten uzakta dönüyormuş gibi görünüyor mu?
 1. Vuruş hızı: kaydırmaya başladığın anda oyuncu vurur, parmağını kaldırmanı beklemez. Biraz erken kaydırırsan vuruş hafızada tutulur ve top gelince atılır. Kaydırma ile vuruş arasında gecikme hissediyor musun? Ses ve titreşim vuruşla aynı anda mı geliyor?
 2. Ana ekran: karakterin artık kortta, karşında duruyor. Üstünde seviye, jeton ve yetenek puanı, altta kariyer kartı ve Oyna düğmesi var. Karaktere dokununca bir vuruş yapar. Yazılar kortun üstünde rahat okunuyor mu?
 3. Sekmeler artık altta: Oyna, Karakter, Yetenekler. Dokunarak ya da yana kaydırarak geç.

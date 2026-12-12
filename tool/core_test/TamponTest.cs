@@ -119,7 +119,8 @@ namespace PadelSmash.Test
                     Mac m; bool tampon, aninda;
                     int v = KaydirIzle(tohum, y, F - k, Orta(0), out m, out tampon, out aninda);
                     h += T.Dogru(!aninda && tampon, "tohum " + tohum + " k " + k + ": erken kaydırma tampona girmedi (anında " + aninda + ")");
-                    h += T.Dogru(v == F, "tohum " + tohum + " k " + k + ": tampon erişim karesinde vurmadı (vuruş " + v + ", erişim " + F + ")");
+                    // 2026-12-12 temas beklemesi: vuruş erişim karesinde değil, top rakete gelince (en çok ~0,3 sn sonra) çıkar.
+                    h += T.Dogru(v >= F && v <= F + 20, "tohum " + tohum + " k " + k + ": tampon erişimden sonra 20 kare içinde vurmadı (vuruş " + v + ", erişim " + F + ")");
                     if (v == F)
                     {
                         tamponVurus++;

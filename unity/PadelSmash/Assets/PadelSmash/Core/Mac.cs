@@ -251,7 +251,16 @@ namespace PadelSmash.Core
             if (birikim > Top.DT) birikim = 0;   // uzun kare (duraklama dönüşü): arayı kapatmaya çalışma
             // Erken kaydırma tamponu gerçek zamanla yaşlanır (pencere çarpanı uygulanmaz: insanın tepki payı gerçek zamandadır).
             // Bu karenin adımları tamponu zaten denedi; süre bittiyse kaydırma "erken" ıskadır (TamponDus).
-            if (tamponVar) { tamponYas += dt; if (tamponYas > TamponSure) TamponDus(); }
+            // Temas beklemesinde (top erişimde, rakete gelmesi bekleniyor) tolerans süresi işlemez; yalnız emniyet sınırı var.
+            if (tamponVar)
+            {
+                tamponYas += dt;
+                if (!tamponTemas) { if (tamponYas > TamponSure) TamponDus(); }
+                else if (tamponYas > TEMAS_BEKLE_ENCOK)
+                {
+                    bool tuz; if (Erisim(s[0], out tuz)) { bool erken = tamponErken; tamponVar = false; TamponVuran++; KaydirVur(tamponSw, tuz, erken); } else TamponDus();
+                }
+            }
             top.araOran = Clamp(birikim / Top.DT, 0, 1); top.zamanK = pencereK;   // yalnız sunum (TopView ara değerleme)
         }
 
@@ -280,7 +289,18 @@ namespace PadelSmash.Core
                         if (t.yuzey == Yuzey.Bant || t.yuzey == Yuzey.File) Tahmin();   // file topun yolunu değiştirdi
                     }
                     // Erken kaydırma tamponu (2026-12-11): erişime girdiği İLK 240 Hz örnekte vurulur, YZ'den önce (oyuncunun isteği).
-                    if (tamponVar) { bool tuz; if (Erisim(s[0], out tuz)) { tamponVar = false; TamponVuran++; KaydirmaKaydi(); KaydirVur(tamponSw, tuz, true); if (faz != Faz.Ralli) break; } }
+                    if (tamponVar)
+                    {
+                        bool tuz;
+                        if (Erisim(s[0], out tuz))
+                        {
+                            if (!tamponTemas) { tamponTemas = true; tamponYas = 0; KaydirmaKaydi(); }   // erişime girdi: kayıt bir kez, artık temas beklenir
+                            if (TemasYakin(s[0], tuz)) { bool erken = tamponErken; tamponVar = false; TamponVuran++; KaydirVur(tamponSw, tuz, erken); if (faz != Faz.Ralli) break; }
+                        }
+                        // Beklerken erişim kısa süre kapanabilir (top sekmeden hemen önce .15 m altına iner, sonra yükselir: tohum 5309);
+                        // o zaman beklemeye devam. Yalnız top gerçekten gittiğinde (karşı yarı, dışarı, sayı bitti) ıska.
+                        else if (tamponTemas && (Kort.TarafOf(top.y) != 0 || top.disarda || !kural.canli || kural.vuran == 0)) TamponDus();
+                    }
                     if (alan >= 0 && !ayar.ogretici) { var a = s[alan]; if (!a.insan || ayar.insanBot) YzVurusDene(a); }
                     // Güvenlik: hakemin karar veremediği bir durumda (olmamalı) ralli asılı kalmasın.
                     if (top.durdu && kural.canli) { durTemas.x = top.x; durTemas.y = top.y; KararUygula(kural.TemasAl(ref durTemas) == Karar.Yok ? Karar.Let : Karar.Sayi); }
@@ -771,11 +791,41 @@ namespace PadelSmash.Core
         public static readonly float[] TAMPON_SN = { .12f, .10f, .08f };   // Yardımlı, Yarı, Pro (gerçek sn)
         public float TamponSure { get { return TAMPON_SN[(int)ayar.yardim]; } }
         bool tamponVar; Kaydirma tamponSw; float tamponYas; AtisPlani tamponPlan;
+        // Temas beklemesi (2026-12-12, yasin TF 8: "Top fiziğinde bir sorun var"): kaydırma top ERİŞİM halkasına (1,2–2,2 m)
+        // girdiği ilk anda vuruyordu; tampon ve anında komitle birlikte top rakete 1,5–2 m kala havada yön değiştiriyordu.
+        // Artık kaydırma anında kabul edilir (görünüm vuruşu hemen başlatır) ama top, raketin gerçekten yetiştiği uzaklığa
+        // (TEMAS_R; uzanmada TEMAS_R_UZ) gelince ya da en yakın noktasını geçip uzaklaşmaya başlayınca yola çıkar.
+        // tamponErken: kaydırma top erişime girmeden geldi (en çok Iyi); tamponTemas: erişimde, temas bekleniyor.
+        public const float TEMAS_R = 1.0f, TEMAS_R_UZ = 1.3f, TEMAS_BEKLE_ENCOK = .6f;
+        bool tamponTemas, tamponErken;
+        public bool TemasBekliyor { get { return tamponVar && tamponTemas; } }
+        bool TemasYakin(Sporcu a, bool uz)
+        {
+            float dx = top.x - a.x, dy = top.y - a.y, d = Hyp(dx, dy);
+            if (d <= (uz ? TEMAS_R_UZ : TEMAS_R)) return true;
+            // Son şans: top vurulabilir yükseklikten çıkmak üzere (sekmiş top yere iniyor ya da tavanı aşıyor) → beklemeden vur,
+            // yoksa temas beklerken ikinci sekme sayıyı kaybettirirdi (core_test tampon, tohum 5309).
+            if ((top.vz < 0 && top.z < .32f && kural.sek >= 1) || (top.vz > 0 && top.z > 2.75f)) return true;
+            return dx * (top.vx - a.vx) + dy * (top.vy - a.vy) >= 0;   // yaklaşmıyor: en yakın nokta burası
+        }
         public bool TamponVar { get { return tamponVar; } }
         public float TamponYas { get { return tamponYas; } }
         public AtisPlani TamponPlani { get { return tamponPlan; } }   // görünüm: hazırlık klibi ve gövde yönü (temas anında tür yeniden hesaplanır)
         // Temasa kalan tahmini oyun saniyesi (görünümün hazırlık klibi için): plan oyuncununsa erişimin başına, değilse 0.
-        public float TamponKalan { get { return !tamponVar ? 0 : alan == 0 && planYetisir ? Math.Max(0, planErisBas - saat) : 0; } }
+        public float TamponKalan
+        {
+            get
+            {
+                if (!tamponVar) return 0;
+                if (tamponTemas)
+                {   // temas beklemesi: kalan = (uzaklık − temas yarıçapı) / yaklaşma hızı (kaba; görünümün temas pozuna varış süresi)
+                    var a = s[0]; float dx = top.x - a.x, dy = top.y - a.y, d = Hyp(dx, dy);
+                    float yak = d > 1e-3f ? -(dx * (top.vx - a.vx) + dy * (top.vy - a.vy)) / d : 0;
+                    return yak > .5f ? Clamp((d - TEMAS_R) / yak, .01f, .5f) : .01f;
+                }
+                return alan == 0 && planYetisir ? Math.Max(0, planErisBas - saat) : 0;
+            }
+        }
         public int TamponAlinan, TamponVuran, TamponDusen;   // tanı (ekran turu, core_test): tampona giren, oradan vuran, süresi dolan
 
         bool PlanliKaydirma { get { return alan == 0 && planYetisir && faz == Faz.Ralli; } }
@@ -820,14 +870,19 @@ namespace PadelSmash.Core
         void TamponDus()
         {
             tamponVar = false; TamponDusen++;
+            if (tamponTemas) return;   // kayıt erişime girerken yazıldı; temas beklerken düşen kaydırma olduğu gibi kalır
             KaydirmaKaydi(); if (PlanliKaydirma && sonKaydirmaBolge > -2 && saat < planErisSon) sonKaydirmaBolge = -2;   // erişime giremeden bitti: "Erken"
         }
 
         public bool Kaydir(Kaydirma sw)
         {
             var a = s[0]; bool uz;
-            if (Erisim(a, out uz)) { tamponVar = false; KaydirmaKaydi(); return KaydirVur(sw, uz, false); }
-            if (TampondaBekler()) { tamponVar = true; tamponSw = sw; tamponYas = 0; tamponPlan = KaydirmaPlani(sw); TamponAlinan++; return false; }
+            if (Erisim(a, out uz))
+            {
+                if (ayar.insanBot || TemasYakin(a, uz)) { tamponVar = false; KaydirmaKaydi(); return KaydirVur(sw, uz, false); }
+                KaydirmaKaydi(); tamponVar = true; tamponTemas = true; tamponErken = false; tamponSw = sw; tamponYas = 0; tamponPlan = KaydirmaPlani(sw); return false;
+            }
+            if (TampondaBekler()) { tamponVar = true; tamponTemas = false; tamponErken = true; tamponSw = sw; tamponYas = 0; tamponPlan = KaydirmaPlani(sw); TamponAlinan++; return false; }
             tamponVar = false; KaydirmaKaydi(); return false;
         }
 
