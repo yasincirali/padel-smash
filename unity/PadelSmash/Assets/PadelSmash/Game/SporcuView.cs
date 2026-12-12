@@ -196,17 +196,25 @@ namespace PadelSmash.Game
         void Ornekle(string a, float ta, string b, float tb, float w, string alt = null, float altT = 0, float altW = 0, string a2 = null, float ta2 = 0, float m = 0, string b2 = null, float tb2 = 0, float mb = 0)
         {
             if (anim == null) return;
-            for (int i = 0; i < durumlar.Length; i++) durumlar[i].enabled = false;
-            AnimationState A, C;
+            // Yalnız bu çağrının açtığı durumlar kapatılır (2026-12-13, performans taraması B1): eskiden her karede tüm durumlar
+            // (~60 klip) iki kez dolaşılıyordu, dört karakterde kare başı ~480 atama. Durumu yalnız bu işlev açar (Ac), her çağrı
+            // sonunda açtığını kapatır; bu yüzden başta hepsi kapalıdır. İlk çağrıda (kurulumdan sonra) bir kez tam döngü.
+            if (!ilkKapali) { for (int i = 0; i < durumlar.Length; i++) durumlar[i].enabled = false; ilkKapali = true; }
+            AnimationState A, C = null, A2 = null, B = null, B2 = null;
             if (!durum.TryGetValue(a, out A)) { if (!durum.TryGetValue("idle", out A)) return; a2 = null; }
             if (a2 == null) m = 0; if (b2 == null) mb = 0;
             Ac(A, w * (1 - m), ta);
-            if (a2 != null && m > .001f) Ac(a2, w * m, ta2);
-            if (b != null && w < .999f) { Ac(b, (1 - w) * (1 - mb), tb); if (b2 != null && mb > .001f) Ac(b2, (1 - w) * mb, tb2); }
+            if (a2 != null && m > .001f && durum.TryGetValue(a2, out A2)) Ac(A2, w * m, ta2);
+            if (b != null && w < .999f)
+            {
+                if (durum.TryGetValue(b, out B)) Ac(B, (1 - w) * (1 - mb), tb);
+                if (b2 != null && mb > .001f && durum.TryGetValue(b2, out B2)) Ac(B2, (1 - w) * mb, tb2);
+            }
             if (alt != null && altW > .01f && altDurum.TryGetValue(alt, out C)) { C.enabled = true; C.weight = altW; C.time = Mathf.Clamp(altT, 0, C.length); }
             anim.Sample();
-            for (int i = 0; i < durumlar.Length; i++) durumlar[i].enabled = false;
+            A.enabled = false; if (A2 != null) A2.enabled = false; if (B != null) B.enabled = false; if (B2 != null) B2.enabled = false; if (C != null) C.enabled = false;
         }
+        bool ilkKapali;
         void Ac(string ad, float w, float t) { AnimationState S; if (ad != null && durum.TryGetValue(ad, out S)) Ac(S, w, t); }
         static void Ac(AnimationState S, float w, float t)
         {
