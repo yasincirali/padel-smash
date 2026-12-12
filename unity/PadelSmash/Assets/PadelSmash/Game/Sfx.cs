@@ -27,6 +27,11 @@ namespace PadelSmash.Game
         AudioClip[] vurus;   // Imza.Indeks sırasıyla
         uint rnd = 2463534242u;
 
+        System.Collections.IEnumerator VurusUret()
+        {
+            for (int i = 0; i < vurus.Length; i++) { if (vurus[i] == null) vurus[i] = ImzaSesi("vurus" + i, Imza.AlIndeks(i)); if (i % 2 == 1) yield return null; }
+        }
+
         public static Sfx Build(Transform parent)
         {
             SesArabellek();   // ilk AudioSource ve AudioClip'ten ÖNCE (Reset ses sistemini yeniden kurar)
@@ -39,8 +44,9 @@ namespace PadelSmash.Game
                 s.uzak[i] = Kaynak(u); var lp = u.AddComponent<AudioLowPassFilter>(); lp.cutoffFrequency = UZAK_SUZGEC_HZ;
             }
             s.pop = Uret("pop", 420, 180, .07f, 0, 26); s.sayi = Uret("sayi", 660, 990, .22f, 0, 8);
-            s.vurus = new AudioClip[Imza.Sayi];
-            for (int i = 0; i < Imza.Sayi; i++) s.vurus[i] = s.ImzaSesi("vurus" + i, Imza.AlIndeks(i));
+            // Vuruş sesleri kareye bölünür (2026-12-13, performans taraması B3): eskiden hepsi açılışta tek karede sentezleniyordu
+            // (uzun kare). Açılış ekranı sürerken kare başına 2 klip; maç ondan önce başlarsa eksik ses çalındığı anda üretilir (Vurus).
+            s.vurus = new AudioClip[Imza.Sayi]; s.StartCoroutine(s.VurusUret());
             s.zemin = s.ZeminSesi(); s.cam = s.CamSesi(); s.file = s.FileSesi(); s.isabet = s.IsabetSesi();
             s.tel = new AudioClip[] { s.TelSesi(1), s.TelSesi(2) };
             return s;
@@ -100,7 +106,8 @@ namespace PadelSmash.Game
         public void Vurus(VT v, bool ters, float hiz, float perde, bool uzakMi)
         {
             var im = Imza.Al(v, ters); float h = Mathf.Clamp01(hiz / 30f);
-            Cal(vurus[Imza.Indeks(v, ters)], im.ses * Mathf.Lerp(.72f, 1f, h), perde * (Mathf.Lerp(.97f, 1.03f, h) + Oynat(.025f)), uzakMi);
+            int vi = Imza.Indeks(v, ters); if (vurus[vi] == null) vurus[vi] = ImzaSesi("vurus" + vi, Imza.AlIndeks(vi));
+            Cal(vurus[vi], im.ses * Mathf.Lerp(.72f, 1f, h), perde * (Mathf.Lerp(.97f, 1.03f, h) + Oynat(.025f)), uzakMi);
         }
         public void Zemin(float hiz, bool uzakMi)
         {   // Hızlı sekme biraz daha tiz ve gür (kum daha çok savrulur).

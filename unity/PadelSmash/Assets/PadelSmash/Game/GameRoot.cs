@@ -170,7 +170,7 @@ namespace PadelSmash.Game
         public void SonucGoster(MacOdul o) { Durum = EkranDurum.Sonuc; sonucT = -1; SahneSonuc(o.kazandi); if (menu != null) menu.SonucGoster(o, SkorYazi()); }
         void MacSonu()
         {
-            ozet.Bitti(sonKazandi); var o = ilerleme.MacBitti(sonKazandi, GunNo()); o.gorevBitti = gunluk.MacEkle(ozet, GunNo()); Kaydet(); SonucGoster(o);
+            ozet.Bitti(sonKazandi); var o = ilerleme.MacBitti(sonKazandi, GunNo()); o.gorevBitti = gunluk.MacEkle(ozet, GunNo()); Kaydet(true); SonucGoster(o);
         }
         // Maç skoru sonuç kartı için ("4–2"): set bittiyse ilk setin oyunları, yoksa süren setin oyunları. Yalnız sonuçta bir kez.
         string SkorYazi()
@@ -180,7 +180,15 @@ namespace PadelSmash.Game
             return a + "–" + b;
         }
         static int GunNo() { return (int)(System.DateTime.Now.Date - new System.DateTime(1970, 1, 1)).TotalDays; }   // yerel gün (günün ilk galibiyeti)
-        public void Kaydet() { if (Tur) return; PlayerPrefs.SetString(KAYIT, ilerleme.Kaydet()); PlayerPrefs.SetString(KAYIT_G, gunluk.Kaydet()); PlayerPrefs.Save(); }
+        // Disk yazımı (PlayerPrefs.Save, iOS'ta eşzamanlı 5-30 ms, tahmin) maç sonunda sonuç kartının kurulduğu kareye düşmesin
+        // (2026-12-13, performans taraması B4): ertele = true ise SetString hemen, Save birkaç kare sonra Update'te. Uygulama
+        // arka plana giderse bekleyen yazım hemen yapılır (OnApplicationPause).
+        public void Kaydet(bool ertele = false)
+        {
+            if (Tur) return; PlayerPrefs.SetString(KAYIT, ilerleme.Kaydet()); PlayerPrefs.SetString(KAYIT_G, gunluk.Kaydet());
+            if (ertele) kayitKare = 20; else { kayitKare = 0; PlayerPrefs.Save(); }
+        }
+        int kayitKare;
         // Ekran turu: sabit ilerleme (PlayerPrefs'e yazılmaz), oyuncu görünümü ona göre.
         public void TurIlerleme(Ilerleme il) { if (il == null) return; ilerleme = il; GorunumYenile(); if (menu != null) menu.Kirlet(); }
 
@@ -219,6 +227,7 @@ namespace PadelSmash.Game
         void Update()
         {
             if (Screen.width != kadrajW || Screen.height != kadrajH) KadrajKur();
+            if (kayitKare > 0 && --kayitKare == 0) PlayerPrefs.Save();
             float dt = Zaman.Dt;   // 2026-12-12: Kit.cs Zaman (video kaydında sabit 1/60), oyunda eskisiyle aynı
             if (sonucT > 0) { sonucT -= dt; if (sonucT <= 0) { sonucT = -1; MacSonu(); } }
             if (!duraklat && !AcilisAcik && Durum == EkranDurum.Mac)
@@ -243,7 +252,7 @@ namespace PadelSmash.Game
             if (mesajT > 0) mesajT -= dt; if (mesaj2T > 0) mesaj2T -= dt;
         }
 
-        void OnApplicationPause(bool p) { duraklat = p; }
+        void OnApplicationPause(bool p) { duraklat = p; if (p && kayitKare > 0) { kayitKare = 0; PlayerPrefs.Save(); } }
 
         // ---- Girdi: tek parmak. Birdie dersleri: parmak fingerId ile izlenir (GetTouch(0) kenardaki başparmağa takılır),
         // ölçüler 640 px referans yüksekliğe çevrilir ki küçük ve büyük ekranda aynı kaydırma aynı vuruşu versin. ----
@@ -490,9 +499,12 @@ namespace PadelSmash.Game
         void Kutu(Rect r, Color c) { GUI.color = c; GUI.Box(r, GUIContent.none, hKutu); GUI.color = Color.white; }
         void Yaz(Rect r, string t, GUIStyle st, Color c) { GUI.color = c; GUI.Label(r, t, st); GUI.color = Color.white; }
         readonly GUIContent hIcerik = new GUIContent();
+        string hapT; GUIStyle hapSt, hHapOlcu; Vector2 hapB; float hGucW, hRalliW;
         void Hap(float merkezY, string t, GUIStyle st, float u)
         {
-            hIcerik.text = t; Vector2 b = st.CalcSize(hIcerik); float w = b.x + 32 * u, h = Mathf.Max(44 * u, b.y + 18 * u);   // en az 44 pt: ileride dokunulur olursa hedef hazır
+            // CalcSize önbelleği (2026-12-13, performans taraması B2): metin ya da stil değişmedikçe ölçü yeniden alınmaz.
+            if (!ReferenceEquals(t, hapT) || !ReferenceEquals(st, hapSt)) { hIcerik.text = t; hapB = st.CalcSize(hIcerik); hapT = t; hapSt = st; }
+            Vector2 b = hapB; float w = b.x + 32 * u, h = Mathf.Max(44 * u, b.y + 18 * u);   // en az 44 pt: ileride dokunulur olursa hedef hazır
             Rect r = new Rect((Screen.width - w) / 2, merkezY - h / 2, w, h); Kutu(r, H_ZEMIN); Yaz(r, t, st, H_YAZI);
         }
 
@@ -530,7 +542,8 @@ namespace PadelSmash.Game
             // Arcade şeridi (2026-12-10, yasin "arcade olabilmeli"): skorun altında üç zincir noktası (tam zamanlama serisi) ve
             // uzun rallide vuruş sayacı. Durum yalnız renkle değil sayıyla/yazıyla da verilir: zincir dolunca "Güç hazır" yazar.
             float ay = y0 + sat + 8 * u, an = 9 * u, aa = 7 * u;
-            if (mac.gucHazir) { hIcerik.text = "Güç hazır"; float gw = hHap.CalcSize(hIcerik).x + 24 * u; Rect gr = new Rect((Screen.width - gw) / 2, ay, gw, 26 * u); Kutu(gr, H_LIME); Yaz(gr, "Güç hazır", hHap, H_ZEMIN); }
+            if (!ReferenceEquals(hHap, hHapOlcu)) { hHapOlcu = hHap; hIcerik.text = "Güç hazır"; hGucW = hHap.CalcSize(hIcerik).x; hRalliN = -1; }   // stil (ekran boyu) değişince
+            if (mac.gucHazir) { float gw = hGucW + 24 * u; Rect gr = new Rect((Screen.width - gw) / 2, ay, gw, 26 * u); Kutu(gr, H_LIME); Yaz(gr, "Güç hazır", hHap, H_ZEMIN); }
             else if (mac.zincir > 0)
             {
                 float zw = Mac.ZINCIR_GUC * an + (Mac.ZINCIR_GUC - 1) * aa, zx = (Screen.width - zw) / 2;
@@ -540,8 +553,8 @@ namespace PadelSmash.Game
             }
             if (mac.faz == Faz.Ralli && mac.ralliVurus >= RALLI_ESIK)
             {
-                if (hRalliN != mac.ralliVurus) { hRalliN = mac.ralliVurus; hRalli = Sayi(hRalliN) + " vuruş"; }   // metin yalnız sayı değişince kurulur
-                hIcerik.text = hRalli; float rw = hHap.CalcSize(hIcerik).x + 24 * u; Rect rr = new Rect(Screen.width - g.xMin - rw - 12 * u, ay + 34 * u, rw, 28 * u);
+                if (hRalliN != mac.ralliVurus) { hRalliN = mac.ralliVurus; hRalli = Sayi(hRalliN) + " vuruş"; hIcerik.text = hRalli; hRalliW = hHap.CalcSize(hIcerik).x; }   // metin ve ölçü yalnız sayı değişince
+                float rw = hRalliW + 24 * u; Rect rr = new Rect(Screen.width - g.xMin - rw - 12 * u, ay + 34 * u, rw, 28 * u);
                 Kutu(rr, H_ZEMIN); Yaz(rr, hRalli, hHap, mac.ralliVurus >= RALLI_UZUN ? H_LIME : H_YAZI);
             }
             // sayı sonucu ortada, ipucu altta (güvenli alanın içinde)
