@@ -1,0 +1,73 @@
+EkranTuru padel 6000.0.58f2 390x845 llvmpipe (LLVM 22.1.2, 256 bits)
+kare 0a_acilis
+acilis sure_sn 8.7
+kare 40_menu_oyna
+kare 41_menu_karakter
+kare 42_menu_yetenek
+kare 46_menu_kariyer
+sporcu 0 oyuncak · klip 73 · açık parça 15 · saç kisa · raket eksen ölçüldü · ayak işi ölçülen 14/14 run 2.45m chasse_r 1.01m p_geri_r 1.01m · alt katman 14
+sporcu 1 oyuncak · klip 73 · açık parça 15 · saç atkuyrugu · raket eksen ölçüldü · ayak işi ölçülen 14/14 run 2.45m chasse_r 1.01m p_geri_r 1.01m · alt katman 14
+sporcu 2 oyuncak · klip 73 · açık parça 15 · saç yan · raket eksen ölçüldü · ayak işi ölçülen 14/14 run 2.45m chasse_r 1.01m p_geri_r 1.01m · alt katman 14
+sporcu 3 oyuncak · klip 73 · açık parça 15 · saç topuz · raket eksen ölçüldü · ayak işi ölçülen 14/14 run 2.45m chasse_r 1.01m p_geri_r 1.01m · alt katman 14
+kare 00_ilk_kare
+kare 01_servis
+kare ralli_00
+kare ralli_01
+kare 02_cam_sonrasi
+kare 50_top_isaret
+kare ralli_02
+kare ralli_03
+kare ralli_04
+kare 51_vurus_halkasi
+kare ralli_05
+kare ralli_06
+kare ralli_07
+kare 03_sayi
+perf kare 361 ort_ms 115.1 en_uzun_ms 295.5 tahsis_bayt_kare 7046 cop_toplama 3 (kare çekimi dahil; yazılım GL, yalnız göreli)
+ayak 0 83.0 -> 11.5 cm/sn adim 22
+ayak 1 56.7 -> 4.5 cm/sn adim 12
+ayak 2 49.7 -> 0.1 cm/sn adim 20
+ayak 3 65.4 -> 12.5 cm/sn adim 17
+kamera kamera kayma 0.28 yaw 0.4 ileri 0.05 egim 0.0 alcak 0.00 sars 0.000 olcek 0.4
+gosterge inis 4 halka 2 tik 2
+temas_mesafe ort 0.42 p90 0.98 n 8
+mac sayi 1 vurus 10 skor_oyun 0-0
+kare 43_mac_sonu
+kare 20_egim_54
+kare 20_egim_46
+kare 20_egim_38
+kare 30_tema_0
+tema 0 Gece mavi
+kare 30_tema_1
+tema 1 Yeşil kulüp
+kare 30_tema_2
+tema 2 Toprak rengi
+kare 30_tema_3
+tema 3 Sahil
+kare 30_tema_4
+tema 4 Salon
+gecikme kare vurmadi komit 9 temas - tampon 0 ms 1052 deneme zamaninda
+gecikme kare 9 komit 9 temas 0 tampon 0 ms 962 deneme erken
+gecikme kare 9 komit 9 temas 0 tampon 0 ms 983 deneme zamaninda
+gecikme kare 9 komit 9 temas 0 tampon 0 ms 1037 deneme erken
+gecikme_ozet komit_kare 9 (1037 ms) temas_kare 0 olcum 3 tamponlu 0 · core tampon alinan 0 vuran 0 dusen 0 ses_arabellek 1024 -> 256 @ 48000 Hz
+kare 60_ogretici_1
+ogretici adim 1 bitti 0
+ogretici adim 2 bitti 0
+ogretici adim 3 bitti 0
+kare 61_ogretici_vurus
+ogretici durum Ucus sure_sn 120.1
+temas_mesafe_oyuncu ort 1.13 p90 1.84 n 4
+temas_mesafe_yz ort 0.78 p90 1.02 n 17
+10_tablet 768x1024
+kare 10_tablet
+11_kucuk_telefon 320x568
+kare 11_kucuk_telefon
+kare 44_menu_kucuk_oyna
+kare 45_menu_kucuk_karakter
+kare 47_menu_tablet
+menu uss_kural 127 font NotInter-Regular yazi_tasma 0 sahne kamera menu fov 40 poz (1.69, 1.07, -2.62)
+video kare 840 sure_sn 14.00 duvar_sn 98.3
+video_saat dt_ort 0.0168 udt_ort 0.1170 zaman_dt 0.0167 duvar_kare_ms 117 (dt/udt captureFramerate etkisi; oyun Zaman.Dt okur)
+video_icerik vurus 7 oyuncu 3 servis 2 globo 2 smac 0 cam 0 arka_cam 0 file_onu 1 sayi 1 yeni_mac 0 ekran 390x845 piksel_koken sol_alt
+hata_sayisi 0
