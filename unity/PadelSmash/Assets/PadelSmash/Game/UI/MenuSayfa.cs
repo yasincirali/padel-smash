@@ -109,14 +109,14 @@ namespace PadelSmash.Game
             var sh = Y("pk-sheet", s); sh.AddToClassList("pk-sutun"); altBlok[1] = sh;
             var kat = Ilerleme.Katalog(slotSec); esyaSec = Mathf.Clamp(esyaSec, 0, kat.Length - 1);
 
-            // slot rayı: altı eşit segment (2026-12-13: şort ve ayakkabı eklendi; baştan ayağa sıra Ilerleme.SLOT_SIRA), seçili limon
+            // slot rayı: altı segment, genişlik yazıyla orantılı (2026-12-13: şort ve ayakkabı eklendi; baştan ayağa sıra Ilerleme.SLOT_SIRA), seçili limon
             // dolgu + kalın yazı. Altı yazı dar telefonda 12 pt'ye iner; ekran turu yazi_tasma ile denetlenir.
             var ray = Sabit("pk-segmentler", sh);
             foreach (var sl in Ilerleme.SLOT_SIRA)
             {
                 var n = sl; bool sec = sl == slotSec;
                 var g = Y("pk-segment", ray); if (sec) g.AddToClassList("pk-segment--secili"); g.name = Ilerleme.SlotAd(sl);
-                var gy = Yazi(Ilerleme.SlotAd(sl), 12, sec ? "pk-kalin" : null, "pk-orta"); gy.style.flexShrink = 1; g.Add(gy);
+                var gy = Yazi(Ilerleme.SlotAd(sl), 12, sec ? "pk-kalin" : null, "pk-orta"); g.Add(gy);
                 Bagla(g, () => SlotDegis(n));
             }
 

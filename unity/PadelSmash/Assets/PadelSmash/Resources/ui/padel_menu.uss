@@ -209,4 +209,7 @@
 .pk-nadir--3 { border-color: #d4a72c; }
 .pk-nadir--2 { border-color: #7fd3ff; }
 .az-hareket .pk-set:active { scale: 1 1; }
-.pk-segment { margin-left: 2px; margin-right: 2px; padding-left: 1px; padding-right: 1px; }   /* 2026-12-13: altı yuva */
+/* 2026-12-13: altı yuva. Eşit genişlikte "Ayakkabı" ve "Aksesuar" heceden kırılıyordu (r41): genişlik yazıyla orantılı (flex-basis auto),
+   yazı tek satır. 12 pt'de altı ad + dolgu ~320 px, 358 px'lik dar telefona sığar. */
+.pk-segment { flex-basis: auto; margin-left: 2px; margin-right: 2px; padding-left: 5px; padding-right: 5px; }
+.pk-segment .pk-yazi { white-space: nowrap; }
