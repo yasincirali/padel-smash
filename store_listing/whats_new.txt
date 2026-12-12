@@ -1,14 +1,12 @@
-Yedinci deneme sürümü. Karakter yenilendi: iri oyuncak baş, yeni yüz, saç bandı, çapraz şeritli forma, delikli padel raketi. Menüler baştan yapıldı, vuruş artık parmağını beklemiyor ve ilk açılışta kısa bir öğretici var.
+Onuncu deneme sürümü. Bu sürüm oyunun kendisine odaklı: vuruşlar, koşu, file ve top.
 
 Ne değişti, ne denemeli:
-0. Top düzeltmesi: top artık rakete gelmeden yön değiştirmiyor. Erken kaydırsan da oyuncu vuruşa hemen başlar, top rakete değdiği anda yola çıkar. Top hâlâ havada, raketten uzakta dönüyormuş gibi görünüyor mu?
-1. Vuruş hızı: kaydırmaya başladığın anda oyuncu vurur, parmağını kaldırmanı beklemez. Biraz erken kaydırırsan vuruş hafızada tutulur ve top gelince atılır. Kaydırma ile vuruş arasında gecikme hissediyor musun? Ses ve titreşim vuruşla aynı anda mı geliyor?
-2. Ana ekran: karakterin artık kortta, karşında duruyor. Üstünde seviye, jeton ve yetenek puanı, altta kariyer kartı ve Oyna düğmesi var. Karaktere dokununca bir vuruş yapar. Yazılar kortun üstünde rahat okunuyor mu?
-3. Sekmeler artık altta: Oyna, Karakter, Yetenekler. Dokunarak ya da yana kaydırarak geç.
-4. Kariyer haritası: kariyer kartına dokun. Yedi basamak yukarıdan aşağı sıralı; geçtiklerin, bulunduğun ve kilitli olanlar görünür. Geri düğmesi ya da soldan sağa kaydırma ile kapanır.
-5. Karakter: bir parçaya dokununca satın almadan önce karakterin üstünde görürsün. Kamera saçta ve aksesuarda yaklaşır. Kilitli parçada neden kilitli olduğu yazar.
-6. Yetenekler: bir yeteneği seçince karakter o vuruşu yapar. Yükseltmek için alttaki düğmeye bas.
-7. Maç sonu: karakterin kortta sevinir ya da yorulur; kazandıkların sayarak gelir. Devam ya da Tekrar oyna.
-8. Öğretici: Oyna'ya ilk basışta dört kısa adım gelir: topa kaydır, yavaşça yukarı kaydırıp globo at, yay çizerek kesik vur, yüksek topa hızlı kaydırıp smaç vur. Her adımda Geç var. Anlatım anlaşılır mı, adımlar kolay tutuyor mu, sıkıcı ya da uzun mu?
-9. Yeni karakter: menüde ve maçta nasıl duruyor? Vuruşlarda kol, diz ve ayaklar doğal mı, bir yeri kırılıyor ya da iç içe geçiyor mu? Lacivert forma koyu kortta rahat seçiliyor mu?
-10. Genel: menüde gezinirken takılma var mı, düğmelere rahat basılıyor mu, bir yazı taşıyor ya da üst üste biniyor mu, telefon ısınıyor mu.
+1. Raket topa değiyor: oyuncu artık topun yüksekliğine göre doğru vuruşu seçiyor ve raket topla buluşuyor. Alçak topta eğiliyor, yüksek topta uzanıyor mu? Raket hâlâ topun uzağından geçiyor gibi görünüyor mu?
+2. Koşu: kalkış, durma ve dönüş artık daha ağırlıklı ve gerçekçi. Oyuncu kayıyor gibi mi, yoksa ayakları yere basıyor mu? Topa yetişmek zorlaştı mı?
+3. Smaç: file önündeyken yüksek topa çok hızlı kaydır. Top yere vurup arka camın üstünden dışarı çıkabiliyor. Birkaç denemede başarabildin mi?
+4. Derinlik: aynı vuruşta yavaş kaydırınca top kısa, hızlı kaydırınca derine düşüyor. Farkı hissediyor musun?
+5. Ayağa kısa top: aşağı doğru kaydırınca top rakibin ayağına alçak düşüyor.
+6. File: topun file bandına değmesi artık daha doğal; bandı sıyıran top geçer, bandın altına gelen geçmez.
+7. Servis: top artık servis atan oyuncunun elinde duruyor; oyuncular sayı aralarında bir yerden bir yere atlamıyor.
+8. Top rakete gelmeden yön değiştirmiyor.
+9. Genel: oyun akıcı mı, takılıyor mu, yeni karakter vuruşlarda doğal mı.

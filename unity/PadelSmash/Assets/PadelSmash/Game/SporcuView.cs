@@ -81,7 +81,7 @@ namespace PadelSmash.Game
             v.model = Instantiate(prefab, v.yon).transform; v.model.localPosition = Vector3.zero; v.model.localScale = Vector3.one * OLCEK * BUYUT;
             v.gor = gorunum; v.Kur(s, renk);
             var golge = Kit.Prim(PrimitiveType.Quad, "golge", g.transform, new Vector3(0, .012f, 0), Vector3.one * 1.4f, Kit.Clear(new Color(0, 0, 0, .35f), Kit.RadialTex())).transform;
-            golge.localRotation = Quaternion.Euler(90, 0, 0);
+            golge.localRotation = Quaternion.Euler(90, 0, 0); v.golge = golge;
             return v;
         }
 
@@ -184,44 +184,48 @@ namespace PadelSmash.Game
             var mr = kok.gameObject.AddComponent<MeshRenderer>(); mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
             mr.sharedMaterials = new[] { Kit.Lit(aksan, .35f), Kit.Lit(gor != null ? gor.raket : LACIVERT, .3f), Kit.Lit(Kit.Hex("#c9ced6"), .2f), Kit.Lit(LACIVERT, .1f) };
             kok.SetParent(tut, true);
+            // Raket kafasının merkezi (PadelRaket.CZ, 2026-12-12 B1): ekran turu raket–top uzaklığını buradan ölçer; ağın parçası değil.
+            raketKafa = new GameObject("raket_kafa_merkez").transform; raketKafa.SetParent(kok, false); raketKafa.localPosition = new Vector3(0, 0, .335f);
         }
+        Transform raketKafa, golge;
 
         // alt/altT/altW: alt beden katmanı (ayak işi klibinin "_alt" kopyası, katman 1; AltKatmanKur notu).
-        void Ornekle(string a, float ta, string b, float tb, float w, string alt = null, float altT = 0, float altW = 0)
+        // a2/b2 (2026-12-12, tur-2 B1): yükseklik harmanının eş klibi. a ile a2 aynı vuruşun alçak ve yüksek pozudur (ör. p_chiquita
+        // ve drive), ikisi de kendi temas karesine göre aynı anda oynar; payları (1 − m, m). Böylece raket topun yüksekliğine bütün
+        // gövdeyle iner (diz, kalça, omuz birlikte), tek kol uzatılmaz. Aynı durum iki kez gelirse payı toplanır (ilk zaman kalır).
+        void Ornekle(string a, float ta, string b, float tb, float w, string alt = null, float altT = 0, float altW = 0, string a2 = null, float ta2 = 0, float m = 0, string b2 = null, float tb2 = 0, float mb = 0)
         {
             if (anim == null) return;
             for (int i = 0; i < durumlar.Length; i++) durumlar[i].enabled = false;
-            AnimationState A, B, C;
-            if (!durum.TryGetValue(a, out A)) { if (!durum.TryGetValue("idle", out A)) return; }
-            A.enabled = true; A.weight = w; A.time = Mathf.Clamp(ta, 0, A.length);
-            if (b != null && w < .999f && durum.TryGetValue(b, out B) && B != A) { B.enabled = true; B.weight = 1 - w; B.time = Mathf.Clamp(tb, 0, B.length); }
+            AnimationState A, C;
+            if (!durum.TryGetValue(a, out A)) { if (!durum.TryGetValue("idle", out A)) return; a2 = null; }
+            if (a2 == null) m = 0; if (b2 == null) mb = 0;
+            Ac(A, w * (1 - m), ta);
+            if (a2 != null && m > .001f) Ac(a2, w * m, ta2);
+            if (b != null && w < .999f) { Ac(b, (1 - w) * (1 - mb), tb); if (b2 != null && mb > .001f) Ac(b2, (1 - w) * mb, tb2); }
             if (alt != null && altW > .01f && altDurum.TryGetValue(alt, out C)) { C.enabled = true; C.weight = altW; C.time = Mathf.Clamp(altT, 0, C.length); }
             anim.Sample();
             for (int i = 0; i < durumlar.Length; i++) durumlar[i].enabled = false;
         }
-
-        // Padel vuruşu → klip. p_* klipleri padel için yazıldı (tool/karakter/karakter.py "PADEL KLİPLERİ", 2026-12-09); kalanlar
-        // hâlâ Birdie'nin badminton klibi (ters el baş üstü, sert smaç, alçak savunma, file önü bırakma): sıradaki klip turunun işi.
-        // duvar: top camdan döndükten sonra alınıyorsa gövde cama dönük başlar (cam çıkışı).
-        static string VurusKlibi(Vurus v, bool ters, bool duvar)
+        void Ac(string ad, float w, float t) { AnimationState S; if (ad != null && durum.TryGetValue(ad, out S)) Ac(S, w, t); }
+        static void Ac(AnimationState S, float w, float t)
         {
-            switch (v)
-            {
-                case Vurus.Servis: return "p_servis";
-                case Vurus.Drive: case Vurus.Sert: return duvar ? (ters ? "p_salida_bh" : "p_salida") : ters ? "bh_drive" : "drive";
-                case Vurus.Globo: return duvar ? (ters ? "p_salida_bh" : "p_salida") : ters ? "p_globo_bh" : "p_globo";
-                // 2026-12-10 (3. klip turu): chiquita, dejada, remate, bajada ve yüksek backhand artık padel klipleri; badmintonun
-                // low/net/smash/kill/bh_over'ı ödünç alınmıyor. Baş üstü vuruşların hepsinin backhand'i p_alto_bh (omuz ~70° döner,
-                // dirsek önde, temas sol omzun üstünde); bh_over sırtı fileye çevirip uzun yay çizdiği için padelde yanlış okunuyordu.
-                case Vurus.Chiquita: return ters ? "p_chiquita_bh" : "p_chiquita";
-                case Vurus.Volea: case Vurus.Blok: return ters ? "p_volea_bh" : "p_volea";
-                case Vurus.Dejada: return ters ? "p_dejada_bh" : "p_dejada";
-                case Vurus.Bandeja: return ters ? "p_alto_bh" : "p_bandeja";
-                case Vurus.Vibora: return ters ? "p_alto_bh" : "p_vibora";
-                case Vurus.Remate: return ters ? "p_alto_bh" : "p_remate";
-                case Vurus.Bajada: return ters ? "p_alto_bh" : "p_bajada";
-            }
-            return ters ? "bh_drive" : "drive";
+            if (w <= .0005f) return;
+            if (S.enabled) { S.weight += w; return; }
+            S.enabled = true; S.weight = w; S.time = Mathf.Clamp(t, 0, S.length);
+        }
+
+        // Padel vuruşu → klip. p_* klipleri padel için yazıldı (tool/karakter/karakter.py "PADEL KLİPLERİ", 2026-12-09).
+        // 2026-12-10 (3. klip turu): chiquita, dejada, remate, bajada ve yüksek backhand padel klipleri; baş üstü vuruşların hepsinin
+        // backhand'i p_alto_bh (bh_over sırtı fileye çevirip uzun yay çizdiği için padelde yanlış okunuyordu).
+        // 2026-12-12 (tur-2 B1, yasin "raket topa değsin"): klip artık yalnız türden değil, topun TEMAS YÜKSEKLİĞİNDEN de seçilir ve iki
+        // klip harmanlanır (KlipTemas.Sec, Core'daki tablo: tool/karakter/raket_temas.py ölçümü). Eskiden diz hizasındaki topa drive
+        // klibi oynuyor, raket topun 0,6–1,0 m üstünden geçiyordu (core_test dinamik "raket–top": eski klip ort 1,04 m, p90 2,0 m).
+        // duvar: top camdan döndükten sonra alınıyorsa gövde cama dönük başlar (cam çıkışı); yüksek top bajada.
+        static void KlipSec(Vurus v, bool ters, bool duvar, float z, out string a, out string a2, out float m)
+        {
+            int ia, ib; KlipTemas.Sec(v, ters, duvar, z, out ia, out ib, out m);
+            a = KlipTemas.T[ia].ad; a2 = ib != ia ? KlipTemas.T[ib].ad : null; if (a2 == null) m = 0;
         }
         static float Uzunluk(string k) { Klip c; return klipler != null && klipler.TryGetValue(k, out c) ? (c.last - c.first) / FPS : .7f; }
         static float TemasT(string k) { Klip c; if (klipler == null || !klipler.TryGetValue(k, out c) || c.poses < 2) return .3f; return (c.last - c.first) / FPS * c.hitK / (c.poses - 1f); }
@@ -244,12 +248,19 @@ namespace PadelSmash.Game
         // gövde parmağın anında yanıt verir, temas pozu ile top teması aynı ana düşer. Vuruşta gövde parmağın yönüne döner (nisan).
         const float VURUS_GECIS = .05f, TAMPON_GECIS = .08f, GECIS = .11f, NISAN_K = .5f, NISAN_AZAMI = 18f, NISAN_HIZ = 30f;
         float gecisSure = GECIS, nisan; bool gecisGercek;
+        // Kök kaydırması (2026-12-12, tur-2 B1): klip yüksekliğe göre harmanlansa da raket kafasının yatay yeri gövdeye göre sabit
+        // (KlipTemas yan/ileri); Core'un duruşu da DURUS_AZAMI ile sınırlı. Kalan fark, temasa yaklaşırken (KAYMA_ON oyun sn) gövde
+        // topa doğru kaydırılarak kapatılır: yatayda en çok KlipTemas.KAYMA_AZAMI, baş üstünde yukarı en çok SICRA_AZAMI (sıçrama).
+        // Takipte (sw 1 → 0) söner. Ayaklar kilitli kaldığı için kaydırma adımla taşınır (AyakKilit); figür kaymaz, adım atar.
+        // Yalnız görünüm: Core konumu, erişim ve fizik değişmez. Pürüzsüz: hedef gerçek zamanla (KAYMA_HIZ) izlenir, kare başı tahsisat yok.
+        const float KAYMA_ON = .3f, KAYMA_HIZ = 22f;
+        Vector3 kayma; float sonSw;
         public void Ciz(Mac mac, int i, float dt, float gdt = -1)
         {
             if (gdt < 0) gdt = dt;
-            var s = mac.s[i]; transform.localPosition = Kit.W(s.x, s.y, 0);
-            if (yedek != null) { yedek.Ciz(s, dt); yedek.transform.localPosition = Vector3.zero; return; }
-            if (anim == null) return;
+            var s = mac.s[i]; Vector3 kok0 = Kit.W(s.x, s.y, 0);
+            if (yedek != null) { transform.localPosition = kok0; yedek.Ciz(s, dt); yedek.transform.localPosition = Vector3.zero; return; }
+            if (anim == null) { transform.localPosition = kok0; return; }
             float kalan = s.hazirT > 0 ? s.hazirT - mac.saat : -1;
             bool hazirlik = kalan > 0 && mac.alan == i && mac.faz == Faz.Ralli;
             bool tampon = s.insan && mac.TamponVar && s.sw <= 0 && mac.faz == Faz.Ralli;   // erken kaydırma vuruşu bekliyor
@@ -264,29 +275,38 @@ namespace PadelSmash.Game
             else if (tampon) { var tp = mac.TamponPlani; nh = NisanAci(s, tp.tx, tp.ty); }
             if (gdt > 0) nisan += (nh - nisan) * (1 - Mathf.Exp(-gdt * NISAN_HIZ));
             yon.localRotation = Quaternion.Euler(0, yonTaban + donus + nisan, 0);
-            // Hangi klip, hangi an?
-            string ad; float t; bool altIzin = false, ayakAna = false;
+            // Hangi klip, hangi an? es: yükseklik harmanının eş klibi (aynı temas karesine göre oynar), esM payı.
+            string ad, es = null; float t, esM = 0; bool altIzin = false, ayakAna = false;
+            Vurus kv = Vurus.Yok; bool kTers = false, kDuvar = false; float cx = 0, cy = 0, cz = 0, kaymaW = 0;   // kök kaydırması için temas
             if (s.sw > 0)
             {   // temas anı sw = 1; Core sw'yi 3,2/sn ile düşürür: takip klibin temas karesinden ileri oynar
-                ad = VurusKlibi(s.vurus, s.ters, s.duvarCikisi); t = TemasT(ad) + (1 - s.sw) / 3.2f;
+                KlipSec(s.vurus, s.ters, s.duvarCikisi, s.temasZ, out ad, out es, out esM); t = TemasT(ad) + (1 - s.sw) / 3.2f;
                 altIzin = s.vurus != Vurus.Servis;   // servisin bacakları servisin kendisi
+                if (s.vurus != Vurus.Servis) { kv = s.vurus; kTers = s.ters; kDuvar = s.duvarCikisi; cx = s.temasX; cy = s.temasY; cz = s.temasZ; kaymaW = Smooth(s.sw * 1.6f); }
             }
             else if (tampon)
             {   // kaydırılan vuruşun hazırlığı: temasa kalan tahmini oyun süresi kadar temas pozunun gerisinden (plan yoksa tamponun kalanı)
-                var tp = mac.TamponPlani; bool ters = (mac.top.x - s.x) * sagIsaret < -.05f;
-                ad = VurusKlibi(tp.tur, ters, mac.kural.duvarSonrasi);
+                var tp = mac.TamponPlani; bool ters = (mac.top.x - s.x) * sagIsaret < -.05f; bool plan = mac.alan == i && mac.planYetisir;
+                float pz = plan ? mac.planZ : mac.top.z;
+                KlipSec(tp.tur, ters, mac.kural.duvarSonrasi, pz, out ad, out es, out esM);
                 float kal = mac.TamponKalan > 0 ? mac.TamponKalan : Mathf.Max(0, (mac.TamponSure - mac.TamponYas) * mac.pencereK);
                 t = Mathf.Max(0, TemasT(ad) - kal); altIzin = true;
+                kv = tp.tur; kTers = ters; kDuvar = mac.kural.duvarSonrasi; cx = plan ? mac.planX : mac.top.x; cy = plan ? mac.planY : mac.top.y; cz = pz; kaymaW = Smooth(1 - kal / KAYMA_ON);
             }
             else
             {
-                string hz = null; float tt = 0;
+                string hz = null, hz2 = null; float tt = 0, hm = 0; Vurus hv = Vurus.Drive; bool hters = false;
                 if (hazirlik)
-                {   // hazırlık: top gövdenin hangi yanında kalacak? (sağ el: top sağdaysa forehand)
-                    bool ters = (mac.planX - s.x) * sagIsaret < 0;
-                    hz = VurusKlibi(s.hazir == Vurus.Bandeja ? Vurus.Bandeja : s.hazir == Vurus.Volea ? Vurus.Volea : Vurus.Drive, ters, mac.planDuvar); tt = TemasT(hz);
+                {   // hazırlık: top gövdenin hangi yanında kalacak? (sağ el: top sağdaysa forehand); klip temas yüksekliğinden (planZ)
+                    hters = (mac.planX - s.x) * sagIsaret < 0;
+                    hv = s.hazir == Vurus.Bandeja ? Vurus.Bandeja : s.hazir == Vurus.Volea ? Vurus.Volea : Vurus.Drive;
+                    KlipSec(hv, hters, mac.planDuvar, mac.planZ, out hz, out hz2, out hm); tt = TemasT(hz);
                 }
-                if (hz != null && kalan <= tt) { ad = hz; t = tt - kalan; altIzin = true; }
+                if (hz != null && kalan <= tt)
+                {
+                    ad = hz; es = hz2; esM = hm; t = tt - kalan; altIzin = true;
+                    kv = hv; kTers = hters; kDuvar = mac.planDuvar; cx = mac.planX; cy = mac.planY; cz = mac.planZ; kaymaW = Smooth(1 - kalan / KAYMA_ON);
+                }
                 // servis duruşu (yan dönük, top sol elde) yalnız dururken: yerine yürüyen servisçi eskiden bu donuk pozla kayıyordu
                 else if (mac.faz == Faz.ServisBekle && i == mac.servisci && !yuru && durum.ContainsKey("p_servis")) { ad = "p_servis"; t = .12f * Uzunluk(ad); }
                 // split yerinde sıçramadır: gövde SPLIT_V'den hızlı gidiyorsa adım atılır (eskiden 1,2 m/s'ye kadar split pozunda kayıyordu)
@@ -300,13 +320,16 @@ namespace PadelSmash.Game
                     bosT = Mathf.Repeat(bosT + dt / sure, 1); t = bosT * Uzunluk(ad);
                 }
             }
-            if (!durum.ContainsKey(ad)) { ad = "idle"; ayakAna = false; }
-            if (ad != simdi)
+            if (!durum.ContainsKey(ad)) { ad = "idle"; ayakAna = false; es = null; }
+            if (es != null && !durum.ContainsKey(es)) es = null;
+            if (ad != simdi || es != simdiEs)
             {
-                onceki = simdi; oncekiT = simdiT; simdi = ad; karisim = 0;
+                if (ad != simdi) { onceki = simdi; oncekiT = simdiT; oncekiEs = simdiEs; oncekiEsT = simdiEsT; oncekiEsM = simdiEsM; karisim = 0; }
+                simdi = ad; simdiEs = es;
                 gecisGercek = s.sw > 0 || tampon; gecisSure = s.sw > 0 ? VURUS_GECIS : tampon ? TAMPON_GECIS : GECIS;
             }
-            simdiT = t; karisim = Mathf.Min(1, karisim + (gecisGercek ? gdt : dt) / gecisSure);
+            simdiT = t; simdiEsM = esM; simdiEsT = es != null ? TemasT(es) + (t - TemasT(ad)) : 0;
+            karisim = Mathf.Min(1, karisim + (gecisGercek ? gdt : dt) / gecisSure);
             // ayak işinden ayak işine geçişte (chassé → kros, back → geri) sönen klip de aynı fazda yürür: bütün döngülerde faz 0 =
             // basış (karakter.py dongu), donuk eski poz ayağı sürüklemesin
             if (onceki != null && karisim < 1 && ayakEksen.ContainsKey(onceki)) oncekiT = faz * Uzunluk(onceki);
@@ -317,10 +340,44 @@ namespace PadelSmash.Game
             if (ayakKlip != null) altKlip = ayakKlip;
             if (dt > 0) altW += (hedefAlt - altW) * (1 - Mathf.Exp(-dt * ALT_HIZ));
             if (altW < .01f && hedefAlt == 0) altW = 0;
-            Ornekle(simdi, simdiT, onceki, oncekiT, w, altKlip, altKlip != null ? faz * Uzunluk(altKlip) : 0, altW);
+            // Kök kaydırması: harmanlanan klibin raket noktası (gövde çerçevesi → yon dönüşü) ile temas noktası arasındaki fark.
+            Vector3 hedefK = Vector3.zero;
+            if (kaymaW > 0 && kv != Vurus.Yok)
+            {
+                float kz, ky, ki; KlipTemas.Nokta(kv, kTers, kDuvar, cz, out kz, out ky, out ki);
+                Vector3 fark = Kit.W(cx, cy, cz) - (kok0 + yon.localRotation * new Vector3(ky, kz, ki));
+                Vector3 yat = new Vector3(fark.x, 0, fark.z); float yl = yat.magnitude; if (yl > KlipTemas.KAYMA_AZAMI) yat *= KlipTemas.KAYMA_AZAMI / yl;
+                float yuk = KlipTemas.SicrarMi(kv, cz) ? Mathf.Clamp(fark.y, 0, KlipTemas.SICRA_AZAMI) : 0;
+                hedefK = (yat + new Vector3(0, yuk, 0)) * kaymaW;
+            }
+            if (gdt > 0) kayma += (hedefK - kayma) * (1 - Mathf.Exp(-gdt * KAYMA_HIZ));
+            if (kayma.sqrMagnitude < 1e-8f && hedefK == Vector3.zero) kayma = Vector3.zero;
+            transform.localPosition = kok0 + kayma;
+            if (golge != null) golge.localPosition = new Vector3(0, .012f - kayma.y, 0);   // gölge yerde kalır (sıçramada gövde yükselir)
+            Ornekle(simdi, simdiT, onceki, oncekiT, w, altKlip, altKlip != null ? faz * Uzunluk(altKlip) : 0, altW, simdiEs, simdiEsT, simdiEsM, oncekiEs, oncekiEsT, oncekiEsM);
             float bacakPay = ayakAna ? 1 : altW;   // bacakların ayak işinden gelen payı
             KalcaDon((donusAyak - donus) * bacakPay);
             AyakKilit(dt, bacakPay > .5f);
+            // Tanı (ekran turu): yeni vuruşun ilk karesinde raket kafası ile topun Core vuruş anındaki yeri arasındaki uzaklık.
+            if (s.sw > sonSw + .05f && s.vurus != Vurus.Servis && raketKafa != null && transform.parent != null)
+                TemasKaydet((raketKafa.position - transform.parent.TransformPoint(Kit.W(s.temasX, s.temasY, s.temasZ))).magnitude, s.insan && !mac.ayar.insanBot);
+            sonSw = s.sw;
+        }
+        string simdiEs, oncekiEs; float simdiEsT, simdiEsM, oncekiEsT, oncekiEsM;
+
+        // ---- Raket–top tanısı (2026-12-12, tur-2 B1; EkranTuru "temas_mesafe"): sabit dizi, kare başı tahsisat yok ----
+        const int TEMAS_N = 2048;
+        static readonly float[] temasOlc = new float[TEMAS_N]; static readonly bool[] temasOy = new bool[TEMAS_N]; static int temasN;
+        static void TemasKaydet(float d, bool oyuncu) { if (temasN >= TEMAS_N) return; temasOlc[temasN] = d; temasOy[temasN] = oyuncu; temasN++; }
+        public static void TemasSifirla() { temasN = 0; }
+        // "ort <m> p90 <m> n <k>"; oyuncu: null hepsi, true yalnız insan oyuncu, false yalnız YZ. Yalnız rapor anında (tahsisat serbest).
+        public static string TemasTani(bool? oyuncu = null)
+        {
+            var l = new List<float>(); for (int j = 0; j < temasN; j++) if (oyuncu == null || temasOy[j] == oyuncu.Value) l.Add(temasOlc[j]);
+            if (l.Count == 0) return "ort - p90 - n 0";
+            l.Sort(); double top = 0; foreach (var v in l) top += v;
+            var ci = System.Globalization.CultureInfo.InvariantCulture;
+            return "ort " + (top / l.Count).ToString("0.00", ci) + " p90 " + l[Mathf.Min(l.Count - 1, (int)(.9f * l.Count))].ToString("0.00", ci) + " n " + l.Count;
         }
 
         // =====================================================================================================================
@@ -575,7 +632,7 @@ namespace PadelSmash.Game
         void AyakKilit(float dt, bool ayakIsi)
         {
             if (!ayakVar) return;
-            float zemin = transform.position.y, esik = ayakIsi ? KILIT_MAX : ADIM_ESIK;
+            float zemin = transform.position.y - kayma.y, esik = ayakIsi ? KILIT_MAX : ADIM_ESIK;   // sıçramada (kayma.y) zemin yerinde
             for (int j = 0; j < 2; j++)
             {
                 Transform th = bacak[j * 3], kn = bacak[j * 3 + 1], ft = bacak[j * 3 + 2];

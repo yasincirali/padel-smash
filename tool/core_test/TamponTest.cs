@@ -6,6 +6,7 @@
 //  3) Tampondan uzak erken kaydırma hemen ıskadır ("Erken", bölge −2); süresi dolan tampon da ıska yazar.
 // Ayrıca ölçüm tablosu: erişimden k kare (60 Hz) önce kaydıran oyuncunun vuruş oranı, üç kademe (iddiasız, rapor için).
 using System;
+using System.Linq;
 using PadelSmash.Core;
 
 namespace PadelSmash.Test
@@ -107,7 +108,7 @@ namespace PadelSmash.Test
         // 2) ve 3): gerçek maç akışında erişimden k kare önce kaydırma.
         static int Erken()
         {
-            int h = 0, ornek = 0, tamponVurus = 0, iskaHemen = 0, bolgeIska = 0;
+            int h = 0, ornek = 0, tamponVurus = 0, iskaHemen = 0, bolgeIska = 0; var bekleme = new System.Collections.Generic.List<int>();
             for (uint t = 0; t < 12; t++)
             {
                 uint tohum = 5300u + t; var y = Yardim.Pro;   // en dar tampon (80 ms)
@@ -120,7 +121,12 @@ namespace PadelSmash.Test
                     int v = KaydirIzle(tohum, y, F - k, Orta(0), out m, out tampon, out aninda);
                     h += T.Dogru(!aninda && tampon, "tohum " + tohum + " k " + k + ": erken kaydırma tampona girmedi (anında " + aninda + ")");
                     // 2026-12-12 temas beklemesi: vuruş erişim karesinde değil, top rakete gelince (en çok ~0,3 sn sonra) çıkar.
-                    h += T.Dogru(v >= F && v <= F + 20, "tohum " + tohum + " k " + k + ": tampon erişimden sonra 20 kare içinde vurmadı (vuruş " + v + ", erişim " + F + ")");
+                    // 2026-12-12 (tur-2 B1 c): "rakete gelince" artık ekrandaki raketin noktası (gövde + klip ofseti), gövdeye 1,0 m değil.
+                    // Arkadan gelen ya da yüksekten inen topta erişim halkası (uzanmada 1,8 m) raketten 2 m'ye kadar uzak: bekleme planlanan
+                    // temasa kadar sürebilir (tohum 5305: erişim 1,8 m arkada, raket 0,5 m önde, 21 kare). Sınır artık emniyet süresi
+                    // (TEMAS_BEKLE_ENCOK, gerçek zaman); eskiden 20 kare idi ve top gövdenin arkasında çıkıyordu.
+                    int sinir = (int)Math.Ceiling(Mac.TEMAS_BEKLE_ENCOK * 60) + 1; if (v >= F) bekleme.Add(v - F);
+                    h += T.Dogru(v >= F && v <= F + sinir, "tohum " + tohum + " k " + k + ": tampon erişimden sonra " + sinir + " kare içinde vurmadı (vuruş " + v + ", erişim " + F + ")");
                     if (v == F)
                     {
                         tamponVurus++;
@@ -152,7 +158,8 @@ namespace PadelSmash.Test
                 for (int f = 0; f < 6; f++) { m.Guncelle(DT); m.OlaylariBosalt(); }
                 h += T.Dogru(!m.TamponVar && m.sonKaydirmaNo == no0 + 1 && !m.sonKaydirmaVurdu && m.TamponDusen == 1, "süresi dolan tampon ıska yazmadı");
             }
-            Console.WriteLine("  erken (Pro, 80 ms): örnek " + ornek + " · 1–3 kare erken tampon vuruşu " + tamponVurus + "/" + ornek * 3 + " · 200 ms erken ıska 'Erken' " + bolgeIska + " (tampon beklemeden " + iskaHemen + ")");
+            Console.WriteLine("  erken (Pro, 80 ms): örnek " + ornek + " · 1–3 kare erken tampon vuruşu " + tamponVurus + "/" + ornek * 3 + " · 200 ms erken ıska 'Erken' " + bolgeIska + " (tampon beklemeden " + iskaHemen + ")"
+                + " · erişimden temasa bekleme kare (60 Hz) en çok " + (bekleme.Count > 0 ? bekleme.Max().ToString() : "—") + " ort " + (bekleme.Count > 0 ? bekleme.Average().ToString("0.0") : "—"));
             h += T.Dogru(ornek >= 6, "erken örneği az: " + ornek);
             h += T.Dogru(bolgeIska == ornek, "200 ms erken kaydırma 'Erken' ıska yazmadı: " + bolgeIska + "/" + ornek);
             return h;

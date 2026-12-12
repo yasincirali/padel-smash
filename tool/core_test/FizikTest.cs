@@ -97,7 +97,8 @@ namespace PadelSmash.Test
             var vo = Vur(Vurus.Volea, 1, -2.7f, 1.1f, -2, 7.4f); var dr = Vur(Vurus.Drive, 1, -8, .9f, -2, 7.6f);
             var se = Vur(Vurus.Sert, 1, -8, 1f, -2, 7.8f); var re = Vur(Vurus.Remate, 0, -3, 2.6f, 0, 5.2f); var gl = Vur(Vurus.Globo, 1, -8, .9f, -2, 8.3f);
             h += T.Dogru(dj.v < bl.v && bl.v < ch.v && ch.v < bd.v && bd.v < vo.v && vo.v < dr.v && dr.v < se.v && se.v < re.v, "vuruş hız sırası bozuk: drop " + dj.v + " blok " + bl.v + " chiq " + ch.v + " band " + bd.v + " vole " + vo.v + " drive " + dr.v + " sert " + se.v + " smaç " + re.v);
-            h += T.Dogru(dj.v < 10 && ch.v > 10 && ch.v < 14 && dr.v > 16 && dr.v < 21 && se.v > 22 && se.v < 28 && re.v >= 29 && re.v <= 37, "vuruş hız bantları dışında");
+            // Chiquita üst sınırı 14 → 15 m/s (2026-12-12, B7): kesik chiquita dipten 14 m/s (50 km/h) ile alçak yoldan gider; bant tahmindir.
+            h += T.Dogru(dj.v < 10 && ch.v > 10 && ch.v < 15 && dr.v > 16 && dr.v < 21 && se.v > 22 && se.v < 28 && re.v >= 29 && re.v <= 37, "vuruş hız bantları dışında");
             h += T.Dogru(se.t1 < dr.t1 && dr.t1 < gl.t1 && se.tepe < 1.6f && gl.t1 > 2f && gl.t1 < 3.2f && gl.tepe > 6 && gl.tepe < 10, "uçuş süresi/tepe bantları: sert " + se.t1 + "/" + se.tepe + " drive " + dr.t1 + " lob " + gl.t1 + "/" + gl.tepe);
             h += T.Dogru(dj.tepe2 < .6f && bd.tepe2 < 1.1f, "kısa/kesik top sekmeden sonra alçak kalmıyor: drop " + dj.tepe2 + " bandeja " + bd.tepe2);
             h += T.Dogru(gl.cam > 1.2f && gl.cam < 3f && gl.tepe2 > 2.5f, "lob sekip arka camdan yüksek dönmüyor: cam " + gl.cam + " tepe " + gl.tepe2);

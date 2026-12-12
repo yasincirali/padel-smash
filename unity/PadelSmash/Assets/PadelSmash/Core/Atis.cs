@@ -27,7 +27,13 @@ namespace PadelSmash.Core
             t[(int)Vurus.Servis]   = new VurusTanim { hiz = 16f,  aci = float.NaN, spin = -60,  derin = 5.6f, pay = .25f };
             t[(int)Vurus.Drive]    = new VurusTanim { hiz = 19f,  aci = float.NaN, spin = 120,   derin = 7.6f, pay = .30f };
             t[(int)Vurus.Sert]     = new VurusTanim { hiz = 25f,  aci = float.NaN, spin = 100,  derin = 7.8f, pay = .18f };
-            t[(int)Vurus.Chiquita] = new VurusTanim { hiz = 12f,  aci = float.NaN, spin = 50,   derin = 3.0f, pay = .15f };   // file önündekinin ayağına
+            // Chiquita (2026-12-12, tur-2 B7): eski 12 m/s + topspin 50 dipten fileyi geçemeyecek kadar yavaştı, çözücü 26°'lik yaya
+            // düşüyordu (tepe 2,18 m, file payı 0,80) ve top 1,18 m'ye sekiyordu: file önündekine bel hizası, "ayağa" top değil.
+            // Sekme tepesi ≈ e² × düşüş yüksekliği; topspin düşüşü hızlandırır, sekmeyi alçaltmaz. Kesik (backspin) Magnus kaldırması
+            // inişi yumuşatır, sekme alçak kalır. Tarama (dinamik, 5 konum × hız 10–16 × spin −60…−240 × pay): 14 m/s, −180, .15
+            // → sekme tepesi 0,45–0,56 m (önce 1,18). Hız çözücüde tavandır: hedefi aşarsa fileyi geçen en alçak yola yavaşlar.
+            // Kısa vuruş toleransıyla (aşağıda, 0,25 m) dipten 46 km/h, tepe 1,59, file payı 0,29, ilk sekme 3,05 m, sekme tepesi 0,56.
+            t[(int)Vurus.Chiquita] = new VurusTanim { hiz = 14f,  aci = float.NaN, spin = -180, derin = 3.0f, pay = .15f };   // file önündekinin ayağına, kesik
             t[(int)Vurus.Globo]    = new VurusTanim { hiz = 0,    aci = 1.02f,     spin = 30,   derin = 8.3f, pay = 1.5f };   // lob: fileye çıkmış çiftin üstünden
             t[(int)Vurus.Volea]    = new VurusTanim { hiz = 17.5f,  aci = float.NaN, spin = -120, derin = 7.4f, pay = .20f };
             t[(int)Vurus.Dejada]   = new VurusTanim { hiz = 7.5f, aci = float.NaN, spin = -160, derin = 1.6f, pay = .15f };
@@ -139,7 +145,9 @@ namespace PadelSmash.Core
                 }
                 if (!tamam) th = enIyi;   // hız yetmiyor (ya da file yüzünden uzun kaçıyor): elden gelen en uzun/alçak geçerli atış
                 // File payı yüzünden top hedefi aşıyorsa (alçaktan sert vuruş) hız düşürülür: hedef korunur, vuruş yumuşar.
-                if (tamam && Ucus(z0, v, th, t.spin, sFile, out zf) > D + .6f)
+                // Kısa vuruşta (tablo derinliği < 4 m) tolerans 0,25 m (2026-12-12, B5/B7): 0,6 m'lik pay chiquitayı hedefin 0,3–0,6 m
+                // ötesine düşürüyor, kaydırma hızının seçtiği ±0,4 m'lik derinliği yutuyordu (Yarı/Yardımlı'da hız farkı 0 m).
+                if (tamam && Ucus(z0, v, th, t.spin, sFile, out zf) > D + (t.derin < 4f ? .25f : .6f))
                 {
                     float lo = 4, hi = v;
                     for (int i = 0; i < 14; i++)

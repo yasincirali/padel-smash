@@ -16,7 +16,10 @@
 // taraması yeni ekranları da kapsar (kariyer katmanı ve maç sonu alt sayfası kökün içinde). Rapor satırının sonuna menü kamerasının
 // durumu ("sahne kamera menu fov … poz …") eklenir: kadrajın çözüldüğünü ve maç kamerasından ayrıldığını gösterir.
 // 2026-12-11 uygulamalı öğretici: gecikme ölçümünden sonra OgreticiTur (60_ogretici_1, 61_ogretici_vurus, "ogretici adim <n> bitti <0|1>").
-// 2026-12-11 uygulamalı öğretici: gecikme ölçümünden sonra OgreticiTur (60_ogretici_1, 61_ogretici_vurus, "ogretici adim <n> bitti <0|1>").
+// 2026-12-12 raket–top (tur-2 B1, yasin "raket topa değsin"): her vuruşun ilk görünüm karesinde raket kafasının merkezi ile topun
+// Core vuruş anındaki yeri arasındaki uzaklık (SporcuView.TemasKaydet). Rapor: bot maçından sonra "temas_mesafe ort <m> p90 <m> n <k>"
+// (dört YZ), gecikme ve öğretici turundan sonra "temas_mesafe_oyuncu ..." (insan vuruşları) ve "temas_mesafe_yz ...". Hedef p90 < 0,35 m.
+// Ölçüm vuruştan sonraki ilk karededir (klip temas karesinin en çok bir kare ötesi); core_test dinamik aynı ölçünün tablo tahminini verir.
 using System.Collections;
 using System.IO;
 using System.Text;
@@ -71,6 +74,7 @@ namespace PadelSmash.Game
             root.GostergeHep = true;
             root.YeniMac(new MacAyar { tohum = 20261208, insanBot = true });
             if (root.Gosterge != null) root.Gosterge.SayacSifirla();
+            SporcuView.TemasSifirla();
             for (int i = 0; i < 10; i++) yield return null;
             for (int i = 0; i < 4; i++) rap.AppendLine("sporcu " + i + " " + root.SporcuTani(i));
             yield return Cek("00_ilk_kare");
@@ -100,6 +104,7 @@ namespace PadelSmash.Game
             for (int i = 0; i < 4; i++) rap.AppendLine("ayak " + i + " " + root.AyakTani(i));
             rap.AppendLine("kamera " + root.KameraTani());
             if (gos != null) rap.AppendLine("gosterge inis " + gos.InisSayi + " halka " + gos.HalkaSayi + " tik " + gos.TikSayi + (isaretCekildi ? "" : " kare50_yok") + (halkaCekildi ? "" : " kare51_yok"));
+            rap.AppendLine("temas_mesafe " + SporcuView.TemasTani());
             rap.AppendLine("mac sayi " + mac.sayiNo + " vurus " + mac.toplamVurus + " skor_oyun " + mac.skor.SetOyunu(0) + "-" + mac.skor.SetOyunu(1));
             // Maç sonu kartı: tur ilerlemesine bir galibiyet (günün ilki, basamak atlar); kart yalnız gösterilir, kayıt yok.
             { var il2 = Ilerleme.Yukle(TUR_IL); var od = il2.MacBitti(true, 20000); root.TurIlerleme(il2); root.SonucGoster(od); }
@@ -127,8 +132,11 @@ namespace PadelSmash.Game
             root.EgimKur(54f);
             for (int t = 0; t < Tema.Sayi; t++) { root.TemaKur(t); yield return RalliKare("30_tema_" + t); rap.AppendLine("tema " + t + " " + Tema.Ad(t)); }
             root.TemaKur(0);
+            SporcuView.TemasSifirla();
             yield return GecikmeOlc();
             yield return OgreticiTur();
+            rap.AppendLine("temas_mesafe_oyuncu " + SporcuView.TemasTani(true));
+            rap.AppendLine("temas_mesafe_yz " + SporcuView.TemasTani(false));
             // Başka oranlar: tablet (3:4) ve küçük telefon (9:16). Kadraj ekran oranına göre yeniden çözülür.
             yield return Boyut(768, 1024, "10_tablet");
             yield return Boyut(320, 568, "11_kucuk_telefon");

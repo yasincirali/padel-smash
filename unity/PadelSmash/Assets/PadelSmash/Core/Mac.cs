@@ -30,7 +30,8 @@ namespace PadelSmash.Core
     // tam orta halkasını, "kötü yok" notunu ve yön düzeltmesini ayarlar.
     public enum Yardim { Yardimli, YariYardimli, Pro }
     // Kaydırmanın vuruş planı: canlı önizleme ve gerçek vuruş aynı planı kullanır (Birdie ShotPlan ilkesi).
-    public struct AtisPlani { public Vurus tur; public Jest jest; public bool kesik, guvenli; public float tx, ty, guc; }
+    // dik (2026-12-12, B4): file önünde yüksek topa hızlı smaç, kısa ve dik hedef (por tres denemesi); isabet derinliği ters işler.
+    public struct AtisPlani { public Vurus tur; public Jest jest; public bool kesik, guvenli, dik; public float tx, ty, guc; }
 
     // Kaydırma girdisi (Birdie SwipeInput ile aynı anlam): dx, dy 640 px referans yükseklikte ekran pikseli (yukarı = dy < 0),
     // speed px/ms, dist = dokunuşun topun ekrandaki merkezine uzaklığı, R = isabet yarıçapı.
@@ -51,6 +52,9 @@ namespace PadelSmash.Core
         // Son vuruşun istenen hedefi (sapmasız; 2026-12-11 girdi gecikmesi turu): görünüm gövdeyi vuruş anında bu yöne çevirir
         // (yasin "kaydırmam birebir, anında"; parmağın yönü gövdede de okunsun). Yalnız görünüm okur, oyun mantığı kullanmaz.
         public float hedefX, hedefY;
+        // Topun Core vuruş anındaki yeri (2026-12-12, tur-2 B1): görünüm raket kafasını bu noktaya getirir (klip harmanı + kök
+        // kaydırması) ve ekran turu raket–top uzaklığını buna göre ölçer. Yalnız görünüm okur.
+        public float temasX, temasY, temasZ;
     }
 
     public class MacAyar
@@ -164,7 +168,14 @@ namespace PadelSmash.Core
         // Taraf 0'ın sağı +x, taraf 1'in sağı −x (Kort.ServisKutusunda ile aynı kural).
         static float SagX(int taraf) { return taraf == 0 ? 1f : -1f; }
         static float YSign(int taraf) { return taraf == 0 ? -1f : 1f; }
-        const float EV_FILE = 2.7f, EV_DIP = 8.1f, EV_X = 2.5f, TEPKI = .27f;
+        const float EV_FILE = 2.7f, EV_DIP = 8.1f, EV_X = 2.5f;
+        // Planlayıcının tepki payı ve baskı eşiği (2026-12-12, B3). Eskiden koşu süresi d / azami hız idi ve TEPKI .27 sn bunu dengeleyen
+        // genel bir paydı (ivme 18 m/s²'de kalkış kaybı ~.13 sn). Koşu süresi artık ivmeli modelden (KosuSure) geldiği için kalkış payı
+        // içinde; gövde Core'da rakibin vuruş karesinde koşmaya başlar, ayrı bir gecikme yok. TEPKI .27 kalsaydı yakın toplarda
+        // baskı ikiye katlanıyordu (√(2d/a) kısa yolda d/v'den büyük): ölçüm (BOTMAC_HIZLI, eşit YZ) vuruş/sayı 11,0 → 6,4, YZ ıskası
+        // ve "yetişemez" planlar arttı. Tarama (vuruş/sayı): tepki .27 → 6,4 · 0 → 8,4 · .1 + baskı eşiği .6 → 10,7. Baskı eşiği
+        // (YZ ıskası, oyuncunun geç top hatası, uyumsuzluk) bu yüzden BASKI_ESIK kadar kaydı (eski .5/.4 → .6/.5).
+        const float TEPKI = .1f, BASKI_ESIK = .1f;
 
         void EvKonumu(Sporcu a, out float x, out float y)
         {
@@ -194,6 +205,27 @@ namespace PadelSmash.Core
         public const float SERVIS_YERINDE = .3f;
         void ServisTopu() { var sv = s[servisci]; top.Koy(sv.x + SagX(sv.taraf) * .35f, sv.y, .85f); top.durdu = true; }
         bool ServisciYerinde() { var sv = s[servisci]; return Hyp(sv.x - sv.tx, sv.y - sv.ty) < SERVIS_YERINDE; }
+
+        // Dururken ya da giderken d metreyi koşma süresi (Yuru'nun modeli: IVME, FREN, azami hız; split bonusu yok sayılır,
+        // planlayıcı temkinli kalsın). (hx, hy, hl): hedefe yön ve uzaklık; hızın hedef yönündeki bileşeni başlangıç hızıdır,
+        // ters yöndeyse önce durulur. Yanal hız yok sayılır. Tahsisat yok.
+        public static float KosuSure(Sporcu a, float hx, float hy, float hl, float d)
+        {
+            if (d <= 0) return 0;
+            float v0 = hl > 1e-3f ? (a.vx * hx + a.vy * hy) / hl : 0, t = 0, vm = a.hiz;
+            if (v0 < 0) { t = -v0 / FREN; d += v0 * v0 / (2 * FREN); v0 = 0; }
+            if (v0 > vm) v0 = vm;
+            float d1 = (vm * vm - v0 * v0) / (2 * IVME);
+            if (d <= d1) return t + (-v0 + (float)Math.Sqrt(v0 * v0 + 2 * IVME * d)) / IVME;
+            return t + (vm - v0) / IVME + (d - d1) / vm;
+        }
+        // t saniyede koşulabilecek yol (v0: hedef yönündeki başlangıç hızı, ≥ 0).
+        public static float KosuYol(float v0, float vm, float t)
+        {
+            if (t <= 0) return 0; if (v0 < 0) v0 = 0; if (v0 > vm) v0 = vm;
+            float t1 = (vm - v0) / IVME;
+            return t <= t1 ? v0 * t + .5f * IVME * t * t : v0 * t1 + .5f * IVME * t1 * t1 + vm * (t - t1);
+        }
 
         // ---- Erişim ----
         // Raket kolu ~1,2 m (Kolay 1,5); alçak topa uzanma daha geniş. Baş üstü 2,9 m'ye kadar (sıçrayarak).
@@ -307,7 +339,7 @@ namespace PadelSmash.Core
                         if (Erisim(s[0], out tuz))
                         {
                             if (!tamponTemas) { tamponTemas = true; tamponYas = 0; KaydirmaKaydi(); }   // erişime girdi: kayıt bir kez, artık temas beklenir
-                            if (TemasYakin(s[0], tuz)) { bool erken = tamponErken; tamponVar = false; TamponVuran++; KaydirVur(tamponSw, tuz, erken); if (faz != Faz.Ralli) break; }
+                            if (TemasYakin(s[0], tuz, tamponPlan.tur)) { bool erken = tamponErken; tamponVar = false; TamponVuran++; KaydirVur(tamponSw, tuz, erken); if (faz != Faz.Ralli) break; }
                         }
                         // Beklerken erişim kısa süre kapanabilir (top sekmeden hemen önce .15 m altına iner, sonra yükselir: tohum 5309);
                         // o zaman beklemeye devam. Yalnız top gerçekten gittiğinde (karşı yarı, dışarı, sayı bitti) ıska.
@@ -326,13 +358,30 @@ namespace PadelSmash.Core
         }
         Temas durTemas = new Temas { yuzey = Yuzey.Zemin };
 
+        // Koşu dinamiği (2026-12-12, tur-2 B3; yasin "gerçekçi, kontrol edilebilir, kayma yok"). Eskiden tek ivme 18 m/s² (her yönde,
+        // fren dahil): %90 hıza 0,24 sn, tam hızda ters dönüş 0,51 sn; insan çıkış ivmesinin [T 4–7 m/s²] ~3 katı, "kayma" hissinin
+        // Core tarafı. Şimdi:
+        //  - IVME: hızlanma (hız yönünde artış ve yön değiştirmenin yanal bileşeni) 9,5 m/s² [T, B3 kararı 9–10].
+        //  - FREN: yavaşlama 16 m/s² (insan durmayı kalkıştan hızlı yapar [T]); varışta hedef hız frenle durulabilecek hızla sınırlı
+        //    (√(2·FREN·.85·d)), yani aşma yok. Yön değiştirmek zaman alır: tam hızda ters dönüş = fren + yeniden kalkış.
+        //  - Split step: rakip vururken yapılan küçük sıçrama (a.split 1 → 0, ~0,3 sn) ilk adıma SPLIT_BONUS ek ivme verir.
+        // Planlayıcı (KosuSure) ve tampon tahmini (KosuYol) aynı modeli kullanır: yetişemeyeceği topa koşmaya başlamaz.
+        // Oyuncunun koşusu yine otomatik ve rakibin vuruş karesinde başlar (Vur → Tahmin → Planla aynı adımda).
+        public const float IVME = 9.5f, FREN = 16f, SPLIT_BONUS = .35f;
         void Yuru(Sporcu a, float dt)
         {
             float dx = a.tx - a.x, dy = a.ty - a.y, d = Hyp(dx, dy);
-            float hedef = Math.Min(a.hiz, d * 7f), ivme = 18f;   // varışta yumuşak dur; padelde mesafe kısa, ivme yüksek (küçük adımlar)
+            float hedef = Math.Min(a.hiz, Math.Min((float)Math.Sqrt(2 * FREN * .85f * Math.Max(0, d - .01f)), d * 12f));   // varışta frenle dur
             float hx = d > 1e-3f ? dx / d * hedef : 0, hy = d > 1e-3f ? dy / d * hedef : 0;
-            float ex = hx - a.vx, ey = hy - a.vy, e = Hyp(ex, ey), m = ivme * dt;
-            if (e > m) { ex *= m / e; ey *= m / e; }
+            float ex = hx - a.vx, ey = hy - a.vy, ivme = IVME * (1 + SPLIT_BONUS * a.split), v = Hyp(a.vx, a.vy);
+            if (v > .05f)
+            {   // hız yönünde bileşen: azalıyorsa fren, artıyorsa ivme; yanal bileşen (dönüş) ivme sınırında
+                float ux = a.vx / v, uy = a.vy / v, ep = ex * ux + ey * uy, nx = ex - ep * ux, ny = ey - ep * uy, en = Hyp(nx, ny), my = ivme * dt;
+                ep = ep < 0 ? Math.Max(ep, -FREN * dt) : Math.Min(ep, ivme * dt);
+                if (en > my) { nx *= my / en; ny *= my / en; }
+                ex = ep * ux + nx; ey = ep * uy + ny;
+            }
+            else { float e = Hyp(ex, ey), m = ivme * dt; if (e > m) { ex *= m / e; ey *= m / e; } }
             a.vx += ex; a.vy += ey; a.x += a.vx * dt; a.y += a.vy * dt;
             a.x = Clamp(a.x, -4.6f, 4.6f);
             // Servisçi servis çizgisinin önüne geçmez; ama sayı fileye yakın bittiyse oraya YÜRÜR (2026-12-12, tur-2 ölçümü: sınır
@@ -391,7 +440,7 @@ namespace PadelSmash.Core
             // Kim vurursa vursun bekleyen erken kaydırma düşer (2026-12-11): ortak topu aldıysa ya da oyuncu zaten vurduysa o kaydırma
             // bu topa aitti; sessiz düşer (ıska yazılmaz, çünkü top oyuncunun erişimine hiç girmedi).
             tamponVar = false;
-            a.hedefX = tx; a.hedefY = ty;
+            a.hedefX = tx; a.hedefY = ty; a.temasX = top.x; a.temasY = top.y; a.temasZ = top.z;
             // 2026-12-10 kural denetimi: hakemin vuruş kararı (file üstünden vuruş, çift vuruş, bekleyen let) artık uygulanır;
             // eskiden dönüş değeri yok sayılıyordu, karar çıksa canli kapanır ama top uçmaya devam ederdi (ralli asılı kalırdı).
             a.duvarCikisi = !servis && kural.duvarSonrasi;
@@ -467,8 +516,9 @@ namespace PadelSmash.Core
                     float t = (i + 1) * TDT - gec; if (t < .08f) continue;
                     if (Kort.TarafOf(py[i]) != rt || pz[i] < .3f || pz[i] > 2.75f) continue;
                     bool vole = psek[i] == 0; if (vole && kural.servis) continue;
-                    float d = Math.Max(0, Hyp(px[i] - a.x, py[i] - a.y) - .9f);  // gövde topa 0,9 m'ye gelsin yeter
-                    float bas = d / (a.hiz * Math.Max(.03f, t - TEPKI));          // tepki payı: rakibin vuruşunu okuma süresi
+                    float dg = Hyp(px[i] - a.x, py[i] - a.y), d = Math.Max(0, dg - .9f);  // gövde topa 0,9 m'ye gelsin yeter
+                    // tepki payı: rakibin vuruşunu okuma süresi. Koşu süresi ivme/fren modeliyle (2026-12-12 B3; eskiden d / azami hız).
+                    float bas = KosuSure(a, px[i] - a.x, py[i] - a.y, dg, d) / Math.Max(.03f, t - TEPKI);
                     if (bas > 1) continue;
                     float m;
                     if (vole)
@@ -478,11 +528,13 @@ namespace PadelSmash.Core
                         m = (yf < (ust ? 7.6f : 6f) ? (ust ? .3f : .35f) : 2.2f) + Math.Abs(pz[i] - (ust ? 2.4f : 1.4f)) * .35f + t * .15f;
                         if (pz[i] < .7f) m += 1.2f;                                // diz altı vole zordur
                         if (ust && pvz[i] > 0) m += 1f;                            // yükselen topa baş üstü vurulmaz
+                        m += KlipTemas.AralikDisi(ust ? Vurus.Bandeja : Vurus.Volea, false, false, pz[i]) * KLIP_DISI_K;
                     }
                     else
                     {   // Sektikten sonra: bel hizası ve top alçalırken en rahat; cam sonrası da olur (duvar çıkışı).
                         m = .5f + Math.Abs(pz[i] - .95f) * .9f + (pvz[i] > 0 ? .25f : 0) + (pduvar[i] ? .15f : 0);
                         if (Math.Abs(py[i]) > 9.3f || Math.Abs(px[i]) > 4.5f) m += .8f; // cama yapışık top
+                        m += KlipTemas.AralikDisi(Vurus.Drive, false, pduvar[i], pz[i]) * KLIP_DISI_K;
                     }
                     m += d * .12f + bas * .7f;                                    // uzağa ve son ana kalan koşu
                     if (m < enIyi) { enIyi = m; enI = i; enA = rt * 2 + ai; enBas = bas; }
@@ -498,15 +550,27 @@ namespace PadelSmash.Core
             else planYetisir = true;
             alan = enA; planT = pBas + (enI + 1) * TDT; planX = px[enI]; planY = py[enI]; planZ = pz[enI]; planVole = psek[enI] == 0; planDuvar = pduvar[enI]; planBaski = planYetisir ? enBas : 1;
             var al = s[alan]; float ysn = YSign(rt);
-            // Duruş: top gövdenin yanında (yarım kol) ve biraz önünde kalsın; forehand yanı yeğlenir.
-            float yan = planX - al.x > 0 ? -.45f : .45f; if (Math.Abs(planX - al.x) < .3f) yan = -SagX(rt) * .45f;
-            al.tx = Clamp(planX + yan, -4.6f, 4.6f); al.ty = planY + ysn * .25f;
             al.hazirT = planT; al.hazir = planZ > 1.9f ? Vurus.Bandeja : planVole ? Vurus.Volea : Vurus.Drive;
+            // Duruş (2026-12-12, tur-2 B2): top ekrandaki raketin temas noktasına gelsin. Eskiden sabit yarım kol (yan 0,45 m, ileri
+            // 0,25 m) idi; ekrandaki klibin raketi ise gövdenin 0,6–1,0 m yanında ve 0,6–1,2 m önünde (KlipTemas, ×1,3 figür), top
+            // gövdenin dibinde vuruluyordu. Yön ve oran klipten (hazırlanan aile, el, temas yüksekliği), uzunluk DURUS_AZAMI'yla
+            // sınırlı: YZ erişimi 1,2 m (Erisim r1); daha uzak duruş YZ'yi "uzanma" cezasına sokup dengeyi bozardı. Kalan fark görünümün
+            // kök kaydırmasıdır (KlipTemas.KAYMA_AZAMI). El: top gövdenin hangi yanındaysa (forehand yanı yeğlenir, eski kural).
+            bool ters = (planX - al.x) * SagX(rt) < 0 && Math.Abs(planX - al.x) >= .3f;
+            float kz, ky, ki; KlipTemas.Nokta(al.hazir, ters, planDuvar, planZ, out kz, out ky, out ki);
+            float kl = Hyp(ky, ki), kk = kl > DURUS_AZAMI ? DURUS_AZAMI / kl : 1; durusYan = ky * kk; durusIleri = ki * kk;
+            al.tx = Clamp(planX - SagX(rt) * durusYan, -4.6f, 4.6f); al.ty = planY + ysn * durusIleri;
             // Top çiftin üstünden aşıp dipte alınacaksa çift geri çekilir; karşı çift fileyi alır.
             if (!planVole && Math.Abs(planY) > 6.2f) { if (filede[rt]) filede[1 - rt] = true; filede[rt] = false; }
             for (int i = 0; i < 4; i++) { if (i == alan) continue; float hx, hy; EvKonumu(s[i], out hx, out hy); s[i].tx = hx; s[i].ty = hy; }
             GostergeKur(rt, enI, al);
         }
+
+        // Planlayıcı (2026-12-12, B1): top ailenin klip raketinin ulaşmadığı yükseklikteyse (KlipTemas.AralikDisi, m) maliyet. Eski
+        // ideal yükseklikler (yer .95, vole 1,4, baş üstü 2,4) kalır; bu terim yalnız aralık dışına iter (yer > 1,66, baş üstü > 2,34).
+        const float KLIP_DISI_K = .8f;
+        public const float DURUS_AZAMI = 1.05f;
+        float durusYan, durusIleri;   // son planın duruş ofseti (gövde çerçevesi): temas beklemesi aynı noktayı kullanır
 
         // Gösterge verisi (yalnız okunur alanlar; yukarıdaki not). Tahmin dizisini bir kez tarar: alıcı yarıdaki ilk sekme ve
         // planlanan temasın çevresinde Erisim'in iki halkasıyla aynı koşullardan erişim/tam orta aralıkları. Oyun durumu değişmez.
@@ -568,8 +632,16 @@ namespace PadelSmash.Core
         {
             bool uz; if (!Erisim(a, out uz)) return;
             // Planlanan ana gelindiyse ya da top erişimden çıkmak üzereyse vur.
+            // "Çıkmak üzere": erişim halkasının kenarına (.1 m) gelmiş ve uzaklaşıyor (2026-12-12, B2). Eskiden sabit 1,0 m idi; duruş
+            // klipten gelip 1,05 m'ye çıkınca top plandan 0,2–1,7 sn önce, gövdenin yanından geçerken (temas noktası gövdenin
+            // ARKASINDA) vuruluyordu (core_test dinamik raket–top kuyruğu). Halka Erisim ile aynı: z < 1,4'te uzanma halkası.
             float d = Hyp(top.x - a.x, top.y - a.y), yaklasma = (top.x - a.x) * top.vx + (top.y - a.y) * top.vy;
-            if (saat < planT - .012f && !(yaklasma > 0 && d > 1.0f)) return;
+            float kenar = (top.z < 1.4f ? 1.8f : 1.2f) - .1f;
+            // Plan uzaktaysa (top camdan dönünce ya da inişte alınacak) geçen topa uzanılmaz: eskiden plan 1–1,7 sn sonrayken top
+            // gövdenin yanından geçerken vuruluyordu (temas gövdenin arkasında, raket–top 1,5–2,5 m). Kenar kuralı yalnız plana
+            // .25 sn kala ya da plan yetişmiyorken (son çare) geçerli.
+            bool kenarda = yaklasma > 0 && d > kenar && (!planYetisir || planT - saat < .25f);
+            if (saat < planT - .012f && !kenarda) return;
             // Zayıf top (2026-12-10 denge): oyuncunun kötü zamanlanmış ya da taktikçe kolay topu YZ'ye zaman verir; hata payı ve
             // ıska düşer, beceriyle orantılı olasılıkla hücum vuruşu seçilir (yüksek topa smaç/víbora, file önünde sert vole).
             float zy = topZayif; bool saldir = zy > 0 && R01() < zy * (.35f + a.beceri * .6f);
@@ -579,7 +651,7 @@ namespace PadelSmash.Core
             // çoğu kez bu "zorlanmış hata" getirir: ayağa vole, cama yapışan top, üstünden aşan lob.
             float zor = HizZor() + (uz ? .45f : 0) + planBaski * .8f + (kural.sek == 0 && top.z < .7f ? .5f : 0) + (kural.duvarSonrasi ? .2f : 0);
             zor = Math.Max(0, zor - zy * .5f);
-            if (R01() < (Clamp((planBaski - .5f) * 1.5f, 0, .75f) + (1 - a.beceri) * .04f) * (1 - zy)) { alan = -1; return; }
+            if (R01() < (Clamp((planBaski - .5f - BASKI_ESIK) * 1.5f, 0, .75f) + (1 - a.beceri) * .04f) * (1 - zy)) { alan = -1; return; }
             float sapma = .2f + (1 - a.beceri) * (.6f + zor) + zor * .2f;
             if (R01() < (1 - a.beceri) * (.08f + zor * .2f)) sapma += 1.4f;
             Vur(a, tur, tx, ty, saldir ? 1.1f : 1f, sapma, Isabet.Iyi);
@@ -613,7 +685,10 @@ namespace PadelSmash.Core
             else if (kural.duvarSonrasi && z > 1.6f && r < .3f) { tur = Vurus.Bajada; tx = orta * 2; ty = ys * 7f; }
             else if (rakipFilede)
             {   // Savunmadan çıkış: lob ile fileyi geri al, chiquita ile ayağa oynat, arada sert geçiş dene.
-                if (r < .5f) { tur = Vurus.Globo; tx = kose * .85f; ty = ys * 8.3f; }
+                // Pay (2026-12-12, tur-2 B7): chiquita alçak sekince gerçek silah oldu (diz altı vole); lob %50 → %62, chiquita
+                // %32 → %20. Ölçüm (BotMac tam): eşit YZ 8,8 → 9,3 vuruş/sayı, dokunuş Yardımlı 10,7 → 11,1 (kilit ≥ 11). Padelde de
+                // fileye karşı ana savunma vuruşu lobdur.
+                if (r < .62f) { tur = Vurus.Globo; tx = kose * .85f; ty = ys * 8.3f; }
                 else if (r < .82f) { tur = Vurus.Chiquita; tx = orta; ty = ys * 3.0f; }
                 else { tur = Vurus.Sert; tx = r < .91f ? orta : kose; ty = ys * 7.6f; }
             }
@@ -645,11 +720,23 @@ namespace PadelSmash.Core
         public const float ASAGI_ORAN = .6f;
         public const float ORTA_GUC_ALT = .92f, ORTA_GUC_UST = 1.04f;
         public const float BAS_USTU_Z = 1.9f, FILE_ONU = 6f;
+        public const float POR_TRES_FILE = 3.2f, POR_TRES_Z = 2.3f, POR_TRES_HIZ = 2.3f, POR_TRES_DERIN = 1.6f;   // B4, aşağıdaki karar
         // İsabet halkaları (dist / R): tam orta yarıçapın içi; Pro'da dar (Birdie'de tam orta .4·tatli, Usta tarzlarda daralır).
         public const float TAM_ORTA = .4f, TAM_ORTA_PRO = .3f;
         // Kademe başına yön düzeltmesi: hedefin enine sınırı (yarı en 5 m), en derin hedef ve sapma çarpanı (Yardımlı, Yarı, Pro).
         // Yardımlı geniş düzeltir: uç kaydırma bile yan cama/tele yakın düşmez, derin top arka cama doğrudan gitmez.
         public static readonly float[] YON_SINIR = { 3.3f, 3.9f, 4.5f }, DERIN_SINIR = { 8.6f, 9.0f, 9.4f }, SAPMA_K = { .75f, .9f, 1f };
+
+        // B5 (2026-12-12): hız → derinlik aralığı (yarım genişlik, m) ve kademe çarpanı (Yardımlı, Yarı, Pro); bant sınırları.
+        public const float DERIN_YAY = .7f, DERIN_YAY_KISA = .4f, YAVAS_ALT = .3f, HIZLI_UST = 2.8f;
+        public static readonly float[] DERIN_YAY_K = { .5f, .8f, 1f };
+        // Jest bandının içinde hızın yeri (0 yavaş kenar … 1 hızlı kenar).
+        public static float HizBandi(Jest j, float sp)
+        {
+            return j == Jest.Yavas ? Clamp((sp - YAVAS_ALT) / (KAYDIR_YAVAS - YAVAS_ALT), 0, 1)
+                 : j == Jest.Hizli ? Clamp((sp - KAYDIR_HIZLI) / (HIZLI_UST - KAYDIR_HIZLI), 0, 1)
+                 : Clamp((sp - KAYDIR_YAVAS) / (KAYDIR_HIZLI - KAYDIR_YAVAS), 0, 1);
+        }
 
         public static Jest JestOku(Kaydirma sw)
         {
@@ -695,8 +782,34 @@ namespace PadelSmash.Core
             // en alçak açıyı arar, kısa hedefte sert topu yavaşlatıyordu (ölçüm: 20 m/s istenen vole 6,6 m'de 15,6 m/s çıktı). Sekip
             // arka cama giden sert vole padelde zaten geçerli ve rakibe zor top. Yavaş vole yay çizip 8,8 m'ye; kesik vole ortaya.
             derin = Atis.Tanim(p.tur).derin;
+            // Por tres (2026-12-12, tur-2 B4; padelin imza anı, ölçümde 16 smaç taramasının 0'ı, 8 maçta x3 0–1): file önünde (fileye
+            // < POR_TRES_FILE) yüksek topa (z > POR_TRES_Z) hızlı smaç, kaydırma hızıyla sürekli kısalan ve dikleşen hedefe gider
+            // (5,2 m → POR_TRES_DERIN). Yol uydurulmaz: çözücü aynı hızla (33 m/s × güç) fileyi geçen en alçak açıyı arar, kısa hedefte
+            // açı diktir; top yere dik çarpar (hıza bağlı sekme, Top.EHiz) ve sekip 4 m'lik arka duvarı aşabilir ya da camdan döner.
+            // Aşıp aşmadığı fiziğe kalır: temasın fileye uzaklığı ve yüksekliği, isabet sapması (tam orta dar). Tarama (core_test dinamik
+            // x3 taraması): 2,8 m'den vurulan smaç hedef ≤ 2 m ve temas fileye ≤ 2,5 m iken çıkıyor, 3 m ve ötesi camda kalıyor.
+            // Ayar (dinamik [1b], 107 file önü smaç): HIZ 2,7 / DERİN 1,9 → %2,8; 2,2 / 1,4 → %27; seçilen 2,3 / 1,6 → %20,6 (5'te bir).
+            // YZ bu yolu kullanmaz (hedefi sabit 5,2 m): x3 oyuncunun öğrenilen ödülüdür, YZ'de nadir.
+            if (p.tur == Vurus.Remate && yf < POR_TRES_FILE && z > POR_TRES_Z && p.jest == Jest.Hizli)
+            {
+                float u = Clamp((sp - KAYDIR_HIZLI) / (POR_TRES_HIZ - KAYDIR_HIZLI), 0, 1);
+                derin += (POR_TRES_DERIN - derin) * u; p.dik = u > 0;
+            }
             if (p.tur == Vurus.Volea) derin = p.jest == Jest.Hizli ? 8.4f : p.jest == Jest.Yavas ? 8.8f : p.jest == Jest.Kavis ? 6.9f : 7.4f;
             else if (p.kesik) derin = 7.2f;
+            // Hız → derinlik (2026-12-12, tur-2 B5; ölçümde aynı jest bandındaki her hız aynı yere düşüyordu, yalnız güç ±%6 oynuyordu):
+            // jest bandı türü seçer, bandın içindeki hız aynı türün derinliğini sürekli ayarlar: yavaş kenar kısa, hızlı kenar derin
+            // (ve hızlı uçta güç zaten artar). Bant ortası tablonun derinliği, böylece ortalama vuruş ve denge yerinde kalır. Aralık
+            // türe göre (DERIN_YAY: kısa vuruşta ±0,4 m, uzunda ±0,7 m) ve kademeye göre (DERIN_YAY_K: Yardımlı dar, hızı ayarlayamayan
+            // acemi yine güvenli derinlikte); üst uç zaten DERIN_SINIR'la kırpılır. Dokunuş/kavis (hız ölçüsü değil), kesik ve
+            // por tres (kendi hız eğrisi) dışarıda.
+            if (!p.guvenli && !p.kesik && !p.dik && p.jest != Jest.Kavis && p.jest != Jest.Dokunus)
+            {
+                float u = HizBandi(p.jest, sp);
+                bool kisaTur = Atis.Tanim(p.tur).derin < 4f;
+                float yay = (kisaTur ? DERIN_YAY_KISA : DERIN_YAY) * DERIN_YAY_K[(int)ayar.yardim];
+                derin = Math.Max(derin + (u - .5f) * 2 * yay, 1.2f);
+            }
             // Uzaktan drop/blok (2026-12-10 ölçüm: cam sonrası 8 m'den baş üstü drop 7,5 m/s ile fileyi hiç geçmiyordu, %0): tablo hızı
             // file önü içindir; fileden 3,5 m'nin ötesinde her metre için %12 hız eklenir. Top yine kısa ve kesik düşer.
             if ((p.tur == Vurus.Dejada || p.tur == Vurus.Blok) && yf > 3.5f) p.guc *= 1 + (yf - 3.5f) * .12f;
@@ -769,7 +882,7 @@ namespace PadelSmash.Core
                 case Vurus.Volea: if (p.jest == Jest.Hizli && z < .9f) u = .5f; break;
             }
             // Son anda yetişilen top (planBaski > .5): YZ bunu bazen hiç alamaz; oyuncu ıskalamaz ama vuruş zorlanır.
-            u += Clamp((OyuncuBaski() - .4f) * 1.5f, 0, .9f);
+            u += Clamp((OyuncuBaski() - .4f - BASKI_ESIK) * 1.5f, 0, .9f);
             return Clamp(u, 0, 1);
         }
 
@@ -812,17 +925,33 @@ namespace PadelSmash.Core
         // Artık kaydırma anında kabul edilir (görünüm vuruşu hemen başlatır) ama top, raketin gerçekten yetiştiği uzaklığa
         // (TEMAS_R; uzanmada TEMAS_R_UZ) gelince ya da en yakın noktasını geçip uzaklaşmaya başlayınca yola çıkar.
         // tamponErken: kaydırma top erişime girmeden geldi (en çok Iyi); tamponTemas: erişimde, temas bekleniyor.
-        public const float TEMAS_R = 1.0f, TEMAS_R_UZ = 1.3f, TEMAS_BEKLE_ENCOK = .6f;
+        // 2026-12-12 (tur-2 B1 c): "raketin yetiştiği uzaklık" gövdeye 1,0 m (uzanmada 1,3 m) idi; duruş klipten gelince (yan + ileri
+        // ~1 m) top gövdenin yanından geçerken, ekrandaki raketin 1 m gerisinde çıkıyordu. Artık ölçü RAKET NOKTASI: gövde + klibin
+        // temas ofseti (KlipTemas, duruşla aynı DURUS_AZAMI sınırı; el topun bulunduğu yandan). Top bu noktaya TEMAS_RAKET kadar
+        // yaklaşınca ya da en yakın noktasını geçince çıkar; böylece planlanan temas anı (planT, hazırlık klibinin temas karesi)
+        // ile topun raketten çıktığı an aynı olur.
+        public const float TEMAS_RAKET = .25f, TEMAS_BEKLE_ENCOK = .6f;
         bool tamponTemas, tamponErken;
         public bool TemasBekliyor { get { return tamponVar && tamponTemas; } }
-        bool TemasYakin(Sporcu a, bool uz)
+        // Raket noktası (üç boyutlu): yükseklik de klipten (harmanlı ailede topun yüksekliğine kırpılmış, tek klipli baş üstünde
+        // 2,2–2,3 m). Yükseklik sayılmazsa yüksekten inen lobda kaydırma "bandeja" iken top rakete yatayda ancak bel hizasında
+        // varıyor, vuruş drive'a dönüyordu (core_test tampon, tohum 5301).
+        void RaketNoktasi(Sporcu a, Vurus tur, out float rx, out float ry, out float rz)
         {
-            float dx = top.x - a.x, dy = top.y - a.y, d = Hyp(dx, dy);
-            if (d <= (uz ? TEMAS_R_UZ : TEMAS_R)) return true;
+            float sag = SagX(a.taraf); bool ters = (top.x - a.x) * sag < -.05f;
+            float ky, ki; KlipTemas.Nokta(tur, ters, kural.duvarSonrasi, top.z, out rz, out ky, out ki);
+            float kl = Hyp(ky, ki), k = kl > DURUS_AZAMI ? DURUS_AZAMI / kl : 1;
+            rx = a.x + sag * ky * k; ry = a.y + sag * ki * k;
+        }
+        bool TemasYakin(Sporcu a, bool uz, Vurus tur)
+        {
             // Son şans: top vurulabilir yükseklikten çıkmak üzere (sekmiş top yere iniyor ya da tavanı aşıyor) → beklemeden vur,
             // yoksa temas beklerken ikinci sekme sayıyı kaybettirirdi (core_test tampon, tohum 5309).
             if ((top.vz < 0 && top.z < .32f && kural.sek >= 1) || (top.vz > 0 && top.z > 2.75f)) return true;
-            return dx * (top.vx - a.vx) + dy * (top.vy - a.vy) >= 0;   // yaklaşmıyor: en yakın nokta burası
+            float rx, ry, rz; RaketNoktasi(a, tur, out rx, out ry, out rz);
+            float dx = top.x - rx, dy = top.y - ry, dz = top.z - rz;
+            if (dx * dx + dy * dy + dz * dz <= TEMAS_RAKET * TEMAS_RAKET) return true;
+            return dx * (top.vx - a.vx) + dy * (top.vy - a.vy) + dz * top.vz >= 0;   // yaklaşmıyor: en yakın nokta burası
         }
         public bool TamponVar { get { return tamponVar; } }
         public float TamponYas { get { return tamponYas; } }
@@ -834,10 +963,15 @@ namespace PadelSmash.Core
             {
                 if (!tamponVar) return 0;
                 if (tamponTemas)
-                {   // temas beklemesi: kalan = (uzaklık − temas yarıçapı) / yaklaşma hızı (kaba; görünümün temas pozuna varış süresi)
-                    var a = s[0]; float dx = top.x - a.x, dy = top.y - a.y, d = Hyp(dx, dy);
-                    float yak = d > 1e-3f ? -(dx * (top.vx - a.vx) + dy * (top.vy - a.vy)) / d : 0;
-                    return yak > .5f ? Clamp((d - TEMAS_R) / yak, .01f, .5f) : .01f;
+                {   // temas beklemesi: topun raket noktasına (TemasYakin ile aynı) varış süresi: TEMAS_RAKET halkasına giriş ya da en yakın
+                    // nokta, hangisi önceyse (görünüm temas karesini buna göre geri sayar; 2026-12-12 B1 c)
+                    var a = s[0]; float rx, ry, rz; RaketNoktasi(a, tamponPlan.tur, out rx, out ry, out rz);
+                    float px_ = top.x - rx, py_ = top.y - ry, pz_ = top.z - rz, vx_ = top.vx - a.vx, vy_ = top.vy - a.vy, vz_ = top.vz, vv = vx_ * vx_ + vy_ * vy_ + vz_ * vz_;
+                    if (vv < .25f) return .01f;
+                    float b = px_ * vx_ + py_ * vy_ + pz_ * vz_, tc = -b / vv; if (tc <= 0) return .01f;
+                    float c = px_ * px_ + py_ * py_ + pz_ * pz_ - TEMAS_RAKET * TEMAS_RAKET, disk = b * b - vv * c;
+                    float tr = disk >= 0 ? (-b - (float)Math.Sqrt(disk)) / vv : tc;
+                    return Clamp(tr > 0 && tr < tc ? tr : tc, .01f, .5f);
                 }
                 return alan == 0 && planYetisir ? Math.Max(0, planErisBas - saat) : 0;
             }
@@ -860,8 +994,8 @@ namespace PadelSmash.Core
             return YakindaErisilir(TamponSure * Math.Max(.05f, pencereK));
         }
         // Top önümüzdeki "sure" oyun saniyesinde oyuncunun erişimine girecek mi (tahmin dizisinden, Erisim'in koşullarıyla; .1 m
-        // pay). Oyuncunun o andaki yeri: durma noktasına (tx, ty) azami hızla gidiyor varsayılır (Yuru'nun ivme sınırı yok sayılır:
-        // cömert). Pencere çarpanı şimdiki değerinde alınır (ağır çekim derinleşirse gerçek oyun süresi daha kısa). Kesin karar yine
+        // pay). Oyuncunun o andaki yeri: durma noktasına (tx, ty) koşuyor varsayılır (2026-12-12 B3: Yuru'nun ivmesiyle, KosuYol;
+        // eskiden azami hızla, cömert). Pencere çarpanı şimdiki değerinde alınır (ağır çekim derinleşirse gerçek oyun süresi daha kısa). Kesin karar yine
         // Adim'deki Erisim ve tamponun süresidir; bu yalnız "hiç şansı yok" kaydırmayı beklemeden ıska yazar: erken ise "Erken",
         // top erişilebilir kısmını geçtiyse "Geç". İlk sürüm planErisBas'a bakıyordu: top planlanan temastan önce de erişimden
         // geçebiliyor (lobun inişi, sekmeden önce uzanma halkası), o zaman tampon haksız yere reddediyordu (core_test tampon, 12
@@ -870,14 +1004,14 @@ namespace PadelSmash.Core
         {
             if (pN == 0) return true;
             var a = s[0]; int y = (int)ayar.yardim; float r1 = ERISIM_IC[y] + .1f, r2 = ERISIM_DIS[y] + .1f;
-            float ex = a.tx - a.x, ey = a.ty - a.y, el = Hyp(ex, ey);
+            float ex = a.tx - a.x, ey = a.ty - a.y, el = Hyp(ex, ey), v0 = el > 1e-3f ? (a.vx * ex + a.vy * ey) / el : 0;
             int i0 = Math.Max(0, (int)((saat - pBas) / TDT) - 1), i1 = Math.Min(pN - 1, i0 + (int)(sure / TDT) + 2);
             for (int i = i0; i <= i1; i++)
             {
                 float t = pBas + (i + 1) * TDT - saat; if (t < -TDT) continue;
                 if (Kort.TarafOf(py[i]) != 0 || pz[i] < .15f || pz[i] > 2.9f) continue;
                 if (kural.servis && psek[i] == 0) continue;
-                float yol = el > 1e-3f ? Math.Min(el, a.hiz * Math.Max(0, t)) / el : 0;
+                float yol = el > 1e-3f ? Math.Min(el, KosuYol(v0, a.hiz, t)) / el : 0;   // 2026-12-12 B3: ivmeli koşu
                 float d = Hyp(px[i] - (a.x + ex * yol), py[i] - (a.y + ey * yol));
                 if (d <= r1 || (d <= r2 && pz[i] < 1.4f)) return true;
             }
@@ -895,8 +1029,9 @@ namespace PadelSmash.Core
             var a = s[0]; bool uz;
             if (Erisim(a, out uz))
             {
-                if (ayar.insanBot || TemasYakin(a, uz)) { tamponVar = false; KaydirmaKaydi(); return KaydirVur(sw, uz, false); }
-                KaydirmaKaydi(); tamponVar = true; tamponTemas = true; tamponErken = false; tamponSw = sw; tamponYas = 0; tamponPlan = KaydirmaPlani(sw); return false;
+                var kp = KaydirmaPlani(sw);
+                if (ayar.insanBot || TemasYakin(a, uz, kp.tur)) { tamponVar = false; KaydirmaKaydi(); return KaydirVur(sw, uz, false); }
+                KaydirmaKaydi(); tamponVar = true; tamponTemas = true; tamponErken = false; tamponSw = sw; tamponYas = 0; tamponPlan = kp; return false;
             }
             if (TampondaBekler()) { tamponVar = true; tamponTemas = false; tamponErken = true; tamponSw = sw; tamponYas = 0; tamponPlan = KaydirmaPlani(sw); TamponAlinan++; return false; }
             tamponVar = false; KaydirmaKaydi(); return false;
@@ -923,9 +1058,9 @@ namespace PadelSmash.Core
             float guc = p.guc, ty = p.ty, dikey, payEk = 0, zayif;
             int k = q == Isabet.TamOrta ? 0 : q == Isabet.Iyi ? 1 : 2;
             float sapma = SAPMA_TABAN[k] + zor * SAPMA_ZOR[k];
-            if (q == Isabet.TamOrta) { guc *= TO_GUC; dikey = .3f; if (!kisa) ty += .3f; zayif = 0; }
+            if (q == Isabet.TamOrta) { guc *= TO_GUC; dikey = .3f; if (!kisa && !p.dik) ty += .3f; zayif = 0; }
             else if (q == Isabet.Iyi) { dikey = .5f; zayif = .1f + .4f * Clamp((.74f - kalite) / .34f, 0, 1); }   // halkanın kenarı daha zayıf
-            else { if (!kisa) guc *= KOTU_GUC; dikey = .35f; ty += kisa ? KOTU_UZUN : -KOTU_KISA; payEk = KOTU_PAY; zayif = 1; }
+            else { if (!kisa) guc *= KOTU_GUC; dikey = .35f; ty += kisa || p.dik ? KOTU_UZUN : -KOTU_KISA; payEk = KOTU_PAY; zayif = 1; }   // dik smaç kötüyse uzun "kalkar" (kısa hedef daha da kısalmaz)
             // Taktik zayıflık: dipteki rakibe kısa top (chiquita/drop/blok) ona öne gelip hücum etme zamanı verir.
             if (!filede[1] && (p.tur == Vurus.Chiquita || p.tur == Vurus.Dejada || p.tur == Vurus.Blok)) zayif += .4f;
             // Dipten file önündeki çifte sert düz vuruş: voleciye hız verir (padelde lob ya da chiquita oynanır).
@@ -933,7 +1068,7 @@ namespace PadelSmash.Core
             if (p.guvenli) { sapma *= .7f; zayif += .15f; }
             if (uz) sapma += UZANMA_SAPMA;
             if (kural.duvarSonrasi) sapma *= 1 - ayar.yCam;   // Cam oyunu yeteneği (2026-12-10): camdan dönen topta nişan sapması azalır
-            float gec = alan == 0 ? Clamp((planBaski - .5f) * 1.5f, 0, .75f) : 0;
+            float gec = alan == 0 ? Clamp((planBaski - .5f - BASKI_ESIK) * 1.5f, 0, .75f) : 0;
             // Iyi bandı süreklidir: halkanın kenarına yaklaştıkça hata kötünün yarısına doğru artar (Yardımlı'da halka dışı da bu
             // kenardır). Dokunuş güvenli vuruştur, kenar sayılmaz.
             float kenar = q == Isabet.Iyi && !p.guvenli ? .5f * Clamp((.74f - kalite) / .34f, 0, 1) : 0;

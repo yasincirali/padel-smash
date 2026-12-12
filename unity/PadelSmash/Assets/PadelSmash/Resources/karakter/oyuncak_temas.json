@@ -1,0 +1,206 @@
+{
+ "klipler": {
+  "bh_drive": {
+   "ileri": 0.825,
+   "yan": -0.979,
+   "z": 1.33
+  },
+  "bh_drop": {
+   "ileri": -0.48,
+   "yan": -0.596,
+   "z": 2.36
+  },
+  "bh_kill": {
+   "ileri": 1.003,
+   "yan": -0.598,
+   "z": 1.599
+  },
+  "bh_low": {
+   "ileri": 1.304,
+   "yan": -0.896,
+   "z": 0.615
+  },
+  "bh_lunge": {
+   "ileri": 1.491,
+   "yan": -1.199,
+   "z": 0.58
+  },
+  "bh_net": {
+   "ileri": 1.304,
+   "yan": -0.896,
+   "z": 0.615
+  },
+  "bh_over": {
+   "ileri": -0.474,
+   "yan": -0.511,
+   "z": 2.374
+  },
+  "block": {
+   "ileri": 1.003,
+   "yan": -0.174,
+   "z": 1.405
+  },
+  "block_govde": {
+   "ileri": 0.975,
+   "yan": -0.391,
+   "z": 0.98
+  },
+  "clear": {
+   "ileri": 0.202,
+   "yan": 0.476,
+   "z": 2.652
+  },
+  "drive": {
+   "ileri": 1.168,
+   "yan": 0.684,
+   "z": 1.659
+  },
+  "drop": {
+   "ileri": 0.476,
+   "yan": 0.454,
+   "z": 2.592
+  },
+  "jump": {
+   "ileri": 0.816,
+   "yan": 0.405,
+   "z": 2.299
+  },
+  "kill": {
+   "ileri": 1.117,
+   "yan": 0.498,
+   "z": 1.867
+  },
+  "low": {
+   "ileri": 1.296,
+   "yan": 0.212,
+   "z": 0.488
+  },
+  "lunge": {
+   "ileri": 1.936,
+   "yan": 0.415,
+   "z": 0.833
+  },
+  "net": {
+   "ileri": 1.792,
+   "yan": 0.411,
+   "z": 0.998
+  },
+  "net_spin": {
+   "ileri": 1.792,
+   "yan": 0.411,
+   "z": 0.998
+  },
+  "p_alto_bh": {
+   "ileri": 0.431,
+   "yan": -0.722,
+   "z": 2.337
+  },
+  "p_bajada": {
+   "ileri": 0.727,
+   "yan": 0.796,
+   "z": 2.22
+  },
+  "p_bandeja": {
+   "ileri": 0.736,
+   "yan": 0.662,
+   "z": 2.342
+  },
+  "p_chiquita": {
+   "ileri": 1.257,
+   "yan": 0.592,
+   "z": 0.49
+  },
+  "p_chiquita_bh": {
+   "ileri": 0.822,
+   "yan": -0.872,
+   "z": 0.568
+  },
+  "p_dejada": {
+   "ileri": 1.083,
+   "yan": 0.679,
+   "z": 1.725
+  },
+  "p_dejada_bh": {
+   "ileri": 0.768,
+   "yan": -0.678,
+   "z": 1.686
+  },
+  "p_globo": {
+   "ileri": 0.971,
+   "yan": 0.881,
+   "z": 0.487
+  },
+  "p_globo_bh": {
+   "ileri": 0.691,
+   "yan": -0.835,
+   "z": 0.656
+  },
+  "p_remate": {
+   "ileri": 1.055,
+   "yan": 0.455,
+   "z": 2.306
+  },
+  "p_salida": {
+   "ileri": 0.611,
+   "yan": 1.117,
+   "z": 0.688
+  },
+  "p_salida_bh": {
+   "ileri": 0.506,
+   "yan": -1.014,
+   "z": 0.78
+  },
+  "p_servis": {
+   "ileri": 0.989,
+   "yan": 0.695,
+   "z": 0.533
+  },
+  "p_vibora": {
+   "ileri": 0.654,
+   "yan": 0.951,
+   "z": 2.213
+  },
+  "p_volea": {
+   "ileri": 1.002,
+   "yan": 0.839,
+   "z": 1.844
+  },
+  "p_volea_bh": {
+   "ileri": 0.622,
+   "yan": -0.593,
+   "z": 1.83
+  },
+  "rth": {
+   "ileri": 0.62,
+   "yan": -0.487,
+   "z": 2.419
+  },
+  "serve": {
+   "ileri": 0.96,
+   "yan": 0.48,
+   "z": 0.544
+  },
+  "serve_bh": {
+   "ileri": 0.802,
+   "yan": -0.541,
+   "z": 1.269
+  },
+  "serve_flick": {
+   "ileri": 0.822,
+   "yan": -0.524,
+   "z": 1.24
+  },
+  "serve_gec": {
+   "ileri": 0.96,
+   "yan": 0.48,
+   "z": 0.544
+  },
+  "smash": {
+   "ileri": 0.804,
+   "yan": 0.545,
+   "z": 2.361
+  }
+ },
+ "not": "raket kafası merkezi, model kökünden, ekran metresi; z yukarı, yan + sağ, ileri + gövdenin önü",
+ "olcek": 2.275
+}
