@@ -68,7 +68,7 @@ namespace PadelSmash.Game
             h.telM = Kit.Clear(Color.white, h.telTex); h.telM.mainTextureScale = new Vector2(5, 5); h.isinM = Kit.Clear(Color.white, h.isinTex);
             h.halkaH = h.Havuz("halka", 12, h.halkaM); h.radyalH = h.Havuz("radyal", 18, h.radyalM);
             h.telH = h.Havuz("tel", 4, h.telM); h.isinH = h.Havuz("isin", 16, h.isinM);
-            h.AyarOku(); Titresim.Hazirla(); h.TikHazirla();
+            h.AyarOku(); Titresim.Hazirla(); h.TikHazirla(); h.KuralSesleriHazirla();
             return h;
         }
 
@@ -208,6 +208,51 @@ namespace PadelSmash.Game
         public void Komit() { HapIste(Hap.Yumusak, .22f, Hap.Yok, 0); }
         // Gösterge için: hareketi azalt açık mı (genişleyen/nabız atan süs kapanır, bilgi taşıyan halka kalır).
         public bool Azalt { get { return azalt; } }
+
+        // ---- Kural turu (2026-12-12, yasin "kuralları da okuyup buna göre davranmanı istiyorum"): her olay üç kanal ----
+        // Sesler TikHazirla gibi burada bir kez sentezlenir (Sfx'e dokunulmaz, ralli sırasında tahsisat yok).
+        // Govde: top bir sporcunun gövdesine değdi. Raket/zemin/cam seslerinden ayrı, kumaşa çarpan topun boğuk "tok"u (150 Hz,
+        // kısa gürültü); titreşim oyuncuya değdiyse Orta (sayı kaybını elde de okur), başkasına değdiyse hafif. Görsel: küçük parlama
+        // (hareketi azalt: aynı, büyümeyen); yazı Sayi'nin neden yazısında.
+        // ServisSekme: servisçinin bıraktığı topun tek sekmesi; Zemin'in sesi ve izi (çarpma 5 m/s, ZEMIN_HAP_HIZ altında kalır),
+        // oyuncu servis atıyorsa ayrıca hafif titreşim: servisin ritmi elde de "bırak, sek, vur" diye okunsun.
+        // TarafDegis: tek oyun sonu taraf değişimi; iki notalı yumuşak çan + Hafif-Hafif titreşim. Görsel bant GameRoot'ta (hareketsiz
+        // yazı, hareketi azalt'ta da aynı). Ses ve titreşim hareketi azalt'ta kesilmez (H12).
+        AudioClip govdeKlip, tarafKlip;
+        void KuralSesleriHazirla()
+        {
+            const int HZ = 44100; uint r = 22u;
+            int n = (int)(.09f * HZ); var d = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)HZ; r ^= r << 13; r ^= r >> 17; r ^= r << 5; float g = ((r & 0xFFFF) / 32768f - 1f);
+                d[i] = (Mathf.Sin(2 * Mathf.PI * 150f * t) * .8f + g * .35f * Mathf.Exp(-t * 90f)) * Mathf.Exp(-t * 38f) * Mathf.Min(1, i / 30f);
+            }
+            govdeKlip = AudioClip.Create("govde_tok", n, 1, HZ, false); govdeKlip.SetData(d, 0);
+            n = (int)(.42f * HZ); d = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)HZ, f = t < .14f ? 660f : 880f, t0 = t < .14f ? t : t - .14f;
+                d[i] = Mathf.Sin(2 * Mathf.PI * f * t) * Mathf.Exp(-t0 * 9f) * Mathf.Min(1, (t < .14f ? i : i - (int)(.14f * HZ)) / 60f) * .5f;
+            }
+            tarafKlip = AudioClip.Create("taraf_can", n, 1, HZ, false); tarafKlip.SetData(d, 0);
+        }
+        public void Govde(Vector3 yer, float hiz, bool insan)
+        {
+            if (govdeKlip != null) tikKaynak.PlayOneShot(govdeKlip, Mathf.Lerp(1.4f, 2.4f, Mathf.Clamp01(hiz / 25f)));
+            Parlama(yer, Color.white, azalt ? .3f : .45f, .4f);
+            if (insan) HapIste(Hap.Orta, .7f, Hap.Yok, 0); else if (yer.z < 0) HapIste(Hap.Hafif, .3f, Hap.Yok, 0);
+        }
+        public void ServisSekme(Vector3 yer, float hiz, bool insan)
+        {
+            Zemin(yer, hiz);
+            if (insan) HapIste(Hap.Hafif, .25f, Hap.Yok, 0);
+        }
+        public void TarafDegis()
+        {
+            if (tarafKlip != null) tikKaynak.PlayOneShot(tarafKlip, 1.6f);
+            HapIste(Hap.Hafif, .4f, Hap.Hafif, 140);
+        }
 
         public void Sayi(bool benim)
         {

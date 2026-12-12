@@ -12,7 +12,7 @@ namespace PadelSmash.Test
     {
         public static bool ayrinti = Environment.GetEnvironmentVariable("BOTMAC_AYRINTI") == "1";
 
-        internal struct Ozet { public int mac, kazan0, sayi, vurus, bitmeyen, nan, cift, servisHata, as_; public int[] neden; public int[] tur; public int duvarCikisi, vole, enUzun; public double sure; public int oyVurus, oyHata, oyKazanan, oyFile; public int[] kv, kh, kk; public int guc, gucHazirsiz, odulYanlis, zincirMax; public int[] odul; public int sayi0; }
+        internal struct Ozet { public int mac, kazan0, sayi, vurus, bitmeyen, nan, cift, servisHata, as_; public int[] neden; public int[] tur; public int duvarCikisi, vole, enUzun; public double sure; public int oyVurus, oyHata, oyKazanan, oyFile; public int[] kv, kh, kk; public int guc, gucHazirsiz, odulYanlis, zincirMax; public int[] odul; public int sayi0; public int govde, govde0, refleks, govdeIska; }
 
         // Oyuncu botları (2026-12-10 denge): Rastgele = jest, yön ve zamanlama rastgele (beceri yok); Akilli = duruma uyan jest,
         // çoğunlukla tam orta zamanlama; Dokunus = yalnız dokunur (Yardımlı'da gerçek acemi).
@@ -52,6 +52,7 @@ namespace PadelSmash.Test
                         if (e.tur == Ev.Vurus && e.vurus != Vurus.Servis) o.kv[e.kim]++;
                         if (e.tur == Ev.Sayi && sonVuran == 0) { if (e.kim == 0) o.oyKazanan++; else { o.oyHata++; if (e.neden == Neden.File) o.oyFile++; } }
                         if (e.tur == Ev.Sayi && e.kim == 0) o.sayi0++;
+                        if (e.tur == Ev.OyuncuTemas) { o.govde++; if (e.kim == 0) o.govde0++; }
                         if (e.tur == Ev.Sayi) { o.sayi++; o.neden[(int)e.neden]++; if ((int)e.a > o.enUzun) o.enUzun = (int)e.a; if (e.neden == Neden.CiftSekme && (int)e.a == 1) o.as_++; }
                         else if (e.tur == Ev.Vurus) { sonVuran = e.kim; if (e.kim == 0 && e.vurus != Vurus.Servis) o.oyVurus++; o.vurus++; o.tur[(int)e.vurus]++; if (mac.s[e.kim].duvarCikisi) o.duvarCikisi++; }
                         else if (e.tur == Ev.CiftHata) o.cift++;
@@ -64,7 +65,7 @@ namespace PadelSmash.Test
                     if (bitti || mac.faz == Faz.Bitti) { bitti = true; break; }
                 }
                 o.mac++; if (!bitti) o.bitmeyen++; else if (mac.skor.MacKazanan == 0) o.kazan0++;
-                o.sure += mac.saat;
+                o.sure += mac.saat; o.refleks += mac.RefleksN; o.govdeIska += mac.GovdeIskaN;
             }
             return o;
         }
@@ -89,17 +90,23 @@ namespace PadelSmash.Test
             return new Kaydirma { dx = dx, dy = dy, speed = hiz, dist = dist, R = 46 };
         }
 
+        // Topun oyuncuya değdiği sayı, 100 sayıda (2026-12-12). Gerçek maçta nadir (gözlem, tahmin: < %2); YZ konumlanması
+        // değişmedi, ölçülür: oran yükselirse ralli yolu sporcuların içinden geçiyor demektir (EvKonumu / duruş).
+        // Iskadan sonra gelen temas ayrı: YZ'nin raketi topu geçti (eskiden aynı sayı ikinci sekmeyle biterdi, kazanan aynı), yalnız
+        // nedenin adı değişti. Ölçüt "temiz" gövde temasıdır: kimse ıskalamadan topun bir sporcuya değmesi.
+        internal static double Govde(Ozet o) { return 100.0 * (o.govde - o.govdeIska) / Math.Max(1, o.sayi); }
+
         static void YariYap(MacAyar a) { a.yardim = Yardim.YariYardimli; }   // YARI_KOS
         internal static void Yaz(string ad, Ozet o)
         {
             Console.WriteLine("  " + ad + ": maç " + o.mac + ", taraf0 %" + (100 * o.kazan0 / Math.Max(1, o.mac)) + ", sayı başı vuruş " + (o.vurus / (double)Math.Max(1, o.sayi)).ToString("0.0") + ", en uzun " + o.enUzun
  + (o.oyVurus > 0 ? ", oyuncu: vuruş " + o.oyVurus + " hata %" + (100.0 * o.oyHata / o.oyVurus).ToString("0.0") + " (file %" + (100.0 * o.oyFile / o.oyVurus).ToString("0.0") + ") kazanan %" + (100.0 * o.oyKazanan / o.oyVurus).ToString("0.0") : "")
-                + ", maç süresi " + (o.sure / o.mac / 60).ToString("0.0") + " dk, servis hata %" + (100 * o.servisHata / Math.Max(1, o.sayi)) + ", çift hata %" + (100.0 * o.cift / Math.Max(1, o.sayi)).ToString("0.0") + ", duvar çıkışı %" + (100 * o.duvarCikisi / Math.Max(1, o.vurus)));
+                + ", maç süresi " + (o.sure / o.mac / 60).ToString("0.0") + " dk, servis hata %" + (100 * o.servisHata / Math.Max(1, o.sayi)) + ", çift hata %" + (100.0 * o.cift / Math.Max(1, o.sayi)).ToString("0.0") + ", duvar çıkışı %" + (100 * o.duvarCikisi / Math.Max(1, o.vurus)) + ", gövde temiz " + Govde(o).ToString("0.00") + "/100 sayı (toplam " + (100.0 * o.govde / Math.Max(1, o.sayi)).ToString("0.00") + ", ıskadan sonra " + o.govdeIska + "/" + o.govde + ", oyuncuya " + o.govde0 + ", refleks vuruş " + o.refleks + ")");
             if (!ayrinti) return;
             string k = "    sporcu (vuruş/hata%/kazanan%):"; for (int i = 0; i < 4; i++) k += " " + i + ":" + o.kv[i] + "/" + (100.0 * o.kh[i] / Math.Max(1, o.kv[i])).ToString("0.0") + "/" + (100.0 * o.kk[i] / Math.Max(1, o.kv[i])).ToString("0.0");
             Console.WriteLine(k);
             Console.WriteLine("    arcade: güç vuruşu " + o.guc + ", en uzun zincir " + o.zincirMax + ", ödül duvar çıkışı " + o.odul[(int)Odul.DuvarCikisi] + " · x3 " + o.odul[(int)Odul.PorTres] + " · x4 " + o.odul[(int)Odul.PorCuatro]);
-            string s = "    neden:"; for (int i = 1; i < 14; i++) if (o.neden[i] > 0) s += " " + (Neden)i + " %" + (100 * o.neden[i] / o.sayi);
+            string s = "    neden:"; for (int i = 1; i < 16; i++) if (o.neden[i] > 0) s += " " + (Neden)i + " %" + (100 * o.neden[i] / o.sayi);
             Console.WriteLine(s); s = "    vuruş:"; for (int i = 1; i < 13; i++) if (o.tur[i] > 0) s += " " + (Vurus)i + " %" + (100 * o.tur[i] / o.vurus);
             Console.WriteLine(s);
         }
@@ -129,8 +136,10 @@ namespace PadelSmash.Test
             h += T.Dogru(rv >= 4 && rv <= 14, "sayı başı vuruş 4–14 dışında: " + rv);          // gerçek maç 9–11 vuruş (WPT ölçümü, docs)
             h += T.Dogru(a.kazan0 >= 80 && a.kazan0 <= 120, "eşit beceride taraf 0 kazanma 40–60 dışında: " + a.kazan0 / 2);
             h += T.Dogru(100.0 * a.cift / a.sayi < 6, "çift hata oranı yüksek");
-            h += T.Dogru(a.neden[(int)Neden.CiftSekme] * 100 / a.sayi >= 25, "kazanan vuruşla biten sayı %25'in altında (hata oyunu)");
+            // 2026-12-12: ıskadan sonra gövdeye değen top da bu sınıftadır (eskiden aynı sayı ikinci sekmeyle bitiyordu).
+            h += T.Dogru((a.neden[(int)Neden.CiftSekme] + a.govdeIska) * 100 / a.sayi >= 25, "kazanan vuruşla biten sayı %25'in altında (hata oyunu)");
             h += T.Dogru(a.duvarCikisi * 100 / a.vurus >= 5, "duvar çıkışı vuruşu %5'in altında (cam oyunda değil)");
+            h += T.Dogru(Govde(a) < 2, "eşit YZ: top oyuncuya değen sayı 100'de 2'den çok: " + Govde(a).ToString("0.00"));
             var g = Kos(120, 500, .85f, .4f, .85f, true, true); Yaz("güçlü çift", g);
             h += T.Dogru(g.kazan0 * 100 / g.mac >= 70, "beceri farkı sonucu belirlemiyor: %" + g.kazan0 * 100 / g.mac);
             var z = Kos(120, 900, .4f, .85f, .4f, true, true); Yaz("zayıf çift", z);
@@ -153,6 +162,7 @@ namespace PadelSmash.Test
             // Oyuncunun doğrudan hatası (kendi vuruşuyla kaybedilen sayı / vuruş). 2026-12-10 dengesinden sonra rastgele kaydırmanın
             // hatası bilerek var (kötü zamanlama ve uyumsuz jest hata yapar; ölçüm Pro ≈ %10): bant, ne sıfır ne haksız ıska yağmuru.
             double kuH = 100.0 * ku.oyHata / Math.Max(1, ku.oyVurus);
+            h += T.Dogru(Govde(ky) < 2 && Govde(ku) < 2 && Govde(kr) < 2, "kaydırma: top oyuncuya değen sayı 100'de 2'den çok: " + Govde(ky).ToString("0.00") + " / " + Govde(ku).ToString("0.00") + " / " + Govde(kr).ToString("0.00"));
             h += T.Dogru(kuH >= 4 && kuH < 16, "Pro rastgele oyuncu hata oranı %4–16 dışında: " + kuH.ToString("0.0"));   // YARI_KOS
 
             // Denge (2026-12-10; hedef: beceri isteyen arcade). Ortak .6, rakip .5 (oyunun varsayılanı); .85 = güçlü rakip.

@@ -64,9 +64,10 @@ namespace PadelSmash.Test
         }
 
         // 1) Erişimdeki top: Kaydir aynı çağrıda vurur, saat ilerlemez; kademe IsabetOku'nunkiyle aynı.
+        const float BEKLE_SN = .15f;
         static int AyniTik()
         {
-            int h = 0, n = 0;
+            int h = 0, n = 0, bekleyen = 0;
             for (uint t = 0; t < 12; t++)
             {
                 var m = Yeni(5100u + t, Yardim.Pro); if (!PlanaKadar(m)) continue;
@@ -76,7 +77,17 @@ namespace PadelSmash.Test
                 float saat0 = m.saat; int vur0 = m.toplamVurus; m.OlaylariBosalt();
                 float kal; Isabet bek = m.IsabetOku(Orta(5), uz, out kal);
                 bool vurdu = m.Kaydir(Orta(5));
-                h += T.Dogru(vurdu && m.toplamVurus == vur0 + 1 && m.saat == saat0 && m.s[0].sw == 1 && !m.TamponVar, "tohum " + (5100 + t) + ": erişimdeki kaydırma aynı Tik'te vurmadı");
+                // 2026-12-12: temas beklemesi (Mac B1 c, 12 Ara) bu testten yeni: plan anında top erişimde ama raket noktasına henüz
+                // varmadıysa (cam çıkışı klibinin raketi topun altında, top iniyor) kaydırma aynı Tik'te KABUL edilir, vuruş top rakete
+                // varınca gelir. Servis sekmesi (aynı gün) ralli sıralarını değiştirince bu durum iki tohumda plan anına denk geldi. Aynı
+                // Tik iddiası anında vuruşa; bekleyen kaydırmada kabul + en çok BEKLE_SN içinde vuruş istenir (kademe iddiası aynı).
+                if (!vurdu && m.TemasBekliyor)
+                {
+                    bekleyen++; int adim = 0;
+                    while (m.toplamVurus == vur0 && m.faz == Faz.Ralli && adim++ < (int)(BEKLE_SN / .002f)) { m.Guncelle(.002f); if (m.toplamVurus == vur0) m.OlaylariBosalt(); }
+                    h += T.Dogru(m.toplamVurus == vur0 + 1 && m.s[0].sw > .9f, "tohum " + (5100 + t) + ": temas bekleyen kaydırma " + BEKLE_SN + " sn içinde vurmadı");
+                }
+                else h += T.Dogru(vurdu && m.toplamVurus == vur0 + 1 && m.saat == saat0 && m.s[0].sw == 1 && !m.TamponVar, "tohum " + (5100 + t) + ": erişimdeki kaydırma aynı Tik'te vurmadı");
                 bool ev = false; for (int i = 0; i < m.olguN; i++) if (m.olgu[i].tur == Ev.Vurus && m.olgu[i].kim == 0) { ev = true; h += T.Dogru(m.olgu[i].isabet == bek || m.olgu[i].isabet < bek, "tohum " + (5100 + t) + ": anında vuruşun kademesi IsabetOku'dan iyi"); }
                 h += T.Dogru(ev, "anında vuruş olayı yok");
                 h += T.Dogru(m.top.vy > 0, "anında vuruş topu karşıya göndermedi");
@@ -99,7 +110,7 @@ namespace PadelSmash.Test
                 }
                 k++;
             }
-            Console.WriteLine("  aynı Tik: " + n + " örnek · zamanında kademe tam orta " + say[0] + " · iyi " + say[1] + " · kötü " + say[2]);
+            Console.WriteLine("  aynı Tik: " + n + " örnek (" + bekleyen + " temas beklemesiyle) · zamanında kademe tam orta " + say[0] + " · iyi " + say[1] + " · kötü " + say[2]);
             h += T.Dogru(n >= 8, "aynı Tik örneği az: " + n);
             h += T.Dogru(say[0] >= 4 && say[1] >= 4 && say[2] >= 4, "kademe örnekleri az");
             return h;

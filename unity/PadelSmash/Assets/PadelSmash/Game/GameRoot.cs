@@ -223,7 +223,7 @@ namespace PadelSmash.Game
             // Sıra önemli: önce kamera tabanını yazar, sonra His sarsıntıyı üstüne ekler. İkisi de duraklatmada da çalışır
             // (Birdie 2026-12-07: duraklatılınca sönmeyen sarsıntı ekranı titretiyordu).
             kamera.Guncelle(mac, dt); his.Guncelle(dt);
-            if (mesajT > 0) mesajT -= dt;
+            if (mesajT > 0) mesajT -= dt; if (mesaj2T > 0) mesaj2T -= dt;
         }
 
         void OnApplicationPause(bool p) { duraklat = p; }
@@ -400,7 +400,13 @@ namespace PadelSmash.Game
                     case Ev.Tel: his.Tel(Kit.W(e.x, e.y, e.z), e.a); break;
                     case Ev.File: case Ev.Bant: his.File(Kit.W(e.x, e.y, e.z)); break;
                     case Ev.Sayi: his.Sayi(e.kim == 0); kamera.SayiBitti(e.kim); if (!OgreticiAcik) Mesaj(e.odul != Odul.Yok ? OdulYazi(e.odul) : NedenYazi(e.neden, e.kim == 0), e.odul != Odul.Yok ? 1.5f : 1.1f); break;
-                    case Ev.ServisHata: Mesaj("Servis hatası", .8f); break;
+                    case Ev.ServisHata: Mesaj(e.neden == Neden.TopOyuncuya ? "Servis ortağa değdi" : "Servis hatası", .8f); break;
+                    // 2026-12-12 kural turu: üç kanal. Gövde teması: tok ses + titreşim (His.Govde), yazı Sayi'nin neden yazısıyla
+                    // gelir ("Top size değdi" / "Top rakibe değdi"). Servis sekmesi: zemin sesi + izi, servisçi oyuncuysa hafif titreşim.
+                    // Taraf değişimi: bant yazısı + ses + titreşim (His.TarafDegis); kamera hareketi yok, hareketi azalt bir şey kesmez.
+                    case Ev.OyuncuTemas: his.Govde(Kit.W(e.x, e.y, e.z), e.a, mac.s[e.kim].insan); break;
+                    case Ev.ServisSekme: his.ServisSekme(Kit.W(e.x, e.y, e.z), e.a, mac.s[e.kim].insan); break;
+                    case Ev.TarafDegis: his.TarafDegis(); if (!OgreticiAcik) { mesaj2 = "Taraf değiştir"; mesaj2T = 1.1f + e.a; } break;
                     case Ev.CiftHata: Mesaj("Çift hata", 1f); break;
                     case Ev.Let: Mesaj("Tekrar", .8f); break;
                     case Ev.Mac:
@@ -413,6 +419,8 @@ namespace PadelSmash.Game
             mac.OlaylariBosalt();
         }
         void Mesaj(string m, float sure) { mesaj = m; mesajT = sure; }
+        // İkinci satır (2026-12-12): taraf değişimi bandı sayı yazısının ALTINDA durur; aynı karede gelen "Sayı sizin" onu ezmesin.
+        string mesaj2 = ""; float mesaj2T;
         static string OdulYazi(Odul o) { return o == Odul.DuvarCikisi ? "Camdan çıkış sayısı!" : o == Odul.PorTres ? "Arkadan dışarı, x3!" : "Yandan dışarı, x4!"; }
         static string NedenYazi(Neden n, bool benim)
         {
@@ -423,6 +431,7 @@ namespace PadelSmash.Game
                 case Neden.FileUstu: return "Top fileyi geçmeden vuruldu";
                 case Neden.Aut: case Neden.DuvarDogrudan: return "Dışarıda";
                 case Neden.KendiTeli: case Neden.KendiZemini: return "Hatalı vuruş";
+                case Neden.TopOyuncuya: return benim ? "Top rakibe değdi" : "Top size değdi";   // FIP Rule 13 (2026-12-12)
                 default: return benim ? "Sayı sizin" : "Sayı rakibin";
             }
         }
@@ -519,8 +528,10 @@ namespace PadelSmash.Game
                 Kutu(rr, H_ZEMIN); Yaz(rr, hRalli, hHap, mac.ralliVurus >= RALLI_UZUN ? H_LIME : H_YAZI);
             }
             // sayı sonucu ortada, ipucu altta (güvenli alanın içinde)
-            if (mesajT > 0 && mesaj.Length > 0) Hap(Screen.height * .38f, mesaj, hMesaj, u);
-            else if (mac.faz == Faz.ServisBekle && mac.servisci == 0 && mac.araT <= 0) Hap(Screen.height - alt - 56 * u, "Servis için yukarı kaydır", hHap, u);
+            bool msj = mesajT > 0 && mesaj.Length > 0;
+            if (msj) Hap(Screen.height * .38f, mesaj, hMesaj, u);
+            if (mesaj2T > 0 && mesaj2.Length > 0) Hap(Screen.height * .38f + 64 * u, mesaj2, hHap, u);   // iki hap 44 pt boy, merkezler 64 pt ara: üst üste binmez
+            if (!msj && mac.faz == Faz.ServisBekle && mac.servisci == 0 && mac.araT <= 0 && !mac.ServisDusuyor) Hap(Screen.height - alt - 56 * u, "Servis için yukarı kaydır", hHap, u);
         }
     }
 }

@@ -5,7 +5,8 @@
 // Kaynak (2026-12-10 denetimi): FIP Rules of Padel, 01.01.2026. Madde başlıkları PDF'in içindekiler tablosundan doğrulandı
 // (Rule 7 servis hatası, Rule 8 servisin karşılanması, Rule 9 tekrar / "let" ve file servisi, Rule 13 sayı kaybı,
 // Rule 14 geçerli dönüş, Rule 16 izinli kort dışı oyun); metinler ikincil özetlerden, PDF ağ izni olmadığı için okunamadı.
-// Modellenmeyenler (fiziği/çarpışması yok): topun oyuncuya çarpması, oyuncunun fileye/rakip sahaya değmesi, raket düşürme,
+// 2026-12-12 (yasin "kuralları da okuyup buna göre davranmanı istiyorum"; kurallar-denetim.md 2.1): topun oyuncuya değmesi artık
+// modelli (OyuncuTemas, Mac gövde silindirini denetler). Modellenmeyenler: oyuncunun fileye/rakip sahaya değmesi, raket düşürme,
 // ayak hatası, kort dışından geri vuruş (Rule 16: oyun kapalı kortta sayılır, sekip dışarı çıkan top vuranın).
 using System;
 
@@ -13,7 +14,7 @@ namespace PadelSmash.Core
 {
     public enum Karar { Yok, Sayi, ServisHata, Let }
     // Sıra yalnız sona eklenir: değer float olarak olay kuyruğuna ve kayda gider.
-    public enum Neden { Yok, CiftSekme, File, Aut, DuvarDogrudan, KendiTeli, KendiZemini, DisariCikti, GeriDondu, CiftVurus, ServisVole, ServisKutu, ServisTel, ServisFile, FileUstu }
+    public enum Neden { Yok, CiftSekme, File, Aut, DuvarDogrudan, KendiTeli, KendiZemini, DisariCikti, GeriDondu, CiftVurus, ServisVole, ServisKutu, ServisTel, ServisFile, FileUstu, TopOyuncuya }
 
     public class Kural
     {
@@ -28,8 +29,10 @@ namespace PadelSmash.Core
         public bool canli;
         // FIP Rule 9: fileye değip doğru kutuya düşen servis, ikinci sekmeden önce tele değmezse tekrarlanır; tele değerse hata.
         // Bu yüzden let kararı ilk sekmede verilemez, beklenir (letBekle). letErtele kapalıyken eski davranış: let ilk sekmede
-        // verilir (file + kutu + tel hatası let sayılır). Mac, Vurus'un Let dönüşünü işleyince letErtele'yi açar.
-        public bool letErtele;
+        // verilir (file + kutu + tel hatası let sayılır).
+        // 2026-12-12 (denetim madde 5): varsayılan true. Eskiden false idi ve yalnız Mac açıyordu; Mac dışı kullanım (test, araç,
+        // ileride tenis ortak paketi) file + kutu + tel servisini yanlışlıkla let sayıyordu. Eski davranış yalnız açıkça false ile.
+        public bool letErtele = true;
         public bool letBekle;
 
         public void ServisBasla(int taraf, bool sagdan) { vuran = taraf; servis = true; servisSagdan = sagdan; Sifir(); canli = true; }
@@ -105,6 +108,25 @@ namespace PadelSmash.Core
                     return Bitir(vuran, Neden.DisariCikti);                             // x3 / x4: sekip kort dışına çıktı (Rule 16 modellenmez: dönüş yok)
             }
             return Karar.Yok;
+        }
+
+        // Top bir oyuncunun gövdesine/giysisine değdi (raket değil; 2026-12-12, FIP Rule 13 "Point Lost", S5; Rule 7 / 9 servis).
+        // oyuncuTaraf: değen oyuncunun tarafı. Raket önceliği Mac'tadır: aynı adımda vuruş olabiliyorsa bu çağrılmaz.
+        //  - Ralli: değen oyuncunun çifti kaybeder. Rakibin topu bize değdi → biz; kendi vuruşumuz kendimize/ortağa değdi → biz
+        //    (iki durum da "1 − değenin tarafı" kazanır). Sekmeden önce de sonra da.
+        //  - Servis: servisçinin ortağına (servisçi tarafı) değen servis servis hatasıdır (Rule 7), sayı değil. Karşılayan çifte
+        //    değen servis servisçinin sayısıdır (Rule 8/13), ama fileye değmiş servis sekmeden ya da kutuda sekip let beklerken
+        //    karşı çifte değerse tekrar (Rule 9: "net + oyuncuya değme" tenisteki gibi let).
+        public Karar OyuncuTemas(int oyuncuTaraf)
+        {
+            if (!canli || (oyuncuTaraf != 0 && oyuncuTaraf != 1)) return Karar.Yok;
+            if (servis)
+            {
+                if (oyuncuTaraf == vuran) return Hata(Neden.TopOyuncuya);
+                if (fileDegdi && (sek == 0 || letBekle)) return LetVer();
+                return Bitir(vuran, Neden.TopOyuncuya);
+            }
+            return Bitir(1 - oyuncuTaraf, Neden.TopOyuncuya);
         }
 
         Karar LetVer() { canli = false; neden = Neden.Yok; return Karar.Let; }

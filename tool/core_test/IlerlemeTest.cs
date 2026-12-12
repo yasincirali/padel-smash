@@ -187,7 +187,11 @@ namespace PadelSmash.Test
             for (int i = 0; i < 600 && m.faz == Faz.ServisBekle; i++)
             {
                 m.Guncelle(1f / 60f);
-                if (m.faz == Faz.ServisBekle && m.servisci == 0 && m.araT <= 0 && m.KaydirServis(0, -160, 1.2f)) return m.top.Hiz();
+                if (m.faz == Faz.ServisBekle && m.servisci == 0 && m.araT <= 0 && m.KaydirServis(0, -160, 1.2f))
+                {   // 2026-12-12: kaydırma topu bırakır, vuruş sekmeden sonra (Mac.ServisBirak); hız vuruş adımında okunur
+                    for (int j = 0; j < 240 && m.faz == Faz.ServisBekle; j++) m.Guncelle(1f / 240f);
+                    return m.faz == Faz.Ralli && m.ralliVurus == 1 ? m.top.Hiz() : -1;
+                }
             }
             return -1;
         }

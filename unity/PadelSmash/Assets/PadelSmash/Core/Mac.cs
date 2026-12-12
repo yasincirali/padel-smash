@@ -9,7 +9,11 @@ using System;
 namespace PadelSmash.Core
 {
     public enum Faz { ServisBekle, Ralli, Ara, Bitti }
-    public enum Ev { Vurus, Zemin, Cam, Tel, File, Bant, Disari, Sayi, ServisHata, CiftHata, Let, Oyun, Set, Mac, Pencere, ServisHazir }
+    public enum Ev { Vurus, Zemin, Cam, Tel, File, Bant, Disari, Sayi, ServisHata, CiftHata, Let, Oyun, Set, Mac, Pencere, ServisHazir, OyuncuTemas, ServisSekme, TarafDegis }
+    // 2026-12-12 kural turu (yasin "kuralları da okuyup buna göre davranmanı istiyorum"; kurallar-denetim.md 2.1, 2.2, 2.5), sona eklendi:
+    // OyuncuTemas: top bir sporcunun gövdesine değdi (kim = sporcu); hakem kararı (Sayi / ServisHata / Let) hemen arkasından gelir.
+    // ServisSekme: servisçinin bıraktığı top vuruştan önce yerde seker (kim = servisçi, a = çarpma hızı).
+    // TarafDegis: tek oyun sonrası (tie-break'te 6 puanda bir) taraf değişimi arası (Sayi'nin hemen ardından; a = ek ara sn).
     public enum Isabet { Kotu, Iyi, TamOrta }
 
     // jest ve kalite (2026-12-10) yalnız oyuncunun kaydırmayla vurduğu Vurus olayında dolar; YZ ve servis için Jest.Yok / 0.
@@ -187,7 +191,7 @@ namespace PadelSmash.Core
 
         void ServisKur(float bekle)
         {
-            faz = Faz.ServisBekle; araT = bekle; servisHak = 2; ralliVurus = 0; alan = -1; tamponVar = false;
+            faz = Faz.ServisBekle; araT = bekle; servisHak = 2; ralliVurus = 0; alan = -1; tamponVar = false; servisDusus = false;
             int st = skor.ServisciTaraf; servisci = st * 2 + skor.ServisciOyuncu; bool sag = skor.ServisSagdan;
             for (int i = 0; i < 4; i++) s[i].yanX = SagX(s[i].taraf) * (s[i].no == 0 ? 1 : -1);
             // Servis atan o sayıda attığı yanda kalır; ortağı öbür yarıyı alır.
@@ -204,6 +208,47 @@ namespace PadelSmash.Core
         // (SERVIS_YERINDE; YZ servisçisi zaten bu eşikle atıyordu). Servis çizgisinin gerisi Yuru'nun sınırıyla korunur.
         public const float SERVIS_YERINDE = .3f;
         void ServisTopu() { var sv = s[servisci]; top.Koy(sv.x + SagX(sv.taraf) * .35f, sv.y, .85f); top.durdu = true; }
+
+        // ---- Servis sekmesi (2026-12-12, FIP Rule 6; kurallar-denetim.md 2.2, P1: "ilk görülen kural farkı") ----
+        // Padelde servisçi topu bırakır, top servis çizgisinin gerisinde bir kez yerde seker, bel hizasında ya da altında vurulur.
+        // Eskiden top elde asılıydı ve kaydırma anında vuruluyordu. Artık kaydırma (ya da YZ'nin servis kararı) yalnız BIRAKIŞI
+        // başlatır: hedef, hız ve sapma o anda sabitlenir, top Core'un gerçek fiziğiyle (Top.Adim: yerçekimi, direnç, hıza bağlı
+        // sekme) düşer, seker ve yükselir; vuruş, sekmeden sonra top SERVIS_VURUS_Z'ye çıktığı (ya da tepeye vardığı) 240 Hz adımda
+        // olur (temas beklemesi gibi: oyuncu ne zaman kaydırırsa kaydırsın temas o andadır). Hakem bu sürede kapalıdır (kural.canli
+        // false): bırakılan topun sekmesi servis değildir.
+        // Süre (yasin akıcılık; denetim ≤ 0,35–0,45 sn): 0,9 m'den serbest düşüş tek başına 0,43 sn sürer ve sekme bırakış boyuna
+        // çıkamaz (e .775). Bu yüzden top aşağı sektirilir (SERVIS_ITIS 5 m/s; oyuncular da topu çoğu kez böyle vurarak sektirir):
+        // 0,95 m → sekme (6,6 m/s, hıza bağlı sekme eşiğinin altında) → 0,85 m'ye çıkış 0,37 sn (core_test kuralmac ölçer, sınır 0,45).
+        // Temas 0,85 m: bel altı (Rule 6) ve eski elde tutma boyuyla AYNI, servis yolu ve hata oranı değişmez. İlk deneme 0,9 m /
+        // 3,5 m/s / 0,7 m (0,42 sn) idi: servis daha alçaktan çıkınca bütün ralli sıraları değişti ve tampon testinin iki tohumu,
+        // gösterge testinin üç planı farklı durumlara düştü; aynı temas boyu bu kaymayı ortadan kaldırdı.
+        // ServisKalan: görünüm servisçinin klibini temasa geri sayar (vuruşta sw = 1 aynı temas karesinden devam eder).
+        public const float SERVIS_BIRAK_Z = .95f, SERVIS_ITIS = 5f, SERVIS_VURUS_Z = .85f, SERVIS_DUSUS_ENCOK = .8f;
+        bool servisDusus, sdSekti; float sdTx, sdTy, sdGuc, sdSapma, sdBas, sdTemasSaat;
+        public bool ServisDusuyor { get { return servisDusus; } }
+        public float ServisKalan { get { return servisDusus ? Math.Max(0, sdTemasSaat - saat) : 0; } }
+        static bool ServisVurusAni(Top t, bool sekti) { return sekti && (t.vz <= 0 || t.z >= SERVIS_VURUS_Z); }
+        void ServisBirak(float tx, float ty, float guc, float sapma)
+        {
+            var sv = s[servisci];
+            sdTx = tx; sdTy = ty; sdGuc = guc; sdSapma = sapma; servisDusus = true; sdSekti = false; sdBas = saat;
+            top.Koy(sv.x + SagX(sv.taraf) * .35f, sv.y, SERVIS_BIRAK_Z); top.vz = -SERVIS_ITIS;
+            // Temas anı aynı fizikle bir kez ileri sarılır (tahmin kopyası; vuruşta Tahmin zaten üzerine yazar). Tahsisat yok.
+            top.Kopyala(gTop); bool sk = false; int n = 0;
+            while (n < (int)(SERVIS_DUSUS_ENCOK / Top.DT)) { gTop.Adim(); n++; for (int k = 0; k < gTop.temasN; k++) if (gTop.temas[k].yuzey == Yuzey.Zemin) sk = true; if (ServisVurusAni(gTop, sk)) break; }
+            sdTemasSaat = saat + n * Top.DT;
+            sv.hazir = Vurus.Servis; sv.hazirT = sdTemasSaat;
+        }
+        void ServisDususAdim()
+        {
+            top.Adim();
+            for (int k = 0; k < top.temasN; k++)
+                if (top.temas[k].yuzey == Yuzey.Zemin && !sdSekti) { sdSekti = true; Yay(Ev.ServisSekme, servisci, top.temas[k].x, top.temas[k].y, top.temas[k].z, top.temas[k].hiz); }
+            // Emniyet: fizik beklenmedik bir yol çizerse (olmamalı) servis yine de atılır, oyun asılı kalmaz.
+            if (!ServisVurusAni(top, sdSekti) && saat - sdBas < SERVIS_DUSUS_ENCOK) return;
+            servisDusus = false; faz = Faz.Ralli;
+            Vur(s[servisci], Vurus.Servis, sdTx, sdTy, sdGuc, sdSapma, Isabet.Iyi);
+        }
         bool ServisciYerinde() { var sv = s[servisci]; return Hyp(sv.x - sv.tx, sv.y - sv.ty) < SERVIS_YERINDE; }
 
         // Dururken ya da giderken d metreyi koşma süresi (Yuru'nun modeli: IVME, FREN, azami hız; split bonusu yok sayılır,
@@ -318,6 +363,7 @@ namespace PadelSmash.Core
             switch (faz)
             {
                 case Faz.ServisBekle:
+                    if (servisDusus) { ServisDususAdim(); break; }
                     ServisTopu();
                     // Bekleme bitse de servisçi yerine varana kadar araT sıfırın hemen üstünde tutulur: "servis hazır" ipucu, oyuncunun
                     // kaydırması (KaydirServis araT <= 0 ister) ve YZ servisi aynı anda açılır.
@@ -350,6 +396,8 @@ namespace PadelSmash.Core
                         else if (tamponTemas && (Kort.TarafOf(top.y) != 0 || top.disarda || !kural.canli || kural.vuran == 0)) TamponDus();
                     }
                     if (alan >= 0 && !ayar.ogretici) { var a = s[alan]; if (!a.insan || ayar.insanBot) YzVurusDene(a); }
+                    if (faz != Faz.Ralli) break;
+                    if (kural.canli && !ayar.ogretici && GovdeDenetle()) break;
                     // Güvenlik: hakemin karar veremediği bir durumda (olmamalı) ralli asılı kalmasın.
                     if (top.durdu && kural.canli) { durTemas.x = top.x; durTemas.y = top.y; KararUygula(kural.TemasAl(ref durTemas) == Karar.Yok ? Karar.Let : Karar.Sayi); }
                     break;
@@ -396,6 +444,52 @@ namespace PadelSmash.Core
             a.y = ay * ys;
         }
 
+        // ---- Topun oyuncuya değmesi (2026-12-12, FIP Rule 13; kurallar-denetim.md 2.1, P1: "gövdeye çarpan smaç devam ediyordu") ----
+        // Gövde dikey silindir: yarıçap GOVDE_R (omuz yarı genişliği, ~0,25 m), boy 0–GOVDE_BOY (Core sporcuları gerçek ölçekte, ~1,8 m;
+        // görünümün BUYUT büyütmesi yalnız okunurluk içindir, kural ona bakmaz). Top merkezinin bu adımdaki yolu (önceki → şimdiki konum,
+        // 240 Hz'de en çok ~0,14 m) silindire Top.R kadar yaklaşırsa temas. Raket önceliği: değen sporcu o anda topa vurabiliyorsa
+        // (Erisim: vuruş sırası onun çiftinde, top erişimde) önce raket denenir; oyuncuda bekleyen kaydırma (tampon) hemen vurur, YZ
+        // refleksle (YzRefleks) vurur. Vuramazsa (kaydırma yok, refleks ıskası) top gövdeye değer. Vuranın kendisi vuruştan sonra
+        // GOVDE_MUAF süresince sayılmaz: temas noktası raket (gövdeden 0,6–1 m, KlipTemas); topun ilk adımları gövdenin yanından
+        // geçebilir, bu kural dışı bir model artığıdır. Az önce ıskalayan YZ'nin (iskaI, "raket geç kalır") refleks hakkı yoktur: raketi
+        // topu geçti; eskiden o top ikinci sekmeyle aynı sayıyı kaybettiriyordu, şimdi gövdeye değerse aynı sayı daha erken ve
+        // doğru adla biter (sonuç değişmez, botmac ayrı sayar). Öğreticide kapalı: besleme vuruşu öğretir, kural dersi değildir.
+        // Biçim (ilk ölçümden sonra, aynı gün): tek silindir (0,25 m, 1,8 m) baş hizasından geçen lobların %40'ını "kafaya değdi"
+        // sayıyordu; baş omuz genişliği değildir. Gövde 0–GOVDE_OMUZ yarıçap GOVDE_R, baş GOVDE_OMUZ–GOVDE_BOY yarıçap GOVDE_BAS.
+        public const float GOVDE_R = .25f, GOVDE_OMUZ = 1.5f, GOVDE_BAS = .11f, GOVDE_BOY = 1.78f, GOVDE_MUAF = .15f;
+        float vurusSaat = -1; int iskaI = -1;   // iskaI: bu topu az önce ıskalayan YZ (raketi geçti; refleks hakkı yok)
+        public int GovdeTemasN { get; private set; }   // tanı (core_test botmac): maçtaki gövde teması sayısı
+        public int GovdeIskaN { get; private set; }    // bunların ıskadan sonra gelenleri (raket geç kaldı, top gövdeye çarptı)
+        bool GovdeDenetle()
+        {
+            if (top.disarda || top.durdu || vurusSaat == saat) return false;   // bu adımda vuruş oldu: yol vuruştan önceki konumdan ölçülür
+            for (int i = 0; i < 4; i++)
+            {
+                var a = s[i];
+                if (i == sonVuranI && saat - vurusSaat < GOVDE_MUAF) continue;
+                if (!GovdeKesisir(a)) continue;
+                bool uz;
+                if (i != iskaI && Erisim(a, out uz))
+                {
+                    if (a.insan && !ayar.insanBot) { if (tamponVar) { bool erken = tamponErken; tamponVar = false; TamponVuran++; KaydirVur(tamponSw, uz, erken); return true; } }
+                    else { YzVurusDene(a, true); if (vurusSaat == saat || faz != Faz.Ralli || !kural.canli) return true; }
+                }
+                GovdeTemasN++; if (i == iskaI) GovdeIskaN++;
+                Karar kr = kural.OyuncuTemas(a.taraf);
+                if (kr == Karar.Yok) return false;
+                Yay(Ev.OyuncuTemas, i, top.x, top.y, top.z, top.Hiz());
+                KararUygula(kr); return true;
+            }
+            return false;
+        }
+        bool GovdeKesisir(Sporcu a)
+        {
+            float ax = top.onX, ay = top.onY, az = top.onZ, dx = top.x - ax, dy = top.y - ay, dz = top.z - az, ll = dx * dx + dy * dy;
+            float u = ll > 1e-8f ? Clamp(((a.x - ax) * dx + (a.y - ay) * dy) / ll, 0, 1) : 1;
+            float cx = ax + dx * u - a.x, cy = ay + dy * u - a.y, cz = az + dz * u, r = (cz > GOVDE_OMUZ ? GOVDE_BAS : GOVDE_R) + Top.R;
+            return cx * cx + cy * cy <= r * r && cz >= 0 && cz <= GOVDE_BOY + Top.R;
+        }
+
         void KararUygula(Karar kr)
         {
             // Sayı bitti ama bekleyen kaydırma vuramadı: ıskadır, göstergede yazılsın ("Erken"/"Geç"; eskiden kaydırma anında yazılırdı).
@@ -414,6 +508,8 @@ namespace PadelSmash.Core
         void HazirSifirla() { for (int i = 0; i < 4; i++) { s[i].hazirT = -1; s[i].hazir = Vurus.Yok; } var sv = s[servisci]; sv.tx = sv.yanX * 2.2f; sv.ty = YSign(sv.taraf) * (Kort.SERVIS_CIZGI + .35f); }
 
         public int sonKazanan = -1; public Neden sonNeden;
+        public const float TARAF_ARA = 1.2f;            // tahmin: yazının okunacağı ve ritüelin hissedileceği en kısa ara (gerçek: 90 sn)
+        public int TarafDegisN { get; private set; }
         void SayiVer(int taraf, Neden n)
         {
             sonKazanan = taraf; sonNeden = n; sayiNo++;
@@ -422,6 +518,14 @@ namespace PadelSmash.Core
             if ((o & Olay.Oyun) != 0) Yay(Ev.Oyun, skor.OlayTaraf, 0, 0, 0, 0);
             if ((o & Olay.Set) != 0) Yay(Ev.Set, skor.OlayTaraf, 0, 0, 0, 0);
             faz = Faz.Ara; araT = (o & (Olay.Oyun | Olay.Set)) != 0 ? 1.6f : 1.1f;
+            // Taraf değişimi (2026-12-12, FIP Rule 1/4; kurallar-denetim.md 2.5, P1): Skor olayı üretiyordu, Mac yok sayıyordu. Gerçek
+            // padelde tek oyunlardan sonra (tie-break'te her 6 puanda) çiftler kort yarısı değiştirir; sebebi rüzgâr, güneş ve ışığın
+            // iki yarıya eşit dağılmasıdır. Oyunda ikisi de yok ve kort simetrik; kamera hep oyuncu çiftinin arkasında. Fiziksel
+            // takas (bütün sporcuların y işaretini, taraf 0 = y < 0 varsayımını, servis kutusu, kaydırma yönü, öğretici beslemesi ve
+            // kameranın çevrilmesi) oyuncuya görünür hiçbir şey değiştirmeden geniş bir Core + görünüm riskidir: yapılmadı, geometri
+            // aynı kalır. Kuralın oyuncunun yaşadığı tarafı ritüeldir: "Taraf değiştir" arası (görünüm: yazı + ses + titreşim) ve
+            // TARAF_ARA kadar uzayan mola. Maç bittiyse ara yok.
+            if ((o & Olay.TarafDegis) != 0 && !skor.MacBitti) { araT += TARAF_ARA; TarafDegisN++; Yay(Ev.TarafDegis, skor.OlayTaraf, 0, 0, 0, TARAF_ARA); }
             // Arcade: ödül yalnız oyuncunun kendi vuruşuyla kazandığı sayıda; kaybedilen sayı zinciri ve hazır gücü düşürür.
             Odul od = Odul.Yok;
             if (taraf == 0 && sonVuranI == 0 && kural.vuran == 0)
@@ -468,7 +572,7 @@ namespace PadelSmash.Core
             a.vurus = tur; a.sw = 1; a.hazirT = -1; a.hazir = Vurus.Yok; a.jest = jest; a.kesik = !float.IsNaN(spin);
             a.ters = !servis && (top.x - a.x) * SagX(a.taraf) < -.05f;   // top gövdenin solundaysa ters el (raket hep sağ elde)
             ralliVurus++; toplamVurus++;
-            sonVuranI = Array.IndexOf(s, a); topZayif = zayif;
+            sonVuranI = Array.IndexOf(s, a); topZayif = zayif; vurusSaat = saat; iskaI = -1;
             int n0 = olguN; Yay(Ev.Vurus, sonVuranI, top.x, top.y, top.z, top.Hiz());
             if (olguN > n0) { olgu[n0].vurus = tur; olgu[n0].isabet = isabet; olgu[n0].jest = jest; olgu[n0].kalite = kalite; olgu[n0].kesik = a.kesik; olgu[n0].guc = gucVurus; }   // kuyruk doluysa başka olayın üstüne yazma
             if (a.insan) pencereVurus = true;
@@ -541,6 +645,7 @@ namespace PadelSmash.Core
                         m += KlipTemas.AralikDisi(Vurus.Drive, false, pduvar[i], pz[i]) * KLIP_DISI_K;
                     }
                     m += d * .12f + bas * .7f;                                    // uzağa ve son ana kalan koşu
+                    if (m < enIyi && YoldaDurur(a, rt, i, vole)) m += GOVDE_YOL_CEZA;   // topun yolunda beklenmez (2026-12-12, aşağıda)
                     if (m < enIyi) { enIyi = m; enI = i; enA = rt * 2 + ai; enBas = bas; }
                 }
             }
@@ -568,6 +673,30 @@ namespace PadelSmash.Core
             if (!planVole && Math.Abs(planY) > 6.2f) { if (filede[rt]) filede[1 - rt] = true; filede[rt] = false; }
             for (int i = 0; i < 4; i++) { if (i == alan) continue; float hx, hy; EvKonumu(s[i], out hx, out hy); s[i].tx = hx; s[i].ty = hy; }
             GostergeKur(rt, enI, al);
+        }
+
+        // Topun yolunda durma (2026-12-12, gövde kuralı turu). Gövde teması sayı kaybı olunca ölçüm (BOTMAC_HIZLI, 815 sayı): planlanan
+        // alıcı, vuracağı topun ÖNCEKİ yolunun üstünde bekliyordu (başının üstünden geçip arka camdan dönecek lob, önünde sekip
+        // gövdesine gelecek drive); sayıların %2,8'i gövdeyle bitiyor, %9'unda refleks vuruşu gerekiyordu. Gerçek oyuncu oynayacağı
+        // topun yolundan çekilir. Aday temasın duruş noktası (aynı KlipTemas duruşu) o temastan önceki tahmin örneklerine gövde
+        // yarıçapı + GOVDE_YOL_PAY kadar yakınsa aday GOVDE_YOL_CEZA kadar pahalılaşır (yasak değil: başka aday yoksa yine seçilir).
+        // Yalnız en iyi adaydan ucuz olanlar denetlenir; örnek taraması 2'şer adım, tahsisat yok.
+        public const float GOVDE_YOL_PAY = .2f, GOVDE_YOL_CEZA = 1.5f;
+        bool YoldaDurur(Sporcu a, int rt, int i, bool vole)
+        {
+            Vurus h = pz[i] > 1.9f ? Vurus.Bandeja : vole ? Vurus.Volea : Vurus.Drive;
+            bool ters = (px[i] - a.x) * SagX(rt) < 0 && Math.Abs(px[i] - a.x) >= .3f;
+            float kz, ky, ki; KlipTemas.Nokta(h, ters, pduvar[i], pz[i], out kz, out ky, out ki);
+            float kl = Hyp(ky, ki), kk = kl > DURUS_AZAMI ? DURUS_AZAMI / kl : 1;
+            float sx = px[i] - SagX(rt) * ky * kk, sy = py[i] + YSign(rt) * ki * kk;
+            int j0 = Math.Max(0, (int)((saat - pBas) / TDT));
+            for (int j = j0; j < i; j += 2)
+            {
+                if (pz[j] > GOVDE_BOY + Top.R) continue;
+                float r = (pz[j] > GOVDE_OMUZ ? GOVDE_BAS : GOVDE_R) + Top.R + GOVDE_YOL_PAY, ddx = px[j] - sx, ddy = py[j] - sy;
+                if (ddx * ddx + ddy * ddy < r * r) return true;
+            }
+            return false;
         }
 
         // Planlayıcı (2026-12-12, B1): top ailenin klip raketinin ulaşmadığı yükseklikteyse (KlipTemas.AralikDisi, m) maliyet. Eski
@@ -628,13 +757,13 @@ namespace PadelSmash.Core
             bool sag = skor.ServisSagdan; float xs = (a.taraf == 0 ? !sag : sag) ? 1f : -1f;   // hedef kutunun x işareti
             // Hedef: kutunun cam tarafı ya da T; ikinci serviste kutunun ortası ve daha yavaş.
             float tx = xs * (servisHak == 2 ? (R01() < .6f ? 3.9f : 1.0f) : 2.5f), ty = -YSign(a.taraf) * (servisHak == 2 ? 5.9f : 5.0f);
-            faz = Faz.Ralli;
-            Vur(a, Vurus.Servis, tx, ty, servisHak == 2 ? 1f : .85f, .25f + (1 - a.beceri) * .5f, Isabet.Iyi);
+            ServisBirak(tx, ty, servisHak == 2 ? 1f : .85f, .25f + (1 - a.beceri) * .5f);   // vuruş sekmeden sonra (ServisDususAdim)
         }
 
-        void YzVurusDene(Sporcu a)
+        void YzVurusDene(Sporcu a, bool refleks = false)
         {
             bool uz; if (!Erisim(a, out uz)) return;
+            if (refleks) { YzRefleks(a, uz); return; }
             // Planlanan ana gelindiyse ya da top erişimden çıkmak üzereyse vur.
             // "Çıkmak üzere": erişim halkasının kenarına (.1 m) gelmiş ve uzaklaşıyor (2026-12-12, B2). Eskiden sabit 1,0 m idi; duruş
             // klipten gelip 1,05 m'ye çıkınca top plandan 0,2–1,7 sn önce, gövdenin yanından geçerken (temas noktası gövdenin
@@ -655,10 +784,23 @@ namespace PadelSmash.Core
             // çoğu kez bu "zorlanmış hata" getirir: ayağa vole, cama yapışan top, üstünden aşan lob.
             float zor = HizZor() + (uz ? .45f : 0) + planBaski * .8f + (kural.sek == 0 && top.z < .7f ? .5f : 0) + (kural.duvarSonrasi ? .2f : 0);
             zor = Math.Max(0, zor - zy * .5f);
-            if (R01() < (Clamp((planBaski - .5f - BASKI_ESIK) * 1.5f, 0, .75f) + (1 - a.beceri) * .04f) * (1 - zy)) { alan = -1; return; }
+            if (R01() < (Clamp((planBaski - .5f - BASKI_ESIK) * 1.5f, 0, .75f) + (1 - a.beceri) * .04f) * (1 - zy)) { iskaI = alan; alan = -1; return; }
             float sapma = .2f + (1 - a.beceri) * (.6f + zor) + zor * .2f;
             if (R01() < (1 - a.beceri) * (.08f + zor * .2f)) sapma += 1.4f;
             Vur(a, tur, tx, ty, saldir ? 1.1f : 1f, sapma, Isabet.Iyi);
+        }
+
+        // Gövdeye gelen top (2026-12-12, GovdeDenetle): erişimdeki YZ raketini topun önüne koyar (refleks vole/blok). Plan bu sporcunun
+        // olmayabilir (ortağın topu, ani sert vuruş); zamanlama yok, son an. Iska (1 − beceri) · REFLEKS_ISKA: .6 beceride %20, o zaman
+        // top gövdeye değer. Hata payı uzanmalı ve son anda yetişilen topunki kadar (zor + .45 + .8).
+        public const float REFLEKS_ISKA = .5f;
+        public int RefleksN { get; private set; }   // tanı (core_test botmac): gövdeye gelen topa refleks vuruşu
+        void YzRefleks(Sporcu a, bool uz)
+        {
+            if (R01() < (1 - a.beceri) * REFLEKS_ISKA) return; RefleksN++;
+            Vurus tur; float tx, ty; YzSec(a, false, out tur, out tx, out ty);
+            float zor = HizZor() + .45f + .8f + (kural.sek == 0 && top.z < .7f ? .5f : 0);
+            Vur(a, tur, tx, ty, 1f, .2f + (1 - a.beceri) * (.6f + zor) + zor * .2f, Isabet.Iyi);
         }
 
         void YzSec(Sporcu a, bool saldir, out Vurus tur, out float tx, out float ty)
@@ -1101,13 +1243,13 @@ namespace PadelSmash.Core
         // Servis: kaydırmanın yönü kutunun içinde hedefi, hızı servisin hızını verir. Yalnız oyuncu servis sırasındayken.
         public bool KaydirServis(float dx, float dy, float speed)
         {
-            var a = s[0]; if (faz != Faz.ServisBekle || araT > 0 || servisci != 0 || ayar.insanBot) return false;
+            var a = s[0]; if (faz != Faz.ServisBekle || araT > 0 || servisci != 0 || ayar.insanBot || servisDusus) return false;
             bool sag = skor.ServisSagdan; float xs = !sag ? 1f : -1f;
             float r = Clamp(dx / Math.Max(50, Math.Abs(dy)), -1f, 1f);
             float tx = Clamp(xs * 2.5f + r * 2.2f, xs > 0 ? .3f : -4.6f, xs > 0 ? 4.6f : -.3f);
             float ty = Clamp(4.6f + speed * .7f, 3.5f, 6.5f);
-            faz = Faz.Ralli;
-            Vur(a, Vurus.Servis, tx, ty, Clamp(.8f + speed * .15f, .8f, 1.15f), ayar.yardim == Yardim.Yardimli ? .2f : ayar.yardim == Yardim.YariYardimli ? .28f : .35f, Isabet.Iyi);
+            // 2026-12-12: kaydırma topu bırakır; vuruş sekmeden sonra bel altında (ServisBirak). true = servis kabul edildi.
+            ServisBirak(tx, ty, Clamp(.8f + speed * .15f, .8f, 1.15f), ayar.yardim == Yardim.Yardimli ? .2f : ayar.yardim == Yardim.YariYardimli ? .28f : .35f);
             return true;
         }
     }

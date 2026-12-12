@@ -14,6 +14,9 @@ namespace PadelSmash.Test
         public static int Kos()
         {
             int h = 0;
+            // 2026-12-12 (kural denetimi madde 5): file servisi kararı varsayılanda ertelenir (Mac dışı kullanım da Rule 9'a uyar).
+            h += T.Dogru(new Kural().letErtele, "letErtele varsayılanı true değil");
+            k.letErtele = false;   // aşağıdaki eski satırlar ertelenmemiş let yolunu ölçer (ertelenmiş yol en altta)
             Ralli(0); h += T.Dogru(Te(Yuzey.Zemin, 1, 5) == Karar.Yok && Te(Yuzey.Zemin, 1, 8) == Karar.Sayi && k.kazanan == 0 && k.neden == Neden.CiftSekme, "çift sekme vuranın sayısı değil");
             Ralli(0); h += T.Dogru(Te(Yuzey.Cam, 1, 10) == Karar.Sayi && k.kazanan == 1 && k.neden == Neden.DuvarDogrudan, "doğrudan cam aut değil");
             Ralli(0); h += T.Dogru(Te(Yuzey.Tel, 5, 3) == Karar.Sayi && k.kazanan == 1, "doğrudan tel aut değil");
@@ -85,7 +88,17 @@ namespace PadelSmash.Test
             k.ServisBasla(0, true); Te(Yuzey.Bant, 0, 0); Te(Yuzey.Zemin, -3, 5);
             var kk = new Kural(); k.Kopyala(kk); h += T.Dogru(kk.letBekle && kk.letErtele, "Kopyala let bekleyişini taşımadı");
             k.ServisBasla(0, true); Te(Yuzey.Zemin, -3, 5); h += T.Dogru(!k.letBekle && k.Vurus(1) == Karar.Yok && k.canli, "fileye değmeyen servis bekletildi");
-            k.letErtele = false;
+            // 2026-12-12 topun oyuncuya değmesi (FIP Rule 13; Rule 7 / 9 servis). OyuncuTemas(değenin tarafı).
+            k.letErtele = true;
+            Ralli(1); h += T.Dogru(k.OyuncuTemas(0) == Karar.Sayi && k.kazanan == 1 && k.neden == Neden.TopOyuncuya, "rakip topu bize değdi: sayı rakibin değil");
+            Ralli(0); h += T.Dogru(k.OyuncuTemas(0) == Karar.Sayi && k.kazanan == 1 && k.neden == Neden.TopOyuncuya, "kendi topumuz ortağa değdi: sayı rakibin değil");
+            Ralli(0); Te(Yuzey.Zemin, 1, 5); h += T.Dogru(k.OyuncuTemas(1) == Karar.Sayi && k.kazanan == 0, "sekip rakibe değen top vuranın sayısı değil");
+            k.ServisBasla(0, true); h += T.Dogru(k.OyuncuTemas(0) == Karar.ServisHata && k.neden == Neden.TopOyuncuya, "servisçinin ortağına değen servis hata değil");
+            k.ServisBasla(0, true); h += T.Dogru(k.OyuncuTemas(1) == Karar.Sayi && k.kazanan == 0, "karşılayana sekmeden değen servis servisçinin değil");
+            k.ServisBasla(0, true); Te(Yuzey.Bant, 0, 0); h += T.Dogru(k.OyuncuTemas(1) == Karar.Let, "file servisi karşılayana değdi: let değil");
+            k.ServisBasla(0, true); Te(Yuzey.Bant, 0, 0); Te(Yuzey.Zemin, -3, 5); h += T.Dogru(k.OyuncuTemas(1) == Karar.Let, "file servisi kutuda sekip oyuncuya değdi: let değil");
+            k.ServisBasla(0, true); Te(Yuzey.Zemin, -3, 5); h += T.Dogru(k.OyuncuTemas(1) == Karar.Sayi && k.kazanan == 0, "kutuda sekip karşı çifte değen servis");
+            h += T.Dogru(k.OyuncuTemas(0) == Karar.Yok, "sayı bittikten sonra gövde teması işlendi");
             return h;
         }
     }

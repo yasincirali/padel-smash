@@ -273,7 +273,9 @@ namespace PadelSmash.Game
             float nh = 0;
             if (s.sw > 0 && s.vurus != Vurus.Servis) nh = NisanAci(s, s.hedefX, s.hedefY) * Smooth(s.sw * 1.6f);
             else if (tampon) { var tp = mac.TamponPlani; nh = NisanAci(s, tp.tx, tp.ty); }
-            if (gdt > 0) nisan += (nh - nisan) * (1 - Mathf.Exp(-gdt * NISAN_HIZ));
+            bool vurusBasi = s.sw > sonSw + .05f;   // Core bu adımda vurdu (temas karesi; aşağıda poz, kaydırma ve nişan temasa oturur)
+            if (vurusBasi && s.vurus != Vurus.Servis) nisan = nh;
+            else if (gdt > 0) nisan += (nh - nisan) * (1 - Mathf.Exp(-gdt * NISAN_HIZ));
             yon.localRotation = Quaternion.Euler(0, yonTaban + donus + nisan, 0);
             // Hangi klip, hangi an? es: yükseklik harmanının eş klibi (aynı temas karesine göre oynar), esM payı.
             string ad, es = null; float t, esM = 0; bool altIzin = false, ayakAna = false;
@@ -302,7 +304,14 @@ namespace PadelSmash.Game
                     hv = s.hazir == Vurus.Bandeja ? Vurus.Bandeja : s.hazir == Vurus.Volea ? Vurus.Volea : Vurus.Drive;
                     KlipSec(hv, hters, mac.planDuvar, mac.planZ, out hz, out hz2, out hm); tt = TemasT(hz);
                 }
-                if (hz != null && kalan <= tt)
+                // Servis sekmesi (2026-12-12, Mac.ServisBirak): top bırakıldı, temasa ServisKalan oyun sn var. Servis klibi temas karesine
+                // geri sayar; vuruşta sw = 1 aynı temas karesinden devam eder (klip atlamaz). Servisin bacakları klibin kendisi.
+                if (mac.ServisDusuyor && i == mac.servisci)
+                {
+                    KlipSec(Vurus.Servis, false, false, Mac.SERVIS_VURUS_Z, out ad, out es, out esM);
+                    t = Mathf.Max(0, TemasT(ad) - mac.ServisKalan);
+                }
+                else if (hz != null && kalan <= tt)
                 {
                     ad = hz; es = hz2; esM = hm; t = tt - kalan; altIzin = true;
                     kv = hv; kTers = hters; kDuvar = mac.planDuvar; cx = mac.planX; cy = mac.planY; cz = mac.planZ; kaymaW = Smooth(1 - kalan / KAYMA_ON);
@@ -330,6 +339,11 @@ namespace PadelSmash.Game
             }
             simdiT = t; simdiEsM = esM; simdiEsT = es != null ? TemasT(es) + (t - TemasT(ad)) : 0;
             karisim = Mathf.Min(1, karisim + (gecisGercek ? gdt : dt) / gecisSure);
+            // Temas karesi (2026-12-12, ekran turu r36 gerçek hızlı video, 60 kare/sn sabit adım): yeni vuruşun ilk karesinde raket kafası
+            // topun Core temas yerinden oyuncuda ort 1,36 m, YZ'de 0,85 m uzaktaydı. Neden: VURUS_GECIS (50 ms) ve kök kaydırması
+            // (KAYMA_HIZ) temas karesinde henüz %25-30'daydı; top raketten çıkıyor, raket 2-3 kare sonra geliyordu (top kendi kendine
+            // kalkıyor gibi okunur). Vuruşun ilk karesinde poz ve kaydırma temasa oturur; takip klibi oradan akar.
+            if (vurusBasi) karisim = 1;
             // ayak işinden ayak işine geçişte (chassé → kros, back → geri) sönen klip de aynı fazda yürür: bütün döngülerde faz 0 =
             // basış (karakter.py dongu), donuk eski poz ayağı sürüklemesin
             if (onceki != null && karisim < 1 && ayakEksen.ContainsKey(onceki)) oncekiT = faz * Uzunluk(onceki);
@@ -350,7 +364,8 @@ namespace PadelSmash.Game
                 float yuk = KlipTemas.SicrarMi(kv, cz) ? Mathf.Clamp(fark.y, 0, KlipTemas.SICRA_AZAMI) : 0;
                 hedefK = (yat + new Vector3(0, yuk, 0)) * kaymaW;
             }
-            if (gdt > 0) kayma += (hedefK - kayma) * (1 - Mathf.Exp(-gdt * KAYMA_HIZ));
+            if (vurusBasi && kv != Vurus.Yok) kayma = hedefK;
+            else if (gdt > 0) kayma += (hedefK - kayma) * (1 - Mathf.Exp(-gdt * KAYMA_HIZ));
             if (kayma.sqrMagnitude < 1e-8f && hedefK == Vector3.zero) kayma = Vector3.zero;
             transform.localPosition = kok0 + kayma;
             if (golge != null) golge.localPosition = new Vector3(0, .012f - kayma.y, 0);   // gölge yerde kalır (sıçramada gövde yükselir)
@@ -359,7 +374,7 @@ namespace PadelSmash.Game
             KalcaDon((donusAyak - donus) * bacakPay);
             AyakKilit(dt, bacakPay > .5f);
             // Tanı (ekran turu): yeni vuruşun ilk karesinde raket kafası ile topun Core vuruş anındaki yeri arasındaki uzaklık.
-            if (s.sw > sonSw + .05f && s.vurus != Vurus.Servis && raketKafa != null && transform.parent != null)
+            if (vurusBasi && s.vurus != Vurus.Servis && raketKafa != null && transform.parent != null)
                 TemasKaydet((raketKafa.position - transform.parent.TransformPoint(Kit.W(s.temasX, s.temasY, s.temasZ))).magnitude, s.insan && !mac.ayar.insanBot);
             sonSw = s.sw;
         }
