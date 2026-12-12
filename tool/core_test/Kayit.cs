@@ -11,7 +11,14 @@ namespace PadelSmash.Test
             t.Add(new KeyValuePair<string, Func<int>>("skor", SkorTest.Kos));
             t.Add(new KeyValuePair<string, Func<int>>("fizik", FizikTest.Kos));
             t.Add(new KeyValuePair<string, Func<int>>("kural", KuralTest.Kos));
+            t.Add(new KeyValuePair<string, Func<int>>("kaydirma", KaydirmaTest.Kos));
             t.Add(new KeyValuePair<string, Func<int>>("botmac", BotMac.Kos));
+            t.Add(new KeyValuePair<string, Func<int>>("ilerleme", IlerlemeTest.Kos));
+            t.Add(new KeyValuePair<string, Func<int>>("gosterge", GostergeTest.Kos));
+            t.Add(new KeyValuePair<string, Func<int>>("tampon", TamponTest.Kos));
+            t.Add(new KeyValuePair<string, Func<int>>("ogretici", OgreticiTest.Kos));
+            t.Add(new KeyValuePair<string, Func<int>>("dinamik", DinamikTest.Kos));
+            t.Add(new KeyValuePair<string, Func<int>>("kuralmac", KuralMacTest.Kos));
         }
     }
 }

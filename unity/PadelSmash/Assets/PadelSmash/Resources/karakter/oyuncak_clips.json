@@ -1,0 +1,756 @@
+{
+ "fps": 30,
+ "scale": 1.75,
+ "clips": [
+  {
+   "name": "idle",
+   "first": 1,
+   "last": 25,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null
+  },
+  {
+   "name": "run",
+   "first": 35,
+   "last": 59,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 1.0729
+  },
+  {
+   "name": "smash",
+   "first": 69,
+   "last": 108,
+   "loop": false,
+   "poses": 14,
+   "hitK": 9,
+   "hold": 2,
+   "drop": 5
+  },
+  {
+   "name": "clear",
+   "first": 118,
+   "last": 157,
+   "loop": false,
+   "poses": 14,
+   "hitK": 9,
+   "hold": 2,
+   "drop": 5
+  },
+  {
+   "name": "drive",
+   "first": 167,
+   "last": 188,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "kill",
+   "first": 198,
+   "last": 216,
+   "loop": false,
+   "poses": 7,
+   "hitK": 3,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "low",
+   "first": 226,
+   "last": 247,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "lunge",
+   "first": 257,
+   "last": 278,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "serve",
+   "first": 288,
+   "last": 345,
+   "loop": false,
+   "poses": 20,
+   "hitK": 10,
+   "hold": null,
+   "drop": null
+  },
+  {
+   "name": "serve_gec",
+   "first": 355,
+   "last": 412,
+   "loop": false,
+   "poses": 20,
+   "hitK": 11,
+   "hold": null,
+   "drop": null
+  },
+  {
+   "name": "serve_bh",
+   "first": 422,
+   "last": 449,
+   "loop": false,
+   "poses": 10,
+   "hitK": 5,
+   "hold": null,
+   "drop": null
+  },
+  {
+   "name": "serve_flick",
+   "first": 459,
+   "last": 486,
+   "loop": false,
+   "poses": 10,
+   "hitK": 5,
+   "hold": null,
+   "drop": null
+  },
+  {
+   "name": "block",
+   "first": 496,
+   "last": 511,
+   "loop": false,
+   "poses": 6,
+   "hitK": 3,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "bh_over",
+   "first": 521,
+   "last": 548,
+   "loop": false,
+   "poses": 10,
+   "hitK": 5,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "bh_drive",
+   "first": 558,
+   "last": 579,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "bh_kill",
+   "first": 589,
+   "last": 607,
+   "loop": false,
+   "poses": 7,
+   "hitK": 3,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "bh_low",
+   "first": 617,
+   "last": 638,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "bh_lunge",
+   "first": 648,
+   "last": 669,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "split",
+   "first": 679,
+   "last": 697,
+   "loop": false,
+   "poses": 7,
+   "hitK": null,
+   "hold": null,
+   "drop": null
+  },
+  {
+   "name": "chasse_r",
+   "first": 707,
+   "last": 731,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.4462
+  },
+  {
+   "name": "chasse_l",
+   "first": 741,
+   "last": 765,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.4462
+  },
+  {
+   "name": "fwd",
+   "first": 775,
+   "last": 799,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.6587
+  },
+  {
+   "name": "back_r",
+   "first": 809,
+   "last": 833,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.4462
+  },
+  {
+   "name": "back_l",
+   "first": 843,
+   "last": 867,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.4462
+  },
+  {
+   "name": "jump",
+   "first": 877,
+   "last": 916,
+   "loop": false,
+   "poses": 14,
+   "hitK": 9,
+   "hold": 2,
+   "drop": 6
+  },
+  {
+   "name": "yorgun",
+   "first": 926,
+   "last": 956,
+   "loop": true,
+   "poses": 10,
+   "hitK": null,
+   "hold": null,
+   "drop": null
+  },
+  {
+   "name": "drop",
+   "first": 966,
+   "last": 1005,
+   "loop": false,
+   "poses": 14,
+   "hitK": 9,
+   "hold": 2,
+   "drop": 5
+  },
+  {
+   "name": "net",
+   "first": 1015,
+   "last": 1036,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "kros_r",
+   "first": 1046,
+   "last": 1070,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.7403
+  },
+  {
+   "name": "kros_l",
+   "first": 1080,
+   "last": 1104,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.7809
+  },
+  {
+   "name": "geri_r",
+   "first": 1114,
+   "last": 1138,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.8723
+  },
+  {
+   "name": "geri_l",
+   "first": 1148,
+   "last": 1172,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.8723
+  },
+  {
+   "name": "rth",
+   "first": 1182,
+   "last": 1221,
+   "loop": false,
+   "poses": 14,
+   "hitK": 9,
+   "hold": 2,
+   "drop": 5
+  },
+  {
+   "name": "bh_drop",
+   "first": 1231,
+   "last": 1258,
+   "loop": false,
+   "poses": 10,
+   "hitK": 5,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "bh_net",
+   "first": 1268,
+   "last": 1289,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "net_spin",
+   "first": 1299,
+   "last": 1320,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "block_govde",
+   "first": 1330,
+   "last": 1345,
+   "loop": false,
+   "poses": 6,
+   "hitK": 3,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_bandeja",
+   "first": 1355,
+   "last": 1394,
+   "loop": false,
+   "poses": 14,
+   "hitK": 9,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_vibora",
+   "first": 1404,
+   "last": 1443,
+   "loop": false,
+   "poses": 14,
+   "hitK": 9,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_volea",
+   "first": 1453,
+   "last": 1474,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_volea_bh",
+   "first": 1484,
+   "last": 1505,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_servis",
+   "first": 1515,
+   "last": 1572,
+   "loop": false,
+   "poses": 20,
+   "hitK": 11,
+   "hold": null,
+   "drop": null
+  },
+  {
+   "name": "p_globo",
+   "first": 1582,
+   "last": 1609,
+   "loop": false,
+   "poses": 10,
+   "hitK": 5,
+   "hold": 3,
+   "drop": null
+  },
+  {
+   "name": "p_globo_bh",
+   "first": 1619,
+   "last": 1646,
+   "loop": false,
+   "poses": 10,
+   "hitK": 5,
+   "hold": 3,
+   "drop": null
+  },
+  {
+   "name": "p_salida",
+   "first": 1656,
+   "last": 1689,
+   "loop": false,
+   "poses": 12,
+   "hitK": 7,
+   "hold": 3,
+   "drop": null
+  },
+  {
+   "name": "p_salida_bh",
+   "first": 1699,
+   "last": 1732,
+   "loop": false,
+   "poses": 12,
+   "hitK": 7,
+   "hold": 3,
+   "drop": null
+  },
+  {
+   "name": "p_hazir",
+   "first": 1742,
+   "last": 1766,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null
+  },
+  {
+   "name": "p_ayar",
+   "first": 1776,
+   "last": 1800,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null
+  },
+  {
+   "name": "p_geri_r",
+   "first": 1810,
+   "last": 1834,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.4462
+  },
+  {
+   "name": "p_geri_l",
+   "first": 1844,
+   "last": 1868,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.4462
+  },
+  {
+   "name": "p_remate",
+   "first": 1878,
+   "last": 1917,
+   "loop": false,
+   "poses": 14,
+   "hitK": 9,
+   "hold": 2,
+   "drop": 6
+  },
+  {
+   "name": "p_alto_bh",
+   "first": 1927,
+   "last": 1954,
+   "loop": false,
+   "poses": 10,
+   "hitK": 5,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_dejada",
+   "first": 1964,
+   "last": 1985,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_dejada_bh",
+   "first": 1995,
+   "last": 2016,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_chiquita",
+   "first": 2026,
+   "last": 2047,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_chiquita_bh",
+   "first": 2057,
+   "last": 2078,
+   "loop": false,
+   "poses": 8,
+   "hitK": 4,
+   "hold": 2,
+   "drop": null
+  },
+  {
+   "name": "p_bajada",
+   "first": 2088,
+   "last": 2121,
+   "loop": false,
+   "poses": 12,
+   "hitK": 7,
+   "hold": 3,
+   "drop": null
+  },
+  {
+   "name": "p_cekil_r",
+   "first": 2131,
+   "last": 2155,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.8723
+  },
+  {
+   "name": "p_cekil_l",
+   "first": 2165,
+   "last": 2189,
+   "loop": true,
+   "poses": 8,
+   "hitK": null,
+   "hold": null,
+   "drop": null,
+   "adim": 0.8723
+  }
+ ],
+ "model": "oyuncak",
+ "parts": [
+  "Cone__tuy",
+  "Sphere__mantar",
+  "ayk_bilekli__ayakkabi",
+  "ayk_hafif__ayakkabi",
+  "ayk_karbon__ayakkabi",
+  "ayk_klasik__ayakkabi",
+  "ayk_yastik__ayakkabi",
+  "oy_aksan__aksan",
+  "oy_bant__bant",
+  "oy_bas__bas",
+  "oy_bilek__bilek",
+  "oy_corap__corap",
+  "oy_forma__forma",
+  "oy_panel__panel",
+  "oy_sort__sort",
+  "oy_sortserit__sortserit",
+  "oy_ten__ten",
+  "oy_yuz__yuz",
+  "raket_kafa__cerceve",
+  "raket_koyu__koyu",
+  "raket_sap__grip",
+  "raket_tel2__tel2",
+  "raket_tel__tel",
+  "sac_afro__sac",
+  "sac_ananas__sac",
+  "sac_anime__sac",
+  "sac_atkuyrugu__sac",
+  "sac_iki_orgu__sac",
+  "sac_kazima__sac",
+  "sac_kirpi__sac",
+  "sac_kisa__sac",
+  "sac_mohikan__sac",
+  "sac_mullet__sac",
+  "sac_orgu__sac",
+  "sac_pompadur__sac",
+  "sac_rasta__sac",
+  "sac_topuz__sac",
+  "sac_uzay__sac",
+  "sac_yan__sac"
+ ],
+ "raket": {
+  "kemik": "hand_r",
+  "pivot": "raket_pivot"
+ },
+ "tip": {
+  "id": "atlet",
+  "boy": 1.0,
+  "sac": "kisa",
+  "ayakkabi": "klasik",
+  "sacRenk": "#5A3A24"
+ },
+ "sac": [
+  {
+   "id": "kisa",
+   "bant": true
+  },
+  {
+   "id": "kazima",
+   "bant": true
+  },
+  {
+   "id": "yan",
+   "bant": true
+  },
+  {
+   "id": "atkuyrugu",
+   "bant": true
+  },
+  {
+   "id": "topuz",
+   "bant": true
+  },
+  {
+   "id": "afro",
+   "bant": false
+  },
+  {
+   "id": "mohikan",
+   "bant": true
+  },
+  {
+   "id": "anime",
+   "bant": true
+  },
+  {
+   "id": "orgu",
+   "bant": true
+  },
+  {
+   "id": "rasta",
+   "bant": true
+  },
+  {
+   "id": "mullet",
+   "bant": true
+  },
+  {
+   "id": "kirpi",
+   "bant": true
+  },
+  {
+   "id": "ananas",
+   "bant": true
+  },
+  {
+   "id": "uzay",
+   "bant": true
+  },
+  {
+   "id": "pompadur",
+   "bant": false
+  },
+  {
+   "id": "iki_orgu",
+   "bant": true
+  }
+ ],
+ "ayakkabi": [
+  {
+   "id": "klasik"
+  },
+  {
+   "id": "hafif"
+  },
+  {
+   "id": "yastik"
+  },
+  {
+   "id": "bilekli"
+  },
+  {
+   "id": "karbon"
+  }
+ ],
+ "hit": {},
+ "bant": {
+  "dz": -0.0162,
+  "df": 0.0033,
+  "r": 0.1256,
+  "yan": 0.95,
+  "ust": 1.12,
+  "on": 1.25,
+  "arka": 1.15
+ }
+}
