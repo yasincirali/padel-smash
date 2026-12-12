@@ -142,6 +142,7 @@ namespace PadelSmash.Game
             yield return OgreticiTur();
             rap.AppendLine("temas_mesafe_oyuncu " + SporcuView.TemasTani(true));
             rap.AppendLine("temas_mesafe_yz " + SporcuView.TemasTani(false));
+            rap.Append(SporcuView.TemasAyrinti());
             // Başka oranlar: tablet (3:4) ve küçük telefon (9:16). Kadraj ekran oranına göre yeniden çözülür.
             yield return Boyut(768, 1024, "10_tablet");
             yield return Boyut(320, 568, "11_kucuk_telefon");

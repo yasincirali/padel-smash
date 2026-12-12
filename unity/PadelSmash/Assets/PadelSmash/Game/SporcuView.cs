@@ -375,7 +375,17 @@ namespace PadelSmash.Game
             AyakKilit(dt, bacakPay > .5f);
             // Tanı (ekran turu): yeni vuruşun ilk karesinde raket kafası ile topun Core vuruş anındaki yeri arasındaki uzaklık.
             if (vurusBasi && s.vurus != Vurus.Servis && raketKafa != null && transform.parent != null)
-                TemasKaydet((raketKafa.position - transform.parent.TransformPoint(Kit.W(s.temasX, s.temasY, s.temasZ))).magnitude, s.insan && !mac.ayar.insanBot);
+            {
+                Vector3 fk = raketKafa.position - transform.parent.TransformPoint(Kit.W(s.temasX, s.temasY, s.temasZ));
+                TemasKaydet(fk.magnitude, s.insan && !mac.ayar.insanBot);
+                // Ayrıntı (2026-12-12, r37: kök kaydırması ve anlık poz sonrası hâlâ oyuncu 1,13 m / YZ 0,78 m): farkın gövde çerçevesinde
+                // bileşenleri ve o karedeki klip, kaydırma, dönüş. Core ölçümü (dinamik) 0,09 m diyor; hangi katmanın ayırdığını gösterir.
+                if (ayrN < AYR_N) { Vector3 l = yon.InverseTransformDirection(fk); var ci = System.Globalization.CultureInfo.InvariantCulture;
+                    ayr[ayrN++] = s.vurus + " " + simdi + " yan " + l.x.ToString("0.00", ci) + " yuk " + l.y.ToString("0.00", ci) + " ileri " + l.z.ToString("0.00", ci)
+                        + " kayma " + kayma.magnitude.ToString("0.00", ci) + " donus " + donus.ToString("0", ci) + " nisan " + nisan.ToString("0", ci)
+                        + " temasZ " + s.temasZ.ToString("0.00", ci) + " govde_top " + Mathf.Sqrt((s.temasX - s.x) * (s.temasX - s.x) + (s.temasY - s.y) * (s.temasY - s.y)).ToString("0.00", ci)
+                        + (s.insan && !mac.ayar.insanBot ? " oyuncu" : " yz"); }
+            }
             sonSw = s.sw;
         }
         string simdiEs, oncekiEs; float simdiEsT, simdiEsM, oncekiEsT, oncekiEsM;
@@ -384,7 +394,9 @@ namespace PadelSmash.Game
         const int TEMAS_N = 2048;
         static readonly float[] temasOlc = new float[TEMAS_N]; static readonly bool[] temasOy = new bool[TEMAS_N]; static int temasN;
         static void TemasKaydet(float d, bool oyuncu) { if (temasN >= TEMAS_N) return; temasOlc[temasN] = d; temasOy[temasN] = oyuncu; temasN++; }
-        public static void TemasSifirla() { temasN = 0; }
+        public static void TemasSifirla() { temasN = 0; ayrN = 0; }
+        const int AYR_N = 12; static readonly string[] ayr = new string[AYR_N]; static int ayrN;   // tanı: yalnız ilk vuruşlar (dize vuruş başına bir kez)
+        public static string TemasAyrinti() { var sb = new System.Text.StringBuilder(); for (int j = 0; j < ayrN; j++) sb.AppendLine("temas_ayrinti " + ayr[j]); return sb.ToString(); }
         // "ort <m> p90 <m> n <k>"; oyuncu: null hepsi, true yalnız insan oyuncu, false yalnız YZ. Yalnız rapor anında (tahsisat serbest).
         public static string TemasTani(bool? oyuncu = null)
         {
