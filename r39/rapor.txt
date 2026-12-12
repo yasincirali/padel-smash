@@ -1,0 +1,86 @@
+EkranTuru padel 6000.0.58f2 390x845 llvmpipe (LLVM 22.1.2, 256 bits)
+kare 0a_acilis
+acilis sure_sn 7.3
+kare 40_menu_oyna
+kare 41_menu_karakter
+kare 42_menu_yetenek
+kare 46_menu_kariyer
+sporcu 0 oyuncak · klip 73 · açık parça 15 · saç kisa · raket eksen ölçüldü · ayak işi ölçülen 14/14 run 2.45m chasse_r 1.01m p_geri_r 1.01m · alt katman 14
+sporcu 1 oyuncak · klip 73 · açık parça 15 · saç atkuyrugu · raket eksen ölçüldü · ayak işi ölçülen 14/14 run 2.45m chasse_r 1.01m p_geri_r 1.01m · alt katman 14
+sporcu 2 oyuncak · klip 73 · açık parça 15 · saç yan · raket eksen ölçüldü · ayak işi ölçülen 14/14 run 2.45m chasse_r 1.01m p_geri_r 1.01m · alt katman 14
+sporcu 3 oyuncak · klip 73 · açık parça 15 · saç topuz · raket eksen ölçüldü · ayak işi ölçülen 14/14 run 2.45m chasse_r 1.01m p_geri_r 1.01m · alt katman 14
+kare 00_ilk_kare
+kare 01_servis
+kare ralli_00
+kare 02_cam_sonrasi
+kare 50_top_isaret
+kare ralli_01
+kare ralli_02
+kare ralli_03
+kare 51_vurus_halkasi
+kare ralli_04
+kare ralli_05
+kare ralli_06
+kare 03_sayi
+kare ralli_07
+perf kare 521 ort_ms 78.9 en_uzun_ms 222.3 tahsis_bayt_kare 5086 cop_toplama 2 (kare çekimi dahil; yazılım GL, yalnız göreli)
+ayak 0 75.8 -> 12.9 cm/sn adim 30
+ayak 1 68.4 -> 14.8 cm/sn adim 23
+ayak 2 62.4 -> 5.7 cm/sn adim 27
+ayak 3 76.2 -> 11.6 cm/sn adim 27
+kamera kamera kayma -0.28 yaw -0.4 ileri 0.06 egim 0.0 alcak 0.00 sars 0.000 olcek 0.4
+gosterge inis 6 halka 4 tik 4
+temas_mesafe ort 0.40 p90 0.58 n 14
+mac sayi 1 vurus 16 skor_oyun 0-0
+kare 43_mac_sonu
+kare 20_egim_54
+kare 20_egim_46
+kare 20_egim_38
+kare 30_tema_0
+tema 0 Gece mavi
+kare 30_tema_1
+tema 1 Yeşil kulüp
+kare 30_tema_2
+tema 2 Toprak rengi
+kare 30_tema_3
+tema 3 Sahil
+kare 30_tema_4
+tema 4 Salon
+gecikme kare 6 komit 1 temas 5 tampon 1 ms 85 deneme zamaninda
+gecikme kare 2 komit 1 temas 1 tampon 1 ms 76 deneme erken
+gecikme kare 1 komit 1 temas 0 tampon 0 ms 77 deneme zamaninda
+gecikme kare 2 komit 1 temas 1 tampon 1 ms 76 deneme erken
+gecikme_ozet komit_kare 1 (76 ms) temas_kare 1 olcum 4 tamponlu 3 · core tampon alinan 2 vuran 3 dusen 0 ses_arabellek 1024 -> 256 @ 48000 Hz
+kare 60_ogretici_1
+kare 61_ogretici_vurus
+ogretici adim 1 bitti 1
+ogretici adim 2 bitti 1
+ogretici adim 3 bitti 0
+ogretici adim 4 bitti 1
+ogretici durum Bitis sure_sn 52.1
+temas_mesafe_oyuncu ort 0.47 p90 0.86 n 7
+temas_mesafe_yz ort 0.54 p90 1.02 n 17
+temas_ayrinti Sert p_chiquita yan 0.00 yuk 0.03 ileri 0.21 kayma 0.37 donus 0 nisan -11 temasZ 0.83 govde_top 1.08 yz
+temas_ayrinti Drive p_salida_bh yan 0.07 yuk 0.37 ileri 0.01 kayma 0.24 donus 0 nisan -1 temasZ 0.61 govde_top 0.92 oyuncu
+temas_ayrinti Globo p_salida_bh yan 0.07 yuk 0.02 ileri 0.01 kayma 0.27 donus 0 nisan 11 temasZ 0.96 govde_top 1.03 yz
+temas_ayrinti Bandeja p_bandeja yan -0.22 yuk -0.15 ileri 0.28 kayma 0.19 donus 0 nisan 10 temasZ 2.39 govde_top 1.02 yz
+temas_ayrinti Volea p_chiquita yan 0.16 yuk -0.06 ileri -0.04 kayma 0.44 donus 0 nisan 18 temasZ 1.76 govde_top 1.12 yz
+temas_ayrinti Globo p_salida_bh yan 0.05 yuk 0.31 ileri 0.08 kayma 0.28 donus 0 nisan 12 temasZ 0.69 govde_top 1.06 yz
+temas_ayrinti Globo p_globo_bh yan 0.09 yuk 0.18 ileri 0.25 kayma 0.37 donus 0 nisan 0 temasZ 0.93 govde_top 0.86 yz
+temas_ayrinti Bandeja p_bandeja yan -0.28 yuk -0.17 ileri 0.31 kayma 0.24 donus 0 nisan 1 temasZ 2.55 govde_top 1.08 oyuncu
+temas_ayrinti Bandeja p_bandeja yan -0.03 yuk -0.03 ileri 0.10 kayma 0.13 donus 0 nisan 2 temasZ 2.37 govde_top 1.06 yz
+temas_ayrinti Volea p_chiquita yan -0.25 yuk 0.24 ileri 0.79 kayma 0.45 donus -18 nisan 1 temasZ 1.12 govde_top 0.65 oyuncu
+temas_ayrinti Volea p_chiquita yan -0.09 yuk 0.13 ileri 0.28 kayma 0.22 donus 0 nisan 1 temasZ 1.13 govde_top 1.15 yz
+temas_ayrinti Chiquita p_chiquita_bh yan 0.22 yuk 0.19 ileri 0.48 kayma 0.17 donus 0 nisan 6 temasZ 0.69 govde_top 1.06 yz
+10_tablet 768x1024
+kare 10_tablet
+11_kucuk_telefon 320x568
+kare 11_kucuk_telefon
+kare 44_menu_kucuk_oyna
+kare 45_menu_kucuk_karakter
+kare 47_menu_tablet
+menu uss_kural 127 font NotInter-Regular yazi_tasma 0 sahne kamera menu fov 40 poz (1.69, 1.07, -2.62)
+video kare 840 sure_sn 14.00 duvar_sn 70.8
+video_saat dt_ort 0.0167 udt_ort 0.0843 zaman_dt 0.0167 duvar_kare_ms 84 (dt/udt captureFramerate etkisi; oyun Zaman.Dt okur)
+video_icerik vurus 7 oyuncu 3 servis 2 globo 2 smac 0 cam 1 arka_cam 1 file_onu 1 sayi 1 yeni_mac 0 ekran 390x845 piksel_koken sol_alt
+hata_sayisi 0
