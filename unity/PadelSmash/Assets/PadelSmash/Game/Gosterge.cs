@@ -165,7 +165,7 @@ namespace PadelSmash.Game
                 string y = SonucYazi(m, out sonucTam);
                 if (y != null && !m.ayar.insanBot) { sonucYazi = y; sonucT = SONUC_SN; sonucYer = Kit.W(m.s[0].x, m.s[0].y, 2.3f); }
             }
-            if (sonucT > 0) sonucT -= Mathf.Min(Time.unscaledDeltaTime, .05f);
+            if (sonucT > 0) sonucT -= Zaman.Dt;
             if (!oyunda) { sonucT = 0; hale = false; }
         }
 

@@ -247,7 +247,7 @@ namespace PadelSmash.Game
                 Vector3 taban = kameraYazildi && simdi == sonYazilan ? simdi - sarsOfset : simdi;
                 if (sarsT > 0)
                 {
-                    sarsT -= dt; float p = Mathf.Clamp01(sarsT / SARS_SN); float a = sarsGuc * p * p; float tt = Time.unscaledTime;
+                    sarsT -= dt; float p = Mathf.Clamp01(sarsT / SARS_SN); float a = sarsGuc * p * p; float tt = Zaman.Simdi;
                     sarsOfset = new Vector3(Mathf.Sin(tt * 91f) * a, Mathf.Sin(tt * 77f + 1.3f) * a * .8f, 0);
                     sarsOfset = ct.localRotation * sarsOfset;
                     sonYazilan = taban + sarsOfset; ct.localPosition = sonYazilan; kameraYazildi = true;

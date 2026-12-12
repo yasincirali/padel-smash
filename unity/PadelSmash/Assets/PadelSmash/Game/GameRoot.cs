@@ -203,7 +203,7 @@ namespace PadelSmash.Game
         void Update()
         {
             if (Screen.width != kadrajW || Screen.height != kadrajH) KadrajKur();
-            float dt = Mathf.Min(Time.unscaledDeltaTime, .05f);
+            float dt = Zaman.Dt;   // 2026-12-12: Kit.cs Zaman (video kaydında sabit 1/60), oyunda eskisiyle aynı
             if (sonucT > 0) { sonucT -= dt; if (sonucT <= 0) { sonucT = -1; MacSonu(); } }
             if (!duraklat && !AcilisAcik && Durum == EkranDurum.Mac)
             {
@@ -252,6 +252,12 @@ namespace PadelSmash.Game
         public void TurParmak(Vector2 ekran, bool bas) { turParmak = true; turYer = ekran; turBasili = bas; }
         public void TurParmakBitir() { turParmak = false; turBasili = turOnce = false; }
         public Vector2 TopEkran() { var p = cam.WorldToScreenPoint(Kit.W(mac.top.x, mac.top.y, mac.top.z)); return new Vector2(p.x, p.y); }
+        // Video kaydı (2026-12-12, EkranTuru.VideoKayit): çizilen topun dünya yeri (TopView alt adım ara değeri + 4,2× çizim
+        // yükseltmesi Core yerinden farklı olabilir), ekran izdüşümü, His zaman ölçeği ve olay gözlemcisi. Oyunda TurOlay hep null.
+        public Vector3 TopCizilen { get { return topV != null ? topV.CizilenYer : Vector3.zero; } }
+        public Vector3 EkranNokta(Vector3 dunya) { return cam.WorldToScreenPoint(dunya); }
+        public float HisZamanOlcegi { get { return his != null ? his.ZamanOlcegi : 1f; } }
+        public static System.Action<Olgu> TurOlay;
 
         // Gecikme ölçümü (ekran turu ve tanı; oyunu etkilemez): dokunuştan Komit'e ve Komit'ten oyuncunun Vurus olayına kare sayısı.
         public int TaniKomitKare = -1, TaniTemasKare = -1, TaniOlcum, TaniTamponlu; public float TaniKomitMs;
@@ -287,7 +293,7 @@ namespace PadelSmash.Game
 
         void Isle(Vector2 ham, bool down, bool up)
         {
-            float k = 640f / Mathf.Max(1, Screen.height), ms = Time.unscaledTime * 1000f;
+            float k = 640f / Mathf.Max(1, Screen.height), ms = Zaman.Simdi * 1000f;
             var p = new Iz { x = ham.x * k, y = (Screen.height - ham.y) * k, t = ms };   // y aşağı artar (Core: yukarı kaydırma dy < 0)
             if (down && OgrEngel(ham)) { basili = false; return; }   // öğretici: "Geç" düğmesi ve bitiş ekranı vuruş değildir
             if (down) { iz.Clear(); basili = true; komit = false; basYer = new Vector2(p.x, p.y); basT = ms; dokunKare = Time.frameCount; if (mac.faz == Faz.Bitti) { basili = false; return; } }   // maç bitti: sonuç kartı gelir
@@ -361,7 +367,7 @@ namespace PadelSmash.Game
             Vector3 ts = cam.WorldToScreenPoint(Kit.W(mac.top.x, mac.top.y, mac.top.z));
             float mesafe = Vector2.Distance(basYer, new Vector2(ts.x * k, (Screen.height - ts.y) * k));
             bool vurdu = mac.Kaydir(new Kaydirma { dx = tap ? dx : KortYonu(dx, dy), dy = tap ? -1 : dy, speed = hiz, dist = mesafe, R = 46, tap = tap, curved = kavis });
-            TaniKomitKare = Time.frameCount - dokunKare; TaniKomitMs = Time.unscaledTime * 1000f - basT; komitKare = Time.frameCount;
+            TaniKomitKare = Time.frameCount - dokunKare; TaniKomitMs = Zaman.Simdi * 1000f - basT; komitKare = Time.frameCount;
             olcBekle = vurdu || mac.TamponVar;
             // Tampondaki kaydırma (top birkaç kare sonra erişime girecek): parmak hemen hafif bir tık hisseder, vuruşun kendisi
             // temasta gelir. Anında vuran kaydırmada vuruş titreşimi zaten bu karede (His temas başına tek çağrı).
@@ -375,6 +381,7 @@ namespace PadelSmash.Game
             for (int i = 0; i < mac.olguN; i++)
             {
                 var e = mac.olgu[i];
+                if (TurOlay != null) TurOlay(e);
                 switch (e.tur)
                 {
                     case Ev.Vurus:

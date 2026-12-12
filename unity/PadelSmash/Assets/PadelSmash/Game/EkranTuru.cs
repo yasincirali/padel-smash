@@ -20,7 +20,12 @@
 // Core vuruş anındaki yeri arasındaki uzaklık (SporcuView.TemasKaydet). Rapor: bot maçından sonra "temas_mesafe ort <m> p90 <m> n <k>"
 // (dört YZ), gecikme ve öğretici turundan sonra "temas_mesafe_oyuncu ..." (insan vuruşları) ve "temas_mesafe_yz ...". Hedef p90 < 0,35 m.
 // Ölçüm vuruştan sonraki ilk karededir (klip temas karesinin en çok bir kare ötesi); core_test dinamik aynı ölçünün tablo tahminini verir.
+// 2026-12-12 video (yasin cihazda: "top hâlâ havada uçuyor/süzülüyor gibi"): Core sayıları fiziğe uygun, sorun sunumda olmalı; ama
+// yazılım GL ~8 fps verdiği için kareler ve duvar saatiyle oynatma hareketi telefondaki gibi göstermez. En sonda VideoBolumu: her kare
+// tam 1/60 sn oyun zamanı (Time.captureFramerate + Kit.cs Zaman), insan maçı sentetik parmakla (gerçek Isle yolu: ağır çekim penceresi,
+// temas beklemesi, göstergeler cihazdaki gibi), 840 kare JPG + top.csv. CI 60 fps (video.mp4) ve 30 fps (video_yavas.mp4) kodlar.
 using System.Collections;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using UnityEngine;
@@ -51,7 +56,7 @@ namespace PadelSmash.Game
 
         IEnumerator Start()
         {
-            dir = Dizin(); Directory.CreateDirectory(dir);
+            dir = Dizin(); Directory.CreateDirectory(dir); int w0 = Screen.width, h0 = Screen.height;   // telefon boyu (video bölümü buna döner)
             rap.AppendLine("EkranTuru padel " + Application.unityVersion + " " + Screen.width + "x" + Screen.height + " " + SystemInfo.graphicsDeviceName);
             Debug.Log("EkranTuru başladı: " + dir);
             // Açılış: iki lamba yanmışken bir kare, sonra bitmesini bekle (15 sn'de bitmezse rapora düşer).
@@ -147,6 +152,7 @@ namespace PadelSmash.Game
             Screen.SetResolution(768, 1024, FullScreenMode.Windowed); yield return Bekle(8);
             root.MenuAc(0); yield return Bekle(12); yield return MenuCek("47_menu_tablet");
             rap.AppendLine("menu " + (root.Menu != null ? root.Menu.Tani() : "YOK") + " yazi_tasma " + tasma + " sahne " + root.KameraTani());
+            yield return VideoBolumu(w0, h0);
             rap.AppendLine("hata_sayisi " + hata);
             File.WriteAllText(Path.Combine(dir, "rapor.txt"), rap.ToString());
             Debug.Log("EkranTuru bitti, hata " + hata);
@@ -218,6 +224,167 @@ namespace PadelSmash.Game
             rap.AppendLine("ogretici durum " + root.OgreticiDurum + " sure_sn " + (Time.unscaledTime - bas).ToString("0.0") + (kare1 ? "" : " kare60_yok") + (kare2 ? "" : " kare61_yok"));
             root.OgreticiBitir();   // "Maça başla" (ya da 120 sn'de Geç): kariyer maçı açılır; turda kayıt yok
             yield return Bekle(4);
+        }
+
+        // ---- Video kaydı (2026-12-12) ----
+        // Neden sabit adım: duvar saatiyle kaydedilen 8 fps görüntü topun uçuşunu ne hızlı ne yavaş, yalnız kesik gösterir; "süzülme"
+        // yargısı için kare başı oyun zamanı telefondakiyle aynı olmalı. Time.captureFramerate = 60 ölçekli zamanı (TrailRenderer,
+        // Animation iç saati) sabitler; oyunun okuduğu ölçeksiz zaman ve kaydırma damgası Zaman.SabitKur ile sabitlenir (Kit.cs notu).
+        // Oyuncu insan yolundan oynar (insanBot değil): Girdi → Isle → Komit/tampon, Core ağır çekim penceresi ve temas beklemesi
+        // açık, yardım varsayılan (Yardımlı), kamera 46°, tema 0, HUD ve göstergeler oyundaki gibi (GostergeHep kapalı). Parmak:
+        // planlanan temasın tam orta aralığına göre başlar; baş üstü top hızlı (smaç), rakip filedeyse ya da her üçüncüde yavaş
+        // (lob), arada orta/hızlı, yönü sağa-sola sırayla. Servis yarım sn hazır bekledikten sonra orta hızda yukarı kaydırma.
+        // Tohum sabit: aynı yapı aynı videoyu verir (kare adımı gerçek zamandan bağımsız). Sınırlar: 840 kare, 240 sn duvar; bölüm
+        // kendi coroutine'inde koşar, 20 sn ilerlemezse ya da sınır aşılırsa kesilir ve tur devam eder. Önce ara rapor yazılır ki
+        // bölüm kırılsa da rapor.txt kalsın. PlayerPrefs'e yazılmaz (GameRoot.Kaydet Tur'da susar).
+        const int VD_FPS = 60, VD_KARE = 840; const float VD_DUVAR = 240f;
+        int vdKare; bool vdBitti, vdAcik; string vdDurum = "kurulum"; Texture2D vdTex; StringBuilder vdCsv, vdOlay = new StringBuilder(64);
+        bool vdGosterge0; int vdSonVuran = -1; string vdSonVurus = "-";
+        int vdVurus, vdOyuncuVurus, vdGlobo, vdSmac, vdArkaCam, vdCam, vdFileOnu, vdSayi, vdServis;
+        static readonly CultureInfo IC = CultureInfo.InvariantCulture;
+
+        IEnumerator VideoBolumu(int w0, int h0)
+        {
+            File.WriteAllText(Path.Combine(dir, "rapor.txt"), rap.ToString() + "video BITMEDI (ara rapor)\nhata_sayisi " + hata + "\n");
+            vdKare = 0; vdBitti = false; float b0 = Time.realtimeSinceStartup, sonIl = b0; int sonK = -1;
+            var co = StartCoroutine(VideoKayit(w0, h0));
+            while (!vdBitti)
+            {
+                float s = Time.realtimeSinceStartup;
+                if (vdKare != sonK) { sonK = vdKare; sonIl = s; }
+                if (s - sonIl > 20f || s - b0 > VD_DUVAR + 40f) break;
+                yield return null;
+            }
+            if (!vdBitti) { StopCoroutine(co); rap.AppendLine("video KESILDI kare " + vdKare + " asama " + vdDurum); VideoKapat(); }
+        }
+
+        IEnumerator VideoKayit(int w0, int h0)
+        {
+            if (Screen.width != w0 || Screen.height != h0) { Screen.SetResolution(w0, h0, FullScreenMode.Windowed); yield return Bekle(8); }
+            vdGosterge0 = root.GostergeHep; root.GostergeHep = false;
+            root.TurIlerleme(Ilerleme.Yukle(null)); root.TemaKur(0); root.EgimKur(46f);   // tur egim adaylarından sonra 54'te kalmıştı
+            var ayar = new MacAyar { tohum = 20261212 }; root.Ilerleme.Uygula(ayar);   // "Oyna" ile aynı kurulum (varsayılan ilerleme)
+            root.YeniMac(ayar); yield return Bekle(4);
+            string vd = Path.Combine(dir, "video"); if (Directory.Exists(vd)) Directory.Delete(vd, true); Directory.CreateDirectory(vd);
+            vdTex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+            vdCsv = new StringBuilder(VD_KARE * 220);
+            vdCsv.AppendLine("kare,t_sn,saat,faz,top_x,top_y,top_z,top_hiz,pencereK,his_olcek,son_vuran,son_vurus,oyuncu_x,oyuncu_y,top_px_x,top_px_y,cizilen_x,cizilen_y,cizilen_z,cizilen_px_x,cizilen_px_y,parmak,olaylar");
+            GameRoot.TurOlay = VideoOlay; vdAcik = true;
+            // Sabit adım maç kurulduktan hemen sonra: kayıt maçın ilk karesinden (servis hazırlığı) başlar.
+            Time.captureFramerate = VD_FPS; Zaman.SabitKur(1f / VD_FPS);
+            float bas = Time.realtimeSinceStartup, dtTop = 0, udtTop = 0; vdDurum = "kayit"; int yeniMac = 0;
+            while (vdKare < VD_KARE)
+            {
+                if (Time.realtimeSinceStartup - bas > VD_DUVAR) { rap.AppendLine("video duvar sınırı " + VD_DUVAR + " sn"); break; }
+                yield return new WaitForEndOfFrame();
+                if (!VideoKareYaz(vd)) break;
+                dtTop += Time.deltaTime; udtTop += Time.unscaledDeltaTime; vdKare++;
+                if (root.Durum != GameRoot.EkranDurum.Mac || root.Mac.faz == Faz.Bitti)
+                {   // maç bittiyse (14 sn'de beklenmez) yeni maçla sürer
+                    var a2 = new MacAyar { tohum = 20261213 + (uint)yeniMac++ }; root.Ilerleme.Uygula(a2); root.YeniMac(a2); pDurum = 0; root.TurParmakBitir();
+                }
+                else ParmakAdim();
+            }
+            float duvar = Time.realtimeSinceStartup - bas; int n = Mathf.Max(1, vdKare);
+            rap.AppendLine("video kare " + vdKare + " sure_sn " + (vdKare / (float)VD_FPS).ToString("0.00", IC) + " duvar_sn " + duvar.ToString("0.0", IC));
+            rap.AppendLine("video_saat dt_ort " + (dtTop / n).ToString("0.0000", IC) + " udt_ort " + (udtTop / n).ToString("0.0000", IC) + " zaman_dt " + Zaman.Dt.ToString("0.0000", IC)
+                + " duvar_kare_ms " + (duvar / n * 1000).ToString("0", IC) + " (dt/udt captureFramerate etkisi; oyun Zaman.Dt okur)");
+            rap.AppendLine("video_icerik vurus " + vdVurus + " oyuncu " + vdOyuncuVurus + " servis " + vdServis + " globo " + vdGlobo + " smac " + vdSmac + " cam " + vdCam + " arka_cam " + vdArkaCam
+                + " file_onu " + vdFileOnu + " sayi " + vdSayi + " yeni_mac " + yeniMac + " ekran " + Screen.width + "x" + Screen.height + " piksel_koken sol_alt");
+            VideoKapat(); vdBitti = true;
+        }
+
+        void VideoKapat()
+        {
+            if (!vdAcik) return; vdAcik = false;
+            Time.captureFramerate = 0; Zaman.SabitKur(0); GameRoot.TurOlay = null; root.TurParmakBitir(); root.GostergeHep = vdGosterge0; pDurum = 0;
+            try { if (vdCsv != null) File.WriteAllText(Path.Combine(dir, "video", "top.csv"), vdCsv.ToString()); }
+            catch (System.Exception e) { rap.AppendLine("video csv yazılamadı: " + e.GetType().Name); }
+            if (vdTex != null) { Destroy(vdTex); vdTex = null; }
+            vdCsv = null;
+        }
+
+        // Kare sonu: ekran → JPG, durum → CSV satırı. Disk hatası turu bozmaz (rapora düşer, bölüm biter).
+        bool VideoKareYaz(string vd)
+        {
+            var m = root.Mac;
+            try
+            {
+                if (vdTex.width != Screen.width || vdTex.height != Screen.height) vdTex.Reinitialize(Screen.width, Screen.height);
+                vdTex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); vdTex.Apply(false);
+                File.WriteAllBytes(Path.Combine(vd, "k_" + vdKare.ToString("0000") + ".jpg"), vdTex.EncodeToJPG(80));
+            }
+            catch (System.Exception e) { rap.AppendLine("video kare yazılamadı (" + vdKare + "): " + e.GetType().Name + " " + e.Message); return false; }
+            var t = m.top; Vector3 tp = root.EkranNokta(Kit.W(t.x, t.y, t.z)), cz = root.TopCizilen, cp = root.EkranNokta(cz);
+            var c = vdCsv; char v = ',';
+            c.Append(vdKare).Append(v).Append(F(vdKare / (float)VD_FPS)).Append(v).Append(F(m.saat)).Append(v).Append(m.faz).Append(v)
+             .Append(F(t.x)).Append(v).Append(F(t.y)).Append(v).Append(F(t.z)).Append(v).Append(F(t.Hiz())).Append(v)
+             .Append(F(m.pencereK)).Append(v).Append(F(root.HisZamanOlcegi)).Append(v).Append(vdSonVuran).Append(v).Append(vdSonVurus).Append(v)
+             .Append(F(m.s[0].x)).Append(v).Append(F(m.s[0].y)).Append(v)
+             .Append(F(tp.x, "0.0")).Append(v).Append(F(tp.y, "0.0")).Append(v)
+             .Append(F(cz.x)).Append(v).Append(F(cz.z)).Append(v).Append(F(cz.y)).Append(v)   // çizilen: Unity (x, y yukarı, z) → Core (x, y=z, z=y)
+             .Append(F(cp.x, "0.0")).Append(v).Append(F(cp.y, "0.0")).Append(v)
+             .Append(pDurum == 0 ? "-" : pJest).Append(v).Append(vdOlay.Length > 0 ? vdOlay.ToString() : "-").Append('\n');
+            vdOlay.Length = 0;
+            return true;
+        }
+        static string F(float x, string bic = "0.000") { return x.ToString(bic, IC); }
+
+        void VideoOlay(Olgu e)
+        {
+            if (vdOlay.Length > 0) vdOlay.Append('|');
+            vdOlay.Append(e.tur);
+            switch (e.tur)
+            {
+                case Ev.Vurus:
+                    vdOlay.Append('/').Append(e.kim).Append('/').Append(e.vurus);
+                    vdSonVuran = e.kim; vdSonVurus = e.vurus.ToString(); vdVurus++;
+                    if (e.kim == 0) vdOyuncuVurus++;
+                    if (e.vurus == Vurus.Servis) vdServis++; else if (e.vurus == Vurus.Globo) vdGlobo++; else if (e.vurus == Vurus.Remate || e.vurus == Vurus.Bajada) vdSmac++;
+                    if (Mathf.Abs(e.y) < 3f && e.vurus != Vurus.Servis) vdFileOnu++;
+                    break;
+                case Ev.Cam: vdCam++; if (Mathf.Abs(e.y) > Kort.YARI_BOY - .3f) vdArkaCam++; break;
+                case Ev.Sayi: vdOlay.Append('/').Append(e.kim); vdSayi++; break;
+            }
+        }
+
+        // Sentetik parmak (video): 0 boşta, 2 kayıyor, 4 kaldır, 3 bitir. Hız 640 px ölçeğinde px/ms; kare 1000/60 ms.
+        int pDurum, pKalan, pAnahtar = -1, pServisBekle, pNo; Vector2 pYer; float pHiz, pYan; string pJest = "-";
+        void ParmakBasla(Vector2 yer, float hiz, float yan, int kare, string jest)
+        {
+            pYer = yer; pHiz = hiz; pYan = yan; pKalan = kare; pJest = jest; pDurum = 2; root.TurParmak(pYer, true);
+        }
+        void ParmakAdim()
+        {
+            var m = root.Mac;
+            if (pDurum == 3) { root.TurParmakBitir(); pDurum = 0; return; }
+            if (pDurum == 4) { root.TurParmak(pYer, false); pDurum = 3; return; }
+            if (pDurum == 2)
+            {
+                float d = pHiz * (1000f / VD_FPS) * (Screen.height / 640f);
+                pYer.y += d; pYer.x += d * pYan; root.TurParmak(pYer, true);
+                if (--pKalan <= 0) pDurum = 4;
+                return;
+            }
+            if (m.faz == Faz.ServisBekle && m.servisci == 0 && m.araT <= 0)
+            {
+                if (++pServisBekle < VD_FPS / 2) return;   // oyuncu servise yarım sn hazırlanır
+                pServisBekle = 0; var sp = root.EkranNokta(Kit.W(m.s[0].x, m.s[0].y, 1f));
+                ParmakBasla(new Vector2(sp.x, sp.y), 1.2f, (pNo++ % 2 == 0) ? .15f : -.15f, 9, "servis"); return;
+            }
+            pServisBekle = 0;
+            if (!m.InsanAlici || pAnahtar == m.toplamVurus) return;
+            bool ust = m.planZ > Mac.BAS_USTU_Z; int n = pNo; float hiz; string jest;
+            if (ust) { hiz = 2.5f; jest = "hizli_ust"; }
+            else if (m.filede[1] || n % 3 == 1) { hiz = .6f; jest = "yavas"; }
+            else if (n % 3 == 2) { hiz = 2.2f; jest = "hizli"; }
+            else { hiz = 1.2f; jest = "orta"; }
+            // Komit eşiği 70 px (640 ölçeği): o kadar yolu bu hızla kaç karede alır; o süre oyun saatinde ağır çekim tabanıyla kısalır.
+            int komitKare = Mathf.CeilToInt(70f / (hiz * 1000f / VD_FPS)) + 1;
+            float hedef = (m.planTamBas + m.planTamSon) * .5f, once = komitKare / (float)VD_FPS * m.PencereTaban();
+            if (m.saat < hedef - once) return;
+            pAnahtar = m.toplamVurus; pNo++;
+            ParmakBasla(root.TopEkran(), hiz, (n % 2 == 0) ? .25f : -.25f, komitKare + 2, jest);
         }
 
         // Aynı tohumlu bot maçında ilk ralli vuruşlarından sonraki an: adaylar aynı sahneyle kıyaslanır.

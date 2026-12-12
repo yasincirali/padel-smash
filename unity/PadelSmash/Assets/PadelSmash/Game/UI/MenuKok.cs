@@ -144,7 +144,7 @@ namespace PadelSmash.Game
             if (kirli && sonPw > 0) { kirli = false; HepsiniKur(); }
             if (d == GameRoot.EkranDurum.Menu) Kaydirma();
             SahneBildir();
-            if (d == GameRoot.EkranDurum.Sonuc) SayacGuncelle(Mathf.Min(Time.unscaledDeltaTime, .05f));
+            if (d == GameRoot.EkranDurum.Sonuc) SayacGuncelle(Zaman.Dt);
             // Android geri tuşu: kariyer haritası kapanır; sonuç kartında "Devam"; menüde ilk sayfaya (Oyna'dayken sistemin kararı)
             if (Input.GetKeyDown(KeyCode.Escape))
             {

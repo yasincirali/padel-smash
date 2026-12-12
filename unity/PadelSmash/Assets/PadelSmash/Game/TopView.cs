@@ -144,9 +144,11 @@ namespace PadelSmash.Game
             izRenk = renk; izGenislik = genislik; iz.time = sure;
         }
 
+        public Vector3 CizilenYer { get { return govde != null ? govde.position : Vector3.zero; } }   // video kaydı (2026-12-12)
+
         public void Ciz(Top t)
         {
-            float dtGercek = Mathf.Min(Time.unscaledDeltaTime, .05f), dt = dtGercek * ZamanOlcegi * Mathf.Clamp01(t.zamanK);
+            float dtGercek = Zaman.Dt, dt = dtGercek * ZamanOlcegi * Mathf.Clamp01(t.zamanK);
             float a = Mathf.Clamp01(t.araOran);
             float ax = t.onX + (t.x - t.onX) * a, ay = t.onY + (t.y - t.onY) * a, az = t.onZ + (t.z - t.onZ) * a;
             yer = Kit.W(ax, ay, Mathf.Max(az, Top.R) + Top.R * (OLCEK - 1f));

@@ -68,11 +68,33 @@ jobs:
           sudo chmod -R a+rwX build
           mkdir -p "$RUNNER_TEMP/ekran"
           export LIBGL_ALWAYS_SOFTWARE=1
-          timeout 600 xvfb-run -a -s "-screen 0 800x1300x24" "$EXE" -screen-width 390 -screen-height 845 -screen-fullscreen 0 \
+          # 2026-12-12: sınır 600 → 900 sn: sondaki video bölümü (840 kare, yazılım GL ~130 ms/kare + JPG) ~2,5 dk ekler, tur önceden ~6-7 dk.
+          timeout 900 xvfb-run -a -s "-screen 0 800x1300x24" "$EXE" -screen-width 390 -screen-height 845 -screen-fullscreen 0 \
             -force-glcore -logFile "$RUNNER_TEMP/ekran/player.log" -bsekran "$RUNNER_TEMP/ekran" || echo "oyuncu çıkış kodu $?"
           ls -la "$RUNNER_TEMP/ekran"
           grep -E "EkranTuru|Exception|Error" "$RUNNER_TEMP/ekran/player.log" | grep -v ALSA | tail -40 || true
           cat "$RUNNER_TEMP/ekran/rapor.txt" || true
+
+      # 2026-12-12 video (EkranTuru.VideoBolumu): her kare tam 1/60 sn oyun zamanı. video.mp4 60 fps = telefondaki hız; video_yavas.mp4
+      # aynı kareler 30 fps (yarı hız). 845 px tek sayı: H.264 yuv420p çift boy ister, bir satır kırpılır. JPG kareler dala girmez
+      # (~40 MB); mp4'ler ve top.csv ekran-sonuc'a gider. ffmpeg yoksa apt'den; bu adım kırılsa da iş kırılmaz.
+      - name: video kodla
+        if: always()
+        continue-on-error: true
+        run: |
+          V="$RUNNER_TEMP/ekran/video"; E="$RUNNER_TEMP/ekran"
+          ls "$V"/k_*.jpg > /dev/null 2>&1 || { echo "video karesi yok"; exit 0; }
+          echo "video kare sayısı $(ls "$V"/k_*.jpg | wc -l)"
+          command -v ffmpeg > /dev/null || { sudo apt-get update -qq; sudo apt-get install -y -qq ffmpeg > /dev/null; } || true
+          if command -v ffmpeg > /dev/null; then
+            for hiz in 60:video 30:video_yavas; do
+              ffmpeg -loglevel error -y -framerate "${hiz%%:*}" -start_number 0 -i "$V/k_%04d.jpg" -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" \
+                -c:v libx264 -preset medium -crf 26 -pix_fmt yuv420p -r "${hiz%%:*}" -movflags +faststart "$E/${hiz#*:}.mp4" || echo "ffmpeg ${hiz#*:} kırıldı"
+            done
+          else echo "ffmpeg kurulamadı: yalnız top.csv"; fi
+          [ -f "$V/top.csv" ] && cp "$V/top.csv" "$E/top.csv"
+          rm -rf "$V"
+          ls -la "$E"/*.mp4 "$E/top.csv" 2>/dev/null || true
 
       # Sonuçlar ayrı dala (bulut oturumu artifact indiremiyor, dalı okuyabiliyor): ekran-sonuc/r<run>/
       - name: ekran-sonuc dalına yaz
@@ -83,6 +105,7 @@ jobs:
           if git fetch origin ekran-sonuc 2>/dev/null; then git worktree add -B ekran-sonuc "$W" origin/ekran-sonuc
           else git worktree add --detach "$W" && (cd "$W" && git checkout --orphan ekran-sonuc && git rm -rfq . && echo "Ekran turu sonuçları (unity-ekran.yml)" > README.md && git add README.md); fi
           D="r${{ github.run_number }}"; mkdir -p "$W/$D"; cp -r "$RUNNER_TEMP/ekran/." "$W/$D/" || true
+          rm -rf "$W/$D/video"   # 2026-12-12: kodlama adımı kırıldıysa JPG kareler dala girmesin (mp4 + top.csv yeter)
           echo "${{ github.event.pull_request.head.sha || github.sha }}" > "$W/$D/sha.txt"
           cd "$W" && git add -A && git commit -qm "ekran $D"
           for i in 1 2 3 4 5; do git push -q origin ekran-sonuc && break; sleep $((i * 5)); git pull -q --rebase origin ekran-sonuc || true; done
