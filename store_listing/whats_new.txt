@@ -1,6 +1,7 @@
-Onuncu deneme sürümü. Bu sürüm oyunun kendisine odaklı: vuruşlar, koşu, file ve top.
+On birinci deneme sürümü. Bu sürüm oyunun kendisine odaklı: vuruşlar, koşu, file ve top.
 
 Ne değişti, ne denemeli:
+0. Ağır çekim neredeyse kapatıldı: vuruştan önce top artık yavaşlayıp havada asılı kalmıyor, gerçek hızında düşüyor. Top hâlâ havada uçuyor ya da süzülüyor gibi mi? Vurmak zorlaştı mı?
 1. Raket topa değiyor: oyuncu artık topun yüksekliğine göre doğru vuruşu seçiyor ve raket topla buluşuyor. Alçak topta eğiliyor, yüksek topta uzanıyor mu? Raket hâlâ topun uzağından geçiyor gibi görünüyor mu?
 2. Koşu: kalkış, durma ve dönüş artık daha ağırlıklı ve gerçekçi. Oyuncu kayıyor gibi mi, yoksa ayakları yere basıyor mu? Topa yetişmek zorlaştı mı?
 3. Smaç: file önündeyken yüksek topa çok hızlı kaydır. Top yere vurup arka camın üstünden dışarı çıkabiliyor. Birkaç denemede başarabildin mi?

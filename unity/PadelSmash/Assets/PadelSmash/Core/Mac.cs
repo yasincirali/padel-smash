@@ -246,8 +246,12 @@ namespace PadelSmash.Core
         Sporcu Karsilayan() { int rt = 1 - kural.vuran; return s[rt * 2 + (kural.servisSagdan ? 0 : 1)]; }
 
         // ---- Vuruş penceresi (Birdie ile aynı sabitler) ----
-        public const float PENCERE_KOLAY = .56f, PENCERE_USTA = .72f, PENCERE_IN = .12f, PENCERE_OUT = .15f, PENCERE_VURUS_OUT = .05f;
-        public const float PENCERE_YARI = .64f;   // 2026-12-10: Yarı yardımlı, Kolay ile Usta tabanının ortası
+        // 2026-12-12 (yasin TF 10: "hala top havada uçuyor gibi", "top fiziğini anladığını sanmıyorum"): ağır çekim tabanı
+        // .56/.64/.72 → .85/.90/.95. Görünen yerçekimi tabanın karesiyle ölçeklenir (%31/%41/%52 idi, şimdi %72/%81/%90):
+        // her vuruştan önce top havada asılı kalıyordu. Tüy top kendiliğinden yavaşladığı için Birdie'de doğal duran pencere
+        // padel topunda (balistik) süzülme gibi okunuyor. Bağışlama artık erken kaydırma tamponu ve temas beklemesinden gelir.
+        public const float PENCERE_KOLAY = .85f, PENCERE_USTA = .95f, PENCERE_IN = .12f, PENCERE_OUT = .15f, PENCERE_VURUS_OUT = .05f;
+        public const float PENCERE_YARI = .90f;   // 2026-12-10: Yarı yardımlı, Kolay ile Usta tabanının ortası
         public float PencereTaban() { return ayar.yardim == Yardim.Yardimli ? PENCERE_KOLAY : ayar.yardim == Yardim.YariYardimli ? PENCERE_YARI : PENCERE_USTA; }
         public float pencereK = 1; bool pencereVurus, pencereAcik;
         // Pencere yalnız vuruş anının çevresinde (2026-12-10, yasin build 2: "yerçekimi ... sorunlu"). Ağır çekim k, görünen
