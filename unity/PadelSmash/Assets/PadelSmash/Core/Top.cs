@@ -22,7 +22,9 @@ namespace PadelSmash.Core
         public const float E_ZEMIN = 0.775f, MU_ZEMIN = 0.60f;   // kumlu suni çim: yüksek sürtünme, kesik top "tutar"
         public const float E_CAM = 0.80f, MU_CAM = 0.12f;        // cam: canlı ve kaygan, top duvardan "çıkar"
         public const float E_TEL = 0.45f, MU_TEL = 0.50f;        // tel: ölü ve düzensiz
-        const float ATALET = 2f / 3f;                             // içi boş küre: I = ⅔·m·R²
+        const float ATALET = 2f / 3f;
+        // File bandı (üst kablo) tepkisi, tahmin: tam çarpmada karşıya kalan hız oranı ve sıçrama katsayısı (Adim'deki not).
+        public const float BANT_V0 = .15f, BANT_SICRA = .6f;                             // içi boş küre: I = ⅔·m·R²
         // Hıza bağlı geri sekme (2026-12-10, yasin build 2: "zeminle etkileşimi ... gerçekçi değil"). Basınçlı top sert yüzeyde
         // yavaş çarpmada canlı, hızlı çarpmada ölüdür: dik çarpmada e ≈ 0,8 (3 m/s) → ≈ 0,6 (20 m/s), aşağı yukarı doğrusal
         // (Dignall 2005, Sheffield doktora tezi, kuvvet plakası; Haake, Carré, Goodwill 2003 aynı eğilim). Eskiden e sabitti:
@@ -104,9 +106,19 @@ namespace PadelSmash.Core
                 float h = Kort.FileYuk(xc);
                 if (Math.Abs(xc) <= Kort.YARI_EN && zc - R < h)
                 {
-                    if (zc > h - R * .4f)
-                    {   // Bant: top şeridi sıyırıp geçer, hızı kırılır ve hafif yükselir ("let" / şanslı file topu).
-                        vy *= .55f; vx *= .7f; vz = Math.Abs(vz) * .25f + .8f; wx *= .3f; wy *= .3f; wz *= .3f;
+                    // Üst kablo (bant) teması geometriktir (2026-12-12, tur-2 ölçümü). Eskiden merkezi kablonun 1,3 cm altından 3,3 cm
+                    // üstüne kadar her top aynı tepkiyi alıyordu (vy ×0,55, hep +0,8 m/s yukarı, hep karşıya): 0,3 cm sıyıran top hızının
+                    // yarısını kaybediyor, kablonun altına çarpan top da geçiyordu. Şimdi f = (zc − h) / R ∈ (0, 1) örtüşmenin tersi:
+                    // f → 1 sıyırma (top neredeyse hiç değişmez), f → 0 kabloya tam çarpma (top ölür, karşıya süzülür). Yukarı sıçrama
+                    // f(1 − f) ile ortada en büyük (gerçek file topu "zıplar"). Merkezi kablonun altında kalan top kabloyla birlikte
+                    // filenin gövdesine de çarpar: geçmez (aşağıdaki dal). Katsayılar tahmin (kaynak yok; file esner, enerji yutar).
+                    float f = (zc - h) / R;
+                    if (f > 0)
+                    {
+                        float hz = Math.Abs(vy);
+                        vy *= BANT_V0 + (1 - BANT_V0) * f; vx *= .5f + .5f * f;
+                        vz = vz * f + hz * BANT_SICRA * f * (1 - f);
+                        wx *= f; wy *= f; wz *= f;
                         Ekle(Yuzey.Bant);
                     }
                     else

@@ -154,6 +154,10 @@ namespace PadelSmash.Core
             skor.Sifirla(a.skor, a.ilkServis);
             kural.letErtele = true;   // 2026-12-10 kural denetimi (FIP Kural 9): file servisi kararı ikinci sekmeye/tele kadar bekler
             ServisKur(.6f);
+            // Maç başında sporcular yerlerinde başlar (2026-12-12, tur-2): eskiden dördü de (0, 0)'da doğup ilk adımda file dibine
+            // (±0,5 m) ışınlanıyor, sonra servis yerlerine koşuyordu.
+            for (int i = 0; i < 4; i++) { s[i].x = s[i].tx; s[i].y = s[i].ty; }
+            ServisTopu();
         }
 
         // ---- Konum ----
@@ -183,7 +187,13 @@ namespace PadelSmash.Core
             sv.tx = sv.yanX * 2.2f; sv.ty = YSign(st) * (Kort.SERVIS_CIZGI + .35f);
             ServisTopu();
         }
-        void ServisTopu() { var sv = s[servisci]; top.Koy(sv.tx + SagX(sv.taraf) * .35f, sv.ty, .85f); top.durdu = true; }
+        // Servis topu servisçinin GERÇEK konumunda (2026-12-12, tur-2 ölçümü): eskiden hedef noktada (tx, ty) duruyordu; sayı bitince
+        // servis yerine yürüyen oyuncu araT dolunca kaydırabildiği için top gövdeden 4,8 m'ye kadar uzakta, havada asılı vuruluyordu
+        // (core_test dinamik, 8 maç). Şimdi top elde taşınır gibi sporcuyla gelir ve servis ancak sporcu yerine varınca açılır
+        // (SERVIS_YERINDE; YZ servisçisi zaten bu eşikle atıyordu). Servis çizgisinin gerisi Yuru'nun sınırıyla korunur.
+        public const float SERVIS_YERINDE = .3f;
+        void ServisTopu() { var sv = s[servisci]; top.Koy(sv.x + SagX(sv.taraf) * .35f, sv.y, .85f); top.durdu = true; }
+        bool ServisciYerinde() { var sv = s[servisci]; return Hyp(sv.x - sv.tx, sv.y - sv.ty) < SERVIS_YERINDE; }
 
         // ---- Erişim ----
         // Raket kolu ~1,2 m (Kolay 1,5); alçak topa uzanma daha geniş. Baş üstü 2,9 m'ye kadar (sıçrayarak).
@@ -273,7 +283,9 @@ namespace PadelSmash.Core
             {
                 case Faz.ServisBekle:
                     ServisTopu();
-                    if (araT > 0) { araT -= dt; if (araT <= 0) Yay(Ev.ServisHazir, servisci, top.x, top.y, top.z, servisHak); break; }
+                    // Bekleme bitse de servisçi yerine varana kadar araT sıfırın hemen üstünde tutulur: "servis hazır" ipucu, oyuncunun
+                    // kaydırması (KaydirServis araT <= 0 ister) ve YZ servisi aynı anda açılır.
+                    if (araT > 0) { araT -= dt; if (araT <= 0) { if (!ServisciYerinde()) araT = 1e-6f; else Yay(Ev.ServisHazir, servisci, top.x, top.y, top.z, servisHak); } break; }
                     var sv = s[servisci];
                     if (!ayar.ogretici && (!sv.insan || ayar.insanBot) && Hyp(sv.x - sv.tx, sv.y - sv.ty) < .3f) YzServis(sv);
                     break;
@@ -323,7 +335,11 @@ namespace PadelSmash.Core
             if (e > m) { ex *= m / e; ey *= m / e; }
             a.vx += ex; a.vy += ey; a.x += a.vx * dt; a.y += a.vy * dt;
             a.x = Clamp(a.x, -4.6f, 4.6f);
-            float ys = YSign(a.taraf); float ay = Clamp(a.y * ys, .5f, 9.6f); if (faz == Faz.ServisBekle && a == s[servisci]) ay = Clamp(a.y * ys, Kort.SERVIS_CIZGI + .2f, 9.6f);
+            // Servisçi servis çizgisinin önüne geçmez; ama sayı fileye yakın bittiyse oraya YÜRÜR (2026-12-12, tur-2 ölçümü: sınır
+            // eskiden ilk adımda uygulanıyordu, fileden 6,6 m geri tek karede ışınlanıyordu, 8 maçta 269 kare; servis artık ancak
+            // yerine varınca açıldığı için ileride atılamaz). Çizginin gerisine geçtikten sonra öne kaymayı yine sınır keser.
+            float ys = YSign(a.taraf), cizgi = Kort.SERVIS_CIZGI + .2f; float ay = Clamp(a.y * ys, .5f, 9.6f);
+            if (faz == Faz.ServisBekle && a == s[servisci] && ay > cizgi - .05f && ay < cizgi) ay = cizgi;
             a.y = ay * ys;
         }
 

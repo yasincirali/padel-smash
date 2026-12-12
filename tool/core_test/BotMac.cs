@@ -77,7 +77,7 @@ namespace PadelSmash.Test
 
         // Makul oyuncu: baş üstünde fileye yakın ve yüksekse smaç, değilse bandeja; file önünde yüksek topa sert vole, alçağa
         // orta vole; dipte rakip filedeyse lob/chiquita, dipteyse drive; camdan dönen yüksek topa bajada. %80 tam orta zamanlama.
-        static Kaydirma Akilli(Mac mac, Func<float> r)
+        internal static Kaydirma Akilli(Mac mac, Func<float> r)
         {
             float z = mac.top.z, yf = Math.Abs(mac.top.y), q = r(); bool vole = mac.kural.sek == 0, rf = mac.filede[1], cam = mac.kural.duvarSonrasi;
             float dist = r() < .8f ? r() * 15 : 15 + r() * 25, dx = (r() - .5f) * 160, hiz = 1.2f, dy = -160;

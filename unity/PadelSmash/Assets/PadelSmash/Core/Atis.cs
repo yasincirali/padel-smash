@@ -83,6 +83,31 @@ namespace PadelSmash.Core
         public static bool Coz(Vurus tur, float x0, float y0, float z0, float tx, float ty, float guc, float spinUst, float payEk,
                                out float vx, out float vy, out float vz, out float wx, out float wy, out float wz)
         {
+            bool ok = CozIc(tur, x0, y0, z0, tx, ty, guc, spinUst, payEk, out vx, out vy, out vz, out wx, out wy, out wz);
+            if (T[(int)tur].yan == 0) return ok;
+            // Yan dönüş (víbora) düzeltmesi (2026-12-12, tur-2 ölçümü): çözücü düşey düzlemde uçurur, yan dönüşün Magnus sapmasını
+            // görmez; canlı top köşe hedefinden 0,65 m ortaya düşüyordu (oyuncunun kaydırma yönü ve YZ'nin köşesi kayıyordu).
+            // Canlı uçuşla (duvarlar dahil Top) ilk sekme bulunur, nişan sapmanın tersine kaydırılıp bir kez yeniden çözülür. Yay
+            // görünür kalır (top dışarıdan köşeye kıvrılır); yalnız varış noktası hedefle eşleşir. Tahsisat yok (tek statik top).
+            var u = yanTop; u.Koy(x0, y0, z0); u.vx = vx; u.vy = vy; u.vz = vz; u.wx = wx; u.wy = wy; u.wz = wz;
+            for (int i = 0; i < 240 * 4 && !u.durdu && !u.disarda; i++)
+            {
+                u.Adim();
+                for (int k = 0; k < u.temasN; k++)
+                    if (u.temas[k].yuzey == Yuzey.Zemin)
+                    {
+                        float ex = u.temas[k].x - tx, ey = u.temas[k].y - ty;
+                        return CozIc(tur, x0, y0, z0, tx - ex, ty - ey, guc, spinUst, payEk, out vx, out vy, out vz, out wx, out wy, out wz) && ok;
+                    }
+                    else if (u.temas[k].yuzey != Yuzey.Bant) return ok;   // duvar/file önce geldi: düzeltme yok
+            }
+            return ok;
+        }
+        static readonly Top yanTop = new Top();
+
+        static bool CozIc(Vurus tur, float x0, float y0, float z0, float tx, float ty, float guc, float spinUst, float payEk,
+                          out float vx, out float vy, out float vz, out float wx, out float wy, out float wz)
+        {
             var t = T[(int)tur]; if (!float.IsNaN(spinUst)) t.spin = spinUst; t.pay += payEk;
             float dx = tx - x0, dy = ty - y0, D = (float)Math.Sqrt(dx * dx + dy * dy); if (D < .5f) { D = .5f; dy = y0 < 0 ? .5f : -.5f; dx = 0; }
             float ux = dx / D, uy = dy / D;
