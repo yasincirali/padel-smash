@@ -123,7 +123,8 @@ namespace PadelSmash.Game
             rap.AppendLine("temas_mesafe " + SporcuView.TemasTani());
             rap.AppendLine("mac sayi " + mac.sayiNo + " vurus " + mac.toplamVurus + " skor_oyun " + mac.skor.SetOyunu(0) + "-" + mac.skor.SetOyunu(1));
             // Maç sonu kartı: tur ilerlemesine bir galibiyet (günün ilki, basamak atlar); kart yalnız gösterilir, kayıt yok.
-            { var il2 = Ilerleme.Yukle(TUR_IL); var od = il2.MacBitti(true, 20000); root.TurIlerleme(il2); root.SonucGoster(od); }
+            // 2026-12-13: kart maç özetiyle görünsün diye sabit özet + bir rekor + 3 maçlık seri (yalnız tur karesi; gerçek maçta GameRoot.MacSonu).
+            { var il2 = Ilerleme.Yukle(TUR_IL); var od = il2.MacBitti(true, 20000); od.ozVurus = 38; od.ozKazanan = 7; od.ozTamOrta = 12; od.ozRalli = 14; od.ozSeri = 4; od.ozBandeja = 3; od.ozVibora = 1; od.ozSmac = 2; od.rekorRalli = true; od.galibiyetSerisi = 3; root.TurIlerleme(il2); root.SonucGoster(od); }
             yield return Bekle(12); yield return MenuCek("43_mac_sonu");
             root.TurIlerleme(Ilerleme.Yukle(null));
             // r20: 40 sn'lik maçta (yazılım GL, 7 vuruş) top hiç 0 numaralı sporcuya planlanmadı, zaman halkası görülemedi.

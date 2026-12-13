@@ -170,7 +170,12 @@ namespace PadelSmash.Game
         public void SonucGoster(MacOdul o) { Durum = EkranDurum.Sonuc; sonucT = -1; SahneSonuc(o.kazandi); if (menu != null) menu.SonucGoster(o, SkorYazi()); }
         void MacSonu()
         {
-            ozet.Bitti(sonKazandi); var o = ilerleme.MacBitti(sonKazandi, GunNo()); o.gorevBitti = gunluk.MacEkle(ozet, GunNo()); Kaydet(true); SonucGoster(o);
+            ozet.Bitti(sonKazandi); var o = ilerleme.MacBitti(sonKazandi, GunNo()); o.gorevBitti = gunluk.MacEkle(ozet, GunNo());
+            // 2026-12-13: maç özeti ve rekorlar sonuç kartı için (MacOzet + Core sayı serisi); rekor Kaydet'ten önce yazılır.
+            o.ozVurus = ozet.vurus; o.ozKazanan = ozet.kazanan; o.ozTamOrta = ozet.tamOrta; o.ozRalli = ozet.enUzunRalli; o.ozSeri = mac.enIyiSeri;
+            o.ozBandeja = ozet.bandeja; o.ozVibora = ozet.vibora; o.ozSmac = ozet.smac;
+            ilerleme.Rekorla(ref o, ozet.enUzunRalli, ozet.tamOrta, mac.enIyiSeri);
+            Kaydet(true); SonucGoster(o);
         }
         // Maç skoru sonuç kartı için ("4–2"): set bittiyse ilk setin oyunları, yoksa süren setin oyunları. Yalnız sonuçta bir kez.
         string SkorYazi()
@@ -199,7 +204,7 @@ namespace PadelSmash.Game
         // ekran oranına göre aranır (düz perspektif; Birdie tuzağı: kaydırılmış izdüşüm kortu çarpıtır).
         // 2026-12-08 ilk gerçek render (ekran-sonuc r2): 40° eğim + 55° açıyla kort telefonda ekranın yalnız orta üçte
         // birini dolduruyordu (genişlik sınırlıyor, boy kısalıyor). 54° eğim + 40° açı kortu boyuna ~%68'e çıkarır.
-        int kadrajW, kadrajH; His his; Kamera kamera; const float MAC_FOV = 40f;
+        int kadrajW, kadrajH; His his; Kamera kamera; const float MAC_FOV = 40f, KADRAJ_ALT = .8f;
         void KadrajKur()
         {
             kadrajW = Screen.width; kadrajH = Screen.height;
@@ -214,6 +219,14 @@ namespace PadelSmash.Game
                 Vector3 pos = hedef - ileri * d; cam.transform.position = pos;
                 if (Sigar(new Vector3(Kort.YARI_EN + .4f, 0, -Kort.YARI_BOY - .6f), tx * .97f, ty * .9f) && Sigar(new Vector3(Kort.YARI_EN, Kort.ARKA_UST, Kort.YARI_BOY), tx * .97f, ty * .74f)) break;
             }
+            // 2026-12-13 (ekran-sonuc r55, telefon): kadrajı genişlik sınırladığı için kortun altında ekranın ~%16'sı boş kalıyordu,
+            // skor ve rozetler ise uzak camın üstüne biniyordu. Kamera kendi yukarı ekseninde kaydırılır (eğim ve uzaklık aynı, kort
+            // çarpılmaz): yakın köşe ekranın alt %10'una iner, boşluk yukarı, skorun altına geçer. Kaydırma yalnız aşağı doğru ve
+            // yakın köşe zaten oradaysa (tablet, boy sınırlı) hiç yok. Servis ipucu (alttan 56 pt) yakın camın önüne düşer, oyuncunun
+            // üstüne değil; koç ipucu (alttan 132 pt) oyuncunun ayağının altında kalır.
+            Vector3 yk = cam.transform.InverseTransformPoint(new Vector3(Kort.YARI_EN + .4f, 0, -Kort.YARI_BOY - .6f));
+            float kay = yk.y + KADRAJ_ALT * ty * yk.z;
+            if (kay > 0) cam.transform.position += cam.transform.up * kay;
             // Çözülen poz dinamik kameranın TABANIDIR (2026-12-10, yasin TestFlight 1: "Dinamik kamera açıları olmalı"):
             // Kamera bu pozun çevresinde topu izler, serviste alçalır, sayıda yaklaşır; kortun görünürlüğü tabana göre korunur.
             if (kamera != null) kamera.Taban(cam.transform.position, cam.transform.rotation, cam.fieldOfView);
@@ -428,15 +441,22 @@ namespace PadelSmash.Game
                         his.Vurus(e.vurus, sv.ters, sv.duvarCikisi, e.a, Kit.W(e.x, e.y, e.z), sv.insan);
                         if (e.kim == 0 && sv.insan && !OgreticiAcik && !mac.ayar.insanBot) { gosterge.VurusBildir(e.vurus, e.kesik, e.jest); KocVurus(e); }
                         // Güç vuruşu (üç tam zamanlamadan sonraki vuruş): kısa yazı + sarsıntı; ses/titreşim His'in sert vuruş kanalından.
-                        if (e.guc) { Mesaj("Güç vuruşu!", .7f); kamera.Sars(.5f); }
+                        if (e.guc) { Mesaj("Güç vuruşu!", .7f); kamera.Sars(.5f); topV.GucIz(); }
+                        // Ralli eşikleri (2026-12-13, arcade): 10, 15, 20, sonra her 10 vuruşta bir kısa yazı. Başka yazı varken
+                        // ezmez, o eşik geçilir (sayı sonucu ve güç vuruşu önce gelir). Dize yalnız eşikte kurulur (seyrek).
+                        if (mac.faz == Faz.Ralli && mac.ralliVurus >= ralliHedef)
+                        {
+                            if (!OgreticiAcik && mesajT <= 0) Mesaj(Sayi(ralliHedef) + " vuruşluk ralli!", .9f);
+                            ralliHedef += ralliHedef < 20 ? 5 : 10;
+                        }
                         break;
                     }
                     case Ev.Zemin: his.Zemin(Kit.W(e.x, e.y, e.z), e.a); break;
                     case Ev.Cam: his.Cam(Kit.W(e.x, e.y, e.z), e.a); kamera.Sars(e.a * .6f); if (e.y < 0 && mac.kural.vuran == 1) Koc(3, KOC_CAM); break;
                     case Ev.Tel: his.Tel(Kit.W(e.x, e.y, e.z), e.a); break;
                     case Ev.File: case Ev.Bant: his.File(Kit.W(e.x, e.y, e.z)); break;
-                    case Ev.Sayi: his.Sayi(e.kim == 0); kamera.SayiBitti(e.kim); if (!OgreticiAcik) Mesaj(e.odul != Odul.Yok ? OdulYazi(e.odul) : NedenYazi(e.neden, e.kim == 0), e.odul != Odul.Yok ? 1.5f : 1.1f); break;
-                    case Ev.ServisHata: Mesaj(e.neden == Neden.TopOyuncuya ? "Servis ortağa değdi" : "Servis hatası", .8f); break;
+                    case Ev.Sayi: ralliHedef = RALLI_KUTLA; his.Sayi(e.kim == 0); kamera.SayiBitti(e.kim); if (!OgreticiAcik) Mesaj(e.odul != Odul.Yok ? OdulYazi(e.odul) : NedenYazi(e.neden, e.kim == 0), e.odul != Odul.Yok ? 1.5f : 1.1f); break;
+                    case Ev.ServisHata: ralliHedef = RALLI_KUTLA; Mesaj(e.neden == Neden.TopOyuncuya ? "Servis ortağa değdi" : "Servis hatası", .8f); break;
                     // 2026-12-12 kural turu: üç kanal. Gövde teması: tok ses + titreşim (His.Govde), yazı Sayi'nin neden yazısıyla
                     // gelir ("Top size değdi" / "Top rakibe değdi"). Servis sekmesi: zemin sesi + izi, servisçi oyuncuysa hafif titreşim.
                     // Taraf değişimi: bant yazısı + ses + titreşim (His.TarafDegis); kamera hareketi yok, hareketi azalt bir şey kesmez.
@@ -454,6 +474,7 @@ namespace PadelSmash.Game
             }
             mac.OlaylariBosalt();
         }
+        const int RALLI_KUTLA = 10; int ralliHedef = RALLI_KUTLA;
         void Mesaj(string m, float sure) { mesaj = m; mesajT = sure; }
         // İkinci satır (2026-12-12): taraf değişimi bandı sayı yazısının ALTINDA durur; aynı karede gelen "Sayı sizin" onu ezmesin.
         string mesaj2 = ""; float mesaj2T;
@@ -509,7 +530,7 @@ namespace PadelSmash.Game
         void Kutu(Rect r, Color c) { GUI.color = c; GUI.Box(r, GUIContent.none, hKutu); GUI.color = Color.white; }
         void Yaz(Rect r, string t, GUIStyle st, Color c) { GUI.color = c; GUI.Label(r, t, st); GUI.color = Color.white; }
         readonly GUIContent hIcerik = new GUIContent();
-        string hapT; GUIStyle hapSt, hHapOlcu; Vector2 hapB; float hGucW, hRalliW;
+        string hapT; GUIStyle hapSt, hHapOlcu; Vector2 hapB; float hGucW, hRalliW, h2SW, hSeriW; int hSeriN = -1; string hSeri = "";
         void Hap(float merkezY, string t, GUIStyle st, float u)
         {
             // CalcSize önbelleği (2026-12-13, performans taraması B2): metin ya da stil değişmedikçe ölçü yeniden alınmaz.
@@ -560,7 +581,7 @@ namespace PadelSmash.Game
                 float bw = hBaskiW + 24 * u; Rect br = new Rect((Screen.width - bw) / 2, ay, bw, 26 * u);
                 Kutu(br, H_ZEMIN); Yaz(br, BASKI[hBaski], hHap, BaskiRenk(hBaski)); ay += 32 * u;
             }
-            if (!ReferenceEquals(hHap, hHapOlcu)) { hHapOlcu = hHap; hIcerik.text = "Güç hazır"; hGucW = hHap.CalcSize(hIcerik).x; hRalliN = -1; }   // stil (ekran boyu) değişince
+            if (!ReferenceEquals(hHap, hHapOlcu)) { hHapOlcu = hHap; hIcerik.text = "Güç hazır"; hGucW = hHap.CalcSize(hIcerik).x; hIcerik.text = "2. servis"; h2SW = hHap.CalcSize(hIcerik).x; hRalliN = -1; hSeriN = -1; }   // stil (ekran boyu) değişince
             if (mac.gucHazir) { float gw = hGucW + 24 * u; Rect gr = new Rect((Screen.width - gw) / 2, ay, gw, 26 * u); Kutu(gr, H_LIME); Yaz(gr, "Güç hazır", hHap, H_ZEMIN); }
             else if (mac.zincir > 0)
             {
@@ -568,6 +589,22 @@ namespace PadelSmash.Game
                 Kutu(new Rect(zx - 10 * u, ay, zw + 20 * u, 22 * u), H_ZEMIN);
                 for (int z = 0; z < Mac.ZINCIR_GUC; z++) { GUI.color = z < mac.zincir ? H_LIME : H_CIZGI; GUI.DrawTexture(new Rect(zx + z * (an + aa), ay + 11 * u - an / 2, an, an), hDaire); }
                 GUI.color = Color.white;
+            }
+            // İkinci servis (2026-12-13): ilk servis hatası sonrası gerçek padelde oyuncu bunu bilerek daha güvenli atar; skorun altında
+            // ortada, zincir satırının altında. Yazı, renk değil.
+            if (mac.faz == Faz.ServisBekle && mac.servisHak == 1)
+            {
+                float sw2 = h2SW + 24 * u; Rect sr2 = new Rect((Screen.width - sw2) / 2, ay + (mac.gucHazir || mac.zincir > 0 ? 30 * u : 0), sw2, 26 * u);
+                Kutu(sr2, H_ZEMIN); Yaz(sr2, "2. servis", hHap, H_YAZI);
+            }
+            // Sayı serisi (2026-12-13, Core Mac.seri): çiftin art arda kazandığı sayı, 2'den itibaren solda (ralli sayacının karşısı).
+            // 4 ve üstü limon; durum yazıyla da ("4 sayı üst üste"). Metin yalnız seri değişince kurulur. Sol üstteki duraklatma
+            // düğmesiyle (MenuDurak) çakışmasın diye onun altında.
+            if (mac.seri >= 2 && mac.faz != Faz.Bitti)
+            {
+                if (hSeriN != mac.seri) { hSeriN = mac.seri; hSeri = Sayi(hSeriN) + " sayı üst üste"; hIcerik.text = hSeri; hSeriW = hHap.CalcSize(hIcerik).x; }
+                float qw = hSeriW + 24 * u; Rect qr = new Rect(g.xMin + 12 * u, Mathf.Max(ay + 34 * u, ust + 114 * u), qw, 28 * u);   // duraklatma düğmesinin (üstten 58 + 48 pt) altında
+                Kutu(qr, H_ZEMIN); Yaz(qr, hSeri, hHap, mac.seri >= 4 ? H_LIME : H_YAZI);
             }
             if (mac.faz == Faz.Ralli && mac.ralliVurus >= RALLI_ESIK)
             {

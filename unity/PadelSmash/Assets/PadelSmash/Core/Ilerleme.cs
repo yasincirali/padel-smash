@@ -17,7 +17,8 @@ namespace PadelSmash.Core
     // renk: "#rrggbb" ya da null (saç rengi görünümde; "yok" aksesuarı). anahtar: görünümün anahtarı (saç mesh adı, aksesuar türü).
     public struct Esya { public Slot slot; public int id; public string ad; public int fiyat; public int kilitSeviye; public string renk; public string anahtar; }
 
-    public struct MacOdul { public bool kazandi; public int xp, jeton, yetenekPuan, seviyeJeton, yeniSeviye, gorevBitti; public bool gununIlki, seviyeAtladi, basamakAtladi; }
+    public struct MacOdul { public bool kazandi; public int xp, jeton, yetenekPuan, seviyeJeton, yeniSeviye, gorevBitti; public bool gununIlki, seviyeAtladi, basamakAtladi; public int galibiyetSerisi; public bool rekorRalli, rekorTamOrta, rekorSeri, rekorGalibiyet;
+        public int ozVurus, ozKazanan, ozTamOrta, ozRalli, ozSeri, ozBandeja, ozVibora, ozSmac; }   // maç özeti (GameRoot doldurur)
 
     public sealed class Ilerleme
     {
@@ -30,6 +31,10 @@ namespace PadelSmash.Core
         readonly int[] giyili = new int[SLOT_N];
         int basIlerleme;                           // geçerli basamaktaki galibiyet
         int sonGalibiyetGun = int.MinValue;        // günün ilk galibiyeti için
+        // Rekorlar (2026-12-13, yasin: "arcade eğlenceli de olsun"): maç başına en uzun ralli, en çok tam orta vuruş, en uzun sayı
+        // serisi; galibiyet serisi (şimdiki ve en iyi). Ödül vermez, yalnız maç sonunda "Yeni rekor" ve Oyna kartında seri yazar.
+        // "Yeni rekor" yalnız var olan bir rekor (> 0) geçilince: ilk maçta her sayı rekor olurdu, gürültü.
+        public int rekorRalli, rekorTamOrta, rekorSeri, galSeri, rekorGalSeri;
 
         // ---- Oyuncu seviyesi (tahmin, yasin onaylamadı) ----
         // Seviye 1→2 için 100 xp, her seviye +50. Galibiyet 50 xp, yenilgi 20: ilk seviyeler 2–3 maçta gelir, katalog kilitleri
@@ -234,7 +239,8 @@ namespace PadelSmash.Core
             mac++;
             if (kazandi)
             {
-                galibiyet++;
+                galibiyet++; galSeri++;
+                if (galSeri > rekorGalSeri) { o.rekorGalibiyet = rekorGalSeri > 0 && galSeri > 1; rekorGalSeri = galSeri; }
                 o.gununIlki = gunNo != sonGalibiyetGun; sonGalibiyetGun = gunNo;
                 o.xp = XP_GALIBIYET; o.jeton = JETON_GALIBIYET; o.yetenekPuan = PUAN_GALIBIYET + (o.gununIlki ? PUAN_GUNUN_ILKI : 0);
                 if (kariyer)
@@ -244,17 +250,28 @@ namespace PadelSmash.Core
                     { basamak++; basIlerleme = 0; kort = BasamakKort(basamak); o.basamakAtladi = true; }
                 }
             }
-            else { o.xp = XP_YENILGI; o.jeton = JETON_YENILGI; o.yetenekPuan = PUAN_YENILGI; }
+            else { o.xp = XP_YENILGI; o.jeton = JETON_YENILGI; o.yetenekPuan = PUAN_YENILGI; galSeri = 0; }
+            o.galibiyetSerisi = galSeri;
             jeton += o.jeton; yetenekPuan += o.yetenekPuan; xp += o.xp;
             while (xp >= XpHedef) { xp -= XpHedef; seviye++; o.seviyeAtladi = true; int sj = SeviyeOdul(seviye); o.seviyeJeton += sj; jeton += sj; }
             o.yeniSeviye = seviye;
             return o;
         }
 
+        // Maç içi rekorlar: GameRoot maç sonunda MacOzet'in sayılarıyla çağırır (MacBitti'den sonra, aynı ödül kaydına yazar).
+        public void Rekorla(ref MacOdul o, int ralli, int tamOrta, int seri)
+        {
+            if (ralli > rekorRalli) { o.rekorRalli = rekorRalli > 0; rekorRalli = ralli; }
+            if (tamOrta > rekorTamOrta) { o.rekorTamOrta = rekorTamOrta > 0; rekorTamOrta = tamOrta; }
+            if (seri > rekorSeri) { o.rekorSeri = rekorSeri > 0; rekorSeri = seri; }
+        }
+
         // ---- Kayıt ----
         // Biçim (sürüm 1): "PI1|seviye|xp|jeton|yp|mac|galibiyet|kort|basamak|basIlerleme|sonGun|y0,y1,y2,y3,y4|s0,s1,s2,s3|g0,g1,g2,g3"
         // s = sahiplik bit maskesi, g = giyili id. Bilinmeyen sürüm, eksik alan ya da bozuk sayı → güvenli varsayılan (yeni oyuncu);
-        // aralık dışı değer sınıra çekilir. Sürüm artarsa eski sürümü okuyan dal buraya eklenir (oyuncu ilerlemesi sıfırlanmasın).
+        // aralık dışı değer sınıra çekilir. 2026-12-13: isteğe bağlı 15. alan "rekorRalli,rekorTamOrta,rekorSeri,galSeri,rekorGalSeri";
+        // 14 alanlı eski kayıt okunur, rekorlar 0 başlar (sürüm aynı: eski uygulama 15 alanlı kaydı okuyamaz ama geri dönüş yok).
+        // Sürüm artarsa eski sürümü okuyan dal buraya eklenir (oyuncu ilerlemesi sıfırlanmasın).
         const string SURUM = "PI1";
         public string Kaydet()
         {
@@ -267,6 +284,8 @@ namespace PadelSmash.Core
             for (int i = 0; i < SLOT_N; i++) { if (i > 0) b.Append(','); b.Append(Yaz(sahip[i])); }
             b.Append('|');
             for (int i = 0; i < SLOT_N; i++) { if (i > 0) b.Append(','); b.Append(Yaz(giyili[i])); }
+            int[] rk = { rekorRalli, rekorTamOrta, rekorSeri, galSeri, rekorGalSeri };
+            b.Append('|'); for (int i = 0; i < rk.Length; i++) { if (i > 0) b.Append(','); b.Append(Yaz(rk[i])); }
             return b.ToString();
         }
 
@@ -276,7 +295,7 @@ namespace PadelSmash.Core
             {
                 if (string.IsNullOrEmpty(s)) return new Ilerleme();
                 var p = s.Split('|');
-                if (p.Length != 14 || p[0] != SURUM) return new Ilerleme();
+                if ((p.Length != 14 && p.Length != 15) || p[0] != SURUM) return new Ilerleme();
                 var r = new Ilerleme();
                 int v;
                 if (!Sayi(p[1], out v)) return new Ilerleme(); r.seviye = Sinir(v, 1, 9999);
@@ -298,6 +317,12 @@ namespace PadelSmash.Core
                     int tum = (1 << KATALOG[i].Length) - 1; r.sahip[i] = (v & tum) | 1;   // öğe 0 hep sahip; katalog dışı bit düşer
                     if (!Sayi(gs[i], out v)) return new Ilerleme();
                     r.giyili[i] = v >= 0 && v < KATALOG[i].Length && (r.sahip[i] & (1 << v)) != 0 ? v : 0;
+                }
+                if (p.Length == 15)
+                {   // rekorlar bozuksa yalnız rekorlar sıfır kalır (ilerleme silinmez)
+                    var rs = p[14].Split(','); int[] rk = new int[5]; bool iyi = rs.Length == 5;
+                    for (int i = 0; iyi && i < 5; i++) { if (!Sayi(rs[i], out v)) iyi = false; else rk[i] = Sinir(v, 0, 100000); }
+                    if (iyi) { r.rekorRalli = rk[0]; r.rekorTamOrta = rk[1]; r.rekorSeri = rk[2]; r.rekorGalSeri = Math.Max(rk[3], rk[4]); r.galSeri = Math.Min(rk[3], r.galibiyet); }
                 }
                 return r;
             }

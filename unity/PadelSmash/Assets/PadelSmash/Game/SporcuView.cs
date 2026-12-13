@@ -277,6 +277,16 @@ namespace PadelSmash.Game
             float k = s.sw > 0 || tampon ? 0 : hazirlik ? Smooth((kalan - DON_TEMAS0) / (DON_TEMAS1 - DON_TEMAS0)) : 1;
             bool ustten = mac.alan == i && (s.hazir == Vurus.Bandeja || s.hazir == Vurus.Vibora || s.hazir == Vurus.Remate);
             AyakIsi(s, dt, k, ustten);
+            // Sayı sevinci (2026-12-13, yasin: "gerçekçilik korunsun ama arcade eğlenceli de olsun"): sayıyı kendi vuruşuyla kazanan
+            // sporcu (Core Mac.SonVuran, kazanan çiftte) sayı arasının başında bir kez "jump" oynar; gerçek padelde de kazanan vuruştan
+            // sonra kısa sevinç olur. Rakibin hatasıyla gelen sayıda sevinen yok (vuran kaybeden çiftte). Yerinde klip olduğu için
+            // yürürken oynamaz (ayak kaymasın); oyun mantığına dokunmaz, yalnız görünüm.
+            if (mac.sayiNo != sevincNo)
+            {
+                sevincNo = mac.sayiNo;
+                sevincT = (mac.faz == Faz.Ara || mac.faz == Faz.Bitti) && mac.sonKazanan == s.taraf && mac.SonVuran == i && durum.ContainsKey("jump") ? 0 : -1;
+            }
+            else if (sevincT >= 0) { sevincT += dt; if (sevincT > SEVINC_SN || (mac.faz != Faz.Ara && mac.faz != Faz.Bitti)) sevincT = -1; }
             // Nişan: vuruşta (ve tamponda bekleyen vuruşun hazırlığında) gövde istenen hedefe doğru döner; açı kısılır ve sınırlanır
             // ki temas pozu topun yanından kopmasın. Takipte söner. Kendi çerçevede (+ sağ), donus ile aynı işaret.
             float nh = 0;
@@ -325,6 +335,7 @@ namespace PadelSmash.Game
                     ad = hz; es = hz2; esM = hm; t = tt - kalan; altIzin = true;
                     kv = hv; kTers = hters; kDuvar = mac.planDuvar; cx = mac.planX; cy = mac.planY; cz = mac.planZ; kaymaW = Smooth(1 - kalan / KAYMA_ON);
                 }
+                else if (sevincT >= 0 && vAn < SPLIT_V) { ad = "jump"; t = Mathf.Min(sevincT, Uzunluk("jump")); }
                 // servis duruşu (yan dönük, top sol elde) yalnız dururken: yerine yürüyen servisçi eskiden bu donuk pozla kayıyordu
                 else if (mac.faz == Faz.ServisBekle && i == mac.servisci && !yuru && durum.ContainsKey("p_servis")) { ad = "p_servis"; t = .12f * Uzunluk(ad); }
                 // split yerinde sıçramadır: gövde SPLIT_V'den hızlı gidiyorsa adım atılır (eskiden 1,2 m/s'ye kadar split pozunda kayıyordu)
@@ -483,6 +494,7 @@ namespace PadelSmash.Game
         static bool ayakOlculdu; static string ayakOlcTani = "";
         readonly Dictionary<string, AnimationState> altDurum = new Dictionary<string, AnimationState>();
 
+        int sevincNo = -1; float sevincT = -1; const float SEVINC_SN = 1f;   // sayı arası 1,1 sn: sevinç biter, servise hazırlık başlar
         float qx = float.NaN, qy, svx, svy, vAn, yuruAltT, ayakSure, adayT, donus, donusAyak, altW; bool yuru, isin; int donSektor;
         string ayakKlip, adayAd, altKlip;
 
