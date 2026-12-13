@@ -795,9 +795,23 @@ namespace PadelSmash.Core
             float zor = HizZor() + (uz ? .45f : 0) + planBaski * .8f + (kural.sek == 0 && top.z < .7f ? .5f : 0) + (kural.duvarSonrasi ? .2f : 0);
             zor = Math.Max(0, zor - zy * .5f);
             if (R01() < (Clamp((planBaski - .5f - BASKI_ESIK) * 1.5f, 0, .75f) + (1 - a.beceri) * .04f) * (1 - zy)) { iskaI = alan; alan = -1; return; }
-            float sapma = .2f + (1 - a.beceri) * (.6f + zor) + zor * .2f;
+            float sapma = .2f + (1 - a.beceri) * (.6f + zor) + zor * .2f + TurRiski(a, tur);
             if (R01() < (1 - a.beceri) * (.08f + zor * .2f)) sapma += 1.4f;
             Vur(a, tur, tx, ty, saldir ? 1.1f : 1f, sapma, Isabet.Iyi);
+        }
+
+        // Güçlü vuruşun bedeli (2026-12-13, ML ölçümü e8): eğitilen model (e7) kararlarının %66'sında sert vuruş seçti ve kural
+        // YZ'sine karşı sayıların %78'ini aldı; YZ'de tür hata payını değiştirmiyordu, güç bedavaydı. Kural YZ'sine de uygulamak
+        // denendi (botmac tam): her sert/smaç/víboraya .35/.15/.1 acemi kilidini kırdı (10,6 < 11), yalnız diz altı sert vuruşa .5
+        // de kırdı (10,7). Kural YZ'si sert vuruşu zaten durumdan seçtiği için bedel yalnız dış beynin seçimine uygulanır; oyunun
+        // ve kural YZ'sinin davranışı değişmez. Dipten (fileye > 6 m) daha yüksek: cam sert topu geri getirir.
+        public static float RISK_SERT = .35f, RISK_SMAC = .15f, RISK_VIBORA = .1f;
+        bool beyinSecti;
+        float TurRiski(Sporcu a, Vurus t)
+        {
+            if (!beyinSecti) return 0;
+            float r = t == Vurus.Sert ? RISK_SERT : t == Vurus.Remate ? RISK_SMAC : t == Vurus.Vibora ? RISK_VIBORA : 0;
+            return r * (1.3f - a.beceri) * (Math.Abs(top.y) > FILE_ONU ? 1.3f : .8f);
         }
 
         // Gövdeye gelen top (2026-12-12, GovdeDenetle): erişimdeki YZ raketini topun önüne koyar (refleks vole/blok). Plan bu sporcunun
@@ -810,7 +824,7 @@ namespace PadelSmash.Core
             if (R01() < (1 - a.beceri) * REFLEKS_ISKA) return; RefleksN++;
             Vurus tur; float tx, ty; YzSec(a, false, out tur, out tx, out ty);
             float zor = HizZor() + .45f + .8f + (kural.sek == 0 && top.z < .7f ? .5f : 0);
-            Vur(a, tur, tx, ty, 1f, .2f + (1 - a.beceri) * (.6f + zor) + zor * .2f, Isabet.Iyi);
+            Vur(a, tur, tx, ty, 1f, .2f + (1 - a.beceri) * (.6f + zor) + zor * .2f + TurRiski(a, tur), Isabet.Iyi);
         }
 
         // Dış YZ beyni (2026-12-13, yasin "ml-agents ekleyelim"; rapor /mnt/project-files/padel/arge/ml-agents.md): YZ vuruş
@@ -842,7 +856,8 @@ namespace PadelSmash.Core
 
         void YzSec(Sporcu a, bool saldir, out Vurus tur, out float tx, out float ty)
         {
-            if (beyin != null) { int i = 0; while (i < 3 && s[i] != a) i++; if (beyin.Sec(this, i, saldir, out tur, out tx, out ty) && BolgedeGecerli(tur)) return; }
+            beyinSecti = false;
+            if (beyin != null) { int i = 0; while (i < 3 && s[i] != a) i++; if (beyin.Sec(this, i, saldir, out tur, out tx, out ty) && BolgedeGecerli(tur)) { beyinSecti = true; return; } }
             int rt = 1 - a.taraf; bool rakipFilede = filede[rt]; float ys = -YSign(a.taraf);   // hedef yarının y işareti
             float yf = Math.Abs(top.y), z = top.z, r = R01(); bool vole = kural.sek == 0;
             // Hedef x: rakiplerin arası (orta) ya da köşe; biraz da kişiye (ayağına).
