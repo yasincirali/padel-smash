@@ -1,0 +1,16 @@
+PadelOlcum: model yüklendi
+PadelOlcum: maç 20, model maç kazandı %95, sayı %66 (337/510), sayı başı vuruş 5.7, sayı başı cam 1.89
+PadelOlcum: maç 40, model maç kazandı %97, sayı %66 (702/1051), sayı başı vuruş 5.6, sayı başı cam 1.88
+PadelOlcum: maç 60, model maç kazandı %95, sayı %65 (1058/1618), sayı başı vuruş 5.5, sayı başı cam 1.80
+PadelOlcum: maç 80, model maç kazandı %95, sayı %64 (1442/2220), sayı başı vuruş 5.5, sayı başı cam 1.81
+PadelOlcum: maç 100, model maç kazandı %96, sayı %64 (1829/2815), sayı başı vuruş 5.5, sayı başı cam 1.80
+PadelOlcum: maç 120, model maç kazandı %96, sayı %64 (2216/3437), sayı başı vuruş 5.6, sayı başı cam 1.82
+PadelOlcum: maç 140, model maç kazandı %96, sayı %64 (2591/4029), sayı başı vuruş 5.6, sayı başı cam 1.82
+PadelOlcum: maç 160, model maç kazandı %96, sayı %64 (2935/4531), sayı başı vuruş 5.6, sayı başı cam 1.82
+PadelOlcum: maç 180, model maç kazandı %96, sayı %64 (3320/5124), sayı başı vuruş 5.6, sayı başı cam 1.82
+PadelOlcum: maç 200, model maç kazandı %96, sayı %64 (3688/5693), sayı başı vuruş 5.5, sayı başı cam 1.83
+PadelOlcum: seçim Drive 6259 Sert 4578 Chiquita 314 Globo 2 Volea 1311 Dejada 513 Bandeja 94 Vibora 1256 Remate 7 Bajada 1
+PadelOlcum: hedef ort |x| 1.09 m, fileden derinlik 5.52 m
+PadelOlcum: modelin kazandığı sayının nedeni CiftSekme 2926 File 318 Aut 17 DuvarDogrudan 159 KendiTeli 2 KendiZemini 27 TopOyuncuya 239
+PadelOlcum: kazandıran son vuruş Drive 1049 Sert 665 Chiquita 192 Globo 0 Volea 556 Dejada 265 Bandeja 6 Vibora 377 Remate 0 Bajada 1
+model e13
