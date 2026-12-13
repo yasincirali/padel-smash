@@ -148,6 +148,7 @@ namespace PadelSmash.Game
                 Vector3 ileri = Vector3.Cross(saga, yukari); ileri.y = 0;
                 if (ileri.sqrMagnitude > 1e-6f) model.localRotation = Quaternion.Inverse(Quaternion.LookRotation(ileri.normalized, Vector3.up)) * model.localRotation;
             }
+            basK = bas; if (bas != null) basEksen = Quaternion.Inverse(bas.rotation) * yon.forward;   // ön düzeltmesinden sonra, hazır duruşta
             RaketKur(pivot != null ? pivot : el, kafaR, sapR);
             string ayakTani = AyakKur();
             Tani ="oyuncak · klip " + (durumlar != null ? durumlar.Length : 0) + " · açık parça " + acik + " · saç " + (sacBulundu ? sac : "YOK") + " · raket " + (kafaR != null && sapR != null ? "eksen ölçüldü" : "varsayılan eksen") + (bas == null || sol == null || sag == null ? " · ÖN YÖNÜ ÖLÇÜLEMEDİ" : "") + " · " + ayakTani;
@@ -394,7 +395,35 @@ namespace PadelSmash.Game
                         + " temasZ " + s.temasZ.ToString("0.00", ci) + " govde_top " + Mathf.Sqrt((s.temasX - s.x) * (s.temasX - s.x) + (s.temasY - s.y) * (s.temasY - s.y)).ToString("0.00", ci)
                         + (s.insan && !mac.ayar.insanBot ? " oyuncu" : " yz"); }
             }
+            BasTakip(mac, s, gdt >= 0 ? gdt : dt);
             sonSw = s.sw;
+        }
+
+        // Baş topu izler (2026-12-13, tenis SporcuView.BasTakip 2026-12-13'ün padel karşılığı; yasin: "hareketler ... tenis ve padele
+        // uygun olmalı"). Klip baş kemiğini gövdeyle birlikte ileri bakar bırakıyordu; padelde top camdan döndüğünde oyuncu başını
+        // çevirip izler. Ornekle her karede klibi yeniden örneklediği için ek dönüş birikmez. Fark klibin o anki baş yönünden ölçülür:
+        // yatay ±BAS_YAW, dikey −BAS_ASAGI..+BAS_YUKARI, BAS_W ağırlık; top arkadaysa (|fark| > BAS_ARKA) ya da ölüyse bakış karşıdaki
+        // oyuncuya döner. Üstel süzgeç (BAS_SUZ): titremez. Görünüm yalnız; Core değişmez.
+        const float BAS_YAW = 55f, BAS_YUKARI = 45f, BAS_ASAGI = 30f, BAS_ARKA = 120f, BAS_W = .7f, BAS_SUZ = 10f;
+        Transform basK; float basYaw, basPitch; Vector3 basEksen;
+        void BasTakip(Mac mac, Sporcu s, float dt)
+        {
+            if (basK == null || transform.parent == null) return;
+            Vector3 hedefK;
+            if (mac.kural.canli || mac.faz == Faz.ServisBekle) hedefK = Kit.W(mac.top.x, mac.top.y, mac.top.z);
+            else { var o = mac.s[(1 - s.taraf) * 2 + s.no]; hedefK = Kit.W(o.x, o.y, 1.6f); }
+            Vector3 hedef = transform.parent.TransformPoint(hedefK);
+            Vector3 up = yon.up, f = basK.rotation * basEksen, d = hedef - basK.position;
+            Vector3 fy = Vector3.ProjectOnPlane(f, up), dy = Vector3.ProjectOnPlane(d, up);
+            if (fy.sqrMagnitude < 1e-6f || dy.sqrMagnitude < 1e-6f) return;
+            float yaw = Vector3.SignedAngle(fy, dy, up);
+            float pitch = Mathf.Atan2(Vector3.Dot(d, up), dy.magnitude) * Mathf.Rad2Deg - Mathf.Atan2(Vector3.Dot(f, up), fy.magnitude) * Mathf.Rad2Deg;
+            if (Mathf.Abs(yaw) > BAS_ARKA) { yaw = 0f; pitch = 0f; }
+            yaw = Mathf.Clamp(yaw, -BAS_YAW, BAS_YAW); pitch = Mathf.Clamp(pitch, -BAS_ASAGI, BAS_YUKARI);
+            float k = dt > 0f ? 1f - Mathf.Exp(-BAS_SUZ * dt) : 0f;
+            basYaw += (yaw - basYaw) * k; basPitch += (pitch - basPitch) * k;
+            Vector3 sag = Vector3.Cross(up, fy.normalized);
+            basK.rotation = Quaternion.AngleAxis(basYaw * BAS_W, up) * Quaternion.AngleAxis(-basPitch * BAS_W, sag) * basK.rotation;
         }
         string simdiEs, oncekiEs; float simdiEsT, simdiEsM, oncekiEsT, oncekiEsM;
 

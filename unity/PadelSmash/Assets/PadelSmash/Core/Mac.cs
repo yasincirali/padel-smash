@@ -957,6 +957,26 @@ namespace PadelSmash.Core
             return sw.speed > KAYDIR_HIZLI ? Jest.Hizli : sw.speed < KAYDIR_YAVAS ? Jest.Yavas : Jest.Orta;
         }
 
+        // Kaydırma tablosu tek kaynak (2026-12-13, yasin: "tek elle oynanabilirlik, tüm vuruş tiplerini bir şekilde yapabilmek ve
+        // bunu tutarlı şekilde yapmak, muhteşem vuruşu nasıl yapacağını bilebilmeli oyuncu"). Yukarıdaki tablo eskiden yalnız
+        // KaydirmaPlani'nin switch'indeydi; oyuncuya gösterilen vuruş rehberi (Game/UI/MenuRehber) elle yazılsa tablo değişince
+        // yalan söylerdi. Şimdi tür ve kesik bayrağı yalnız buradan: plan da rehber de bunu çağırır, core_test (KaydirmaTest.Tablo)
+        // bu fonksiyonu gerçek vuruşla aynı beklenen tabloya karşı sınar. camYuksek: cam sonrası ve top > 1,5 m (bajada koşulu).
+        public enum VurusBolge { FileOnu, Dip, BasUstu }
+        public static Vurus TabloTuru(Jest j, VurusBolge b, bool camYuksek, bool rakipFilede, out bool kesik)
+        {
+            kesik = false; bool ust = b == VurusBolge.BasUstu, on = b == VurusBolge.FileOnu;
+            switch (j)
+            {
+                case Jest.Dokunus: return ust ? Vurus.Bandeja : on ? Vurus.Blok : rakipFilede ? Vurus.Globo : Vurus.Drive;
+                case Jest.Asagi: return ust || on ? Vurus.Dejada : Vurus.Chiquita;
+                case Jest.Kavis: if (ust) return Vurus.Vibora; kesik = true; return on ? Vurus.Volea : Vurus.Drive;
+                case Jest.Hizli: return ust ? (camYuksek ? Vurus.Bajada : Vurus.Remate) : on ? Vurus.Volea : (camYuksek ? Vurus.Bajada : Vurus.Sert);
+                case Jest.Yavas: return ust ? Vurus.Bandeja : on ? Vurus.Volea : Vurus.Globo;
+                default: return ust ? Vurus.Bandeja : on ? Vurus.Volea : Vurus.Drive;
+            }
+        }
+
         // Kaydırmadan plan (tür, hedef, güç). Canlı önizleme ve gerçek vuruş aynı fonksiyonu kullanır.
         public AtisPlani KaydirmaPlani(Kaydirma sw)
         {
@@ -965,25 +985,16 @@ namespace PadelSmash.Core
             bool ust = z > BAS_USTU_Z, on = !ust && vole && yf < FILE_ONU;
             float hizliGuc = Clamp(1f + (sp - KAYDIR_HIZLI) * .2f, 1f, 1.15f);   // hızlı kaydırmanın gücü (eski .85 tabanı kalktı: hızlı = hep sert)
             float derin;
+            // Tür ve kesik tek kaynaktan (TabloTuru; vuruş rehberi aynı fonksiyondan çizilir). Burada yalnız güç ve güvenli bayrağı.
+            bool kes; p.tur = TabloTuru(p.jest, ust ? VurusBolge.BasUstu : on ? VurusBolge.FileOnu : VurusBolge.Dip, cam && z > 1.5f, rakipFilede, out kes); p.kesik = kes;
             switch (p.jest)
             {
-                case Jest.Dokunus:
-                    p.guvenli = true;
-                    p.tur = ust ? Vurus.Bandeja : on ? Vurus.Blok : rakipFilede ? Vurus.Globo : Vurus.Drive; break;
-                case Jest.Asagi:
-                    p.tur = ust || on ? Vurus.Dejada : Vurus.Chiquita; break;
-                case Jest.Kavis:
-                    if (ust) p.tur = Vurus.Vibora;
-                    else { p.tur = on ? Vurus.Volea : Vurus.Drive; p.kesik = true; p.guc = on ? .95f : .9f; }
-                    break;
-                case Jest.Hizli:
-                    p.tur = ust ? (cam ? Vurus.Bajada : Vurus.Remate) : on ? Vurus.Volea : (cam && z > 1.5f ? Vurus.Bajada : Vurus.Sert);
-                    p.guc = on ? hizliGuc * 1.1f : hizliGuc; break;
-                case Jest.Yavas:
-                    p.tur = ust ? Vurus.Bandeja : on ? Vurus.Volea : Vurus.Globo;
-                    if (on) p.guc = .7f; break;   // derin vole: yavaş ve yay çizerek arkaya (≈12 m/s), rakibi geri iter
+                case Jest.Dokunus: p.guvenli = true; break;
+                case Jest.Asagi: break;
+                case Jest.Kavis: if (!ust) p.guc = on ? .95f : .9f; break;
+                case Jest.Hizli: p.guc = on ? hizliGuc * 1.1f : hizliGuc; break;
+                case Jest.Yavas: if (on) p.guc = .7f; break;   // derin vole: yavaş ve yay çizerek arkaya (≈12 m/s), rakibi geri iter
                 default:
-                    p.tur = ust ? Vurus.Bandeja : on ? Vurus.Volea : Vurus.Drive;
                     // Orta bandın içinde de kaydırma hızı topun hızını sürekli ayarlar (2026-12-10, yasin "vuruş hızına göre
                     // aksiyonlar"; Birdie clear'inin derinliği gibi): .75 px/ms → ×.92, 1,7 px/ms → ×1,04. Bant sınırında tür değişir.
                     p.guc = ORTA_GUC_ALT + (ORTA_GUC_UST - ORTA_GUC_ALT) * Clamp((sp - KAYDIR_YAVAS) / (KAYDIR_HIZLI - KAYDIR_YAVAS), 0, 1);

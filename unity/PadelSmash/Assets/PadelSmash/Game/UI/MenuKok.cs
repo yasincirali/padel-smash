@@ -96,6 +96,7 @@ namespace PadelSmash.Game
             }
             sonucKatman = Sabit("pk-sonuc", kok); sonucKatman.style.display = DisplayStyle.None;
             kariyerKatman = Y("pk-katman", kok); kariyerKatman.AddToClassList("pk-kariyer"); kariyerKatman.AddToClassList("pk-gecis"); kariyerKatman.style.display = DisplayStyle.None;
+            DurakKur(r);   // maç içi duraklatma katmanı (MenuDurak.cs), kökten ayrı: kok maçta gizli
             kuruldu = true; kirli = true; SayfaAc(aktif, false);
         }
 
@@ -131,6 +132,7 @@ namespace PadelSmash.Game
                 sonGorunur = gor; kok.style.display = gor ? DisplayStyle.Flex : DisplayStyle.None;
                 if (gor) { kirli = true; sahneAninda = true; bool az = HareketAzalt; if (az != sonAzalt) { sonAzalt = az; kok.EnableInClassList("az-hareket", az); } }
             }
+            DurakGuncelle();
             if (!gor) { parmak = -2; return; }
             if (d != sonDurum)
             {

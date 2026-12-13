@@ -1,4 +1,16 @@
-On altıncı deneme sürümü. Rakip ve ortak file önündeyken ortayı daha iyi kapatıyor: ortaya atılan düz top artık kolay sayı değil, ralliler uzar. Rakibe ortadan ve kenardan birkaç top atıp hangisinin daha zor döndüğüne bak. Aşağıdakiler önceki sürümlerden.
+On yedinci deneme sürümü: tek elle bütün vuruşlar ve mükemmel vuruşun nasıl yapıldığı. Aşağıdakiler önceki sürümlerden.
+
+Bu sürümde ne denemeli:
+L. Oyna sayfasında yeni "Vuruşlar" kartı: altı hareket, hangi yerde hangi vuruş olduğu tablosu ve mükemmel vuruşun tarifi. Okuduktan sonra her vuruşu maçta yapabildin mi?
+M. Maçta sol üstte duraklatma düğmesi: Devam, Vuruş rehberi ve Maçtan çık. Android geri tuşu da duraklatır.
+N. Kaydırırken parmağının izi ekranda çizilir. Rengi oyunun hareketi nasıl anladığını gösterir, vuruşun adı oyuncunun üstünde yazar.
+O. Öğreticiye beşinci adım: mükemmel vuruş. Halka limonken altın halkadan kaydır.
+P. Koç ipuçları: baş üstü top, camdan dönen top, rakipler filedeyken ve file önünde kısa top için birer kez kısa ipucu çıkar.
+R. Altın puan, set puanı, maç puanı ve break puanı skorun altında yazar.
+S. Yardım seçimi Vuruşlar sayfasında: Yardımlı, Yarı yardımlı ya da Pro. Sonraki maçtan geçerli.
+T. Oyuncuların başı topu izliyor. Top camdan dönerken başlarını çeviriyorlar mı?
+
+Önceki sürüm: On altıncı deneme sürümü. Rakip ve ortak file önündeyken ortayı daha iyi kapatıyor: ortaya atılan düz top artık kolay sayı değil, ralliler uzar. Rakibe ortadan ve kenardan birkaç top atıp hangisinin daha zor döndüğüne bak. Aşağıdakiler önceki sürümlerden.
 
 Ne değişti, ne denemeli:
 J. Alt çubukta yeni "Market" sekmesi: üç set var. Bir sete dokun, karakterin üstünde dene; set olarak almak tek tek almaktan ucuz.
