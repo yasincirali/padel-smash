@@ -1,0 +1,66 @@
+{
+    "Padel": {
+        "checkpoints": [
+            {
+                "steps": 4199999,
+                "file_path": "ml-sonuc/padel/Padel/Padel-4199999.onnx",
+                "reward": 0.0,
+                "creation_time": 1797193997.043966,
+                "auxillary_file_paths": [
+                    "ml-sonuc/padel/Padel/Padel-4199999.pt"
+                ]
+            },
+            {
+                "steps": 4299998,
+                "file_path": "ml-sonuc/padel/Padel/Padel-4299998.onnx",
+                "reward": 0.0,
+                "creation_time": 1797195294.5520654,
+                "auxillary_file_paths": [
+                    "ml-sonuc/padel/Padel/Padel-4299998.pt"
+                ]
+            },
+            {
+                "steps": 4399998,
+                "file_path": "ml-sonuc/padel/Padel/Padel-4399998.onnx",
+                "reward": 0.0,
+                "creation_time": 1797196590.6406908,
+                "auxillary_file_paths": [
+                    "ml-sonuc/padel/Padel/Padel-4399998.pt"
+                ]
+            },
+            {
+                "steps": 4499999,
+                "file_path": "ml-sonuc/padel/Padel/Padel-4499999.onnx",
+                "reward": 0.0,
+                "creation_time": 1797197897.4107835,
+                "auxillary_file_paths": [
+                    "ml-sonuc/padel/Padel/Padel-4499999.pt"
+                ]
+            },
+            {
+                "steps": 4581247,
+                "file_path": "ml-sonuc/padel/Padel/Padel-4581247.onnx",
+                "reward": 0.0,
+                "creation_time": 1797198968.0071666,
+                "auxillary_file_paths": [
+                    "ml-sonuc/padel/Padel/Padel-4581247.pt"
+                ]
+            }
+        ],
+        "elo": 828.4373824501582,
+        "final_checkpoint": {
+            "steps": 4581247,
+            "file_path": "ml-sonuc/padel/Padel.onnx",
+            "reward": 0.0,
+            "creation_time": 1797198968.0071666,
+            "auxillary_file_paths": [
+                "ml-sonuc/padel/Padel/Padel-4581247.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.2.0.dev0",
+        "torch_version": "2.8.0+cpu"
+    }
+}
