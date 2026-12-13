@@ -91,6 +91,7 @@ namespace PadelSmash.Game
             Bagla(kart, () => { Titresim.Cal(Hap.Hafif, .3f); KariyerAc(true); });
 
             BugunKart(alt);
+            RehberKart(alt);   // 2026-12-13: vuruş rehberi (MenuRehber.cs)
             alt.Add(Dugme("Oyna", () => root.Oyna(), true));
 
             // çevrim içi: tek bilgi satırı, basılamaz (rehber A9); ne geleceğini söyler, bozuk düğme gibi durmaz
@@ -277,6 +278,7 @@ namespace PadelSmash.Game
             kariyerKatman.Clear();
             if (katman == 1) { GunlukKur(il); return; }
             if (katman == 2) { SeviyeKur(il); return; }
+            if (katman == 3) { RehberKur(); return; }
             int b = il.basamak, n = Ilerleme.BasamakSayisi;
             var bas = Sabit("pk-baslik", kariyerKatman); bas.AddToClassList("pk-sutun");
             bas.Add(GeriDugme(() => KariyerKapat(true)));
