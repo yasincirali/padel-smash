@@ -83,6 +83,7 @@ namespace PadelSmash.Egitim
                     if (olcum && o.tur == Ev.Vurus) sonVurus = mac.s[o.kim].taraf == modelTaraf ? Array.IndexOf(TURLER, o.vurus) : -1;
                     if (o.tur != Ev.Sayi || o.kim < 0 || o.kim > 1) continue;
                     if (olcum && o.kim == modelTaraf && sonVurus >= 0) bitiren[sonVurus]++;
+                    if (olcum && o.kim == modelTaraf) neden[(int)o.neden]++;
                     if (olcum) { sayiK[o.kim == modelTaraf ? 0 : 1]++; ralliTop += (int)o.a; olcumSayi++; }
                     grup[o.kim].AddGroupReward(1f); grup[1 - o.kim].AddGroupReward(-1f);
                     grup[0].EndGroupEpisode(); grup[1].EndGroupEpisode();
@@ -103,13 +104,13 @@ namespace PadelSmash.Egitim
             if (!a.karar) return false;   // eylem gelmediyse (iletişim yok ve sezgisel kapalı) kural YZ'si seçer
             // Ajanın bakışı: kendi yarısı y < 0, sağ x > 0. Taraf 1 için 180° döndürülür.
             float don = m.s[i].taraf == 0 ? 1f : -1f;
-            tur = TURLER[a.tur]; if (olcum) secim[a.tur]++;
+            tur = TURLER[a.tur]; if (olcum) { secim[a.tur]++; hedefX += Mathf.Abs(Mathf.Clamp(a.cx, -1f, 1f)) * 4.5f; hedefY += 1.5f + (Mathf.Clamp(a.cy, -1f, 1f) + 1f) * .5f * 8.3f; hedefN++; }
             tx = don * Mathf.Clamp(a.cx, -1f, 1f) * 4.5f;
             ty = don * (1.5f + (Mathf.Clamp(a.cy, -1f, 1f) + 1f) * .5f * 8.3f);   // karşı yarıda fileden 1,5–9,8 m
             return true;
         }
 
-        int macKazanModel; readonly int[] secim = new int[TURLER.Length], bitiren = new int[TURLER.Length];
+        int macKazanModel; float hedefX, hedefY; int hedefN; readonly int[] neden = new int[32]; readonly int[] secim = new int[TURLER.Length], bitiren = new int[TURLER.Length];
         void OlcumMacBitti()
         {
             olcumMac++; if (mac.skor.MacKazanan == modelTaraf) macKazanModel++;
@@ -123,6 +124,8 @@ namespace PadelSmash.Egitim
                 if (olcumMac >= OLCUM_MAC)
                 {   // modelin tür seçimi ve sayıyı kazandıran son vuruşu (rakip hatası dahil): hangi açığı kullandığı buradan okunur
                     r += "\nPadelOlcum: seçim"; for (int k = 0; k < TURLER.Length; k++) r += " " + TURLER[k] + " " + secim[k];
+                    r += "\nPadelOlcum: hedef ort |x| " + (hedefX / Mathf.Max(1, hedefN)).ToString("0.00") + " m, fileden derinlik " + (hedefY / Mathf.Max(1, hedefN)).ToString("0.00") + " m";
+                    r += "\nPadelOlcum: modelin kazandığı sayının nedeni"; for (int k = 0; k < 16; k++) if (neden[k] > 0) r += " " + (Neden)k + " " + neden[k];
                     r += "\nPadelOlcum: kazandıran son vuruş"; for (int k = 0; k < TURLER.Length; k++) r += " " + TURLER[k] + " " + bitiren[k];
                 }
                 Debug.Log(r);
