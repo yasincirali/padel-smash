@@ -1,0 +1,12 @@
+PadelOlcum: model yüklendi
+PadelOlcum: maç 20, model maç kazandı %100, sayı %84 (325/384), sayı başı vuruş 4.1, sayı başı cam 1.57
+PadelOlcum: maç 40, model maç kazandı %100, sayı %85 (646/754), sayı başı vuruş 4.0, sayı başı cam 1.54
+PadelOlcum: maç 60, model maç kazandı %100, sayı %85 (969/1136), sayı başı vuruş 3.9, sayı başı cam 1.51
+PadelOlcum: maç 80, model maç kazandı %100, sayı %85 (1289/1514), sayı başı vuruş 3.9, sayı başı cam 1.49
+PadelOlcum: maç 100, model maç kazandı %100, sayı %85 (1611/1884), sayı başı vuruş 3.9, sayı başı cam 1.49
+PadelOlcum: maç 120, model maç kazandı %100, sayı %85 (1931/2261), sayı başı vuruş 3.9, sayı başı cam 1.48
+PadelOlcum: maç 140, model maç kazandı %100, sayı %85 (2253/2622), sayı başı vuruş 3.9, sayı başı cam 1.50
+PadelOlcum: maç 160, model maç kazandı %100, sayı %85 (2573/2998), sayı başı vuruş 3.9, sayı başı cam 1.49
+PadelOlcum: maç 180, model maç kazandı %100, sayı %85 (2893/3368), sayı başı vuruş 3.9, sayı başı cam 1.49
+PadelOlcum: maç 200, model maç kazandı %100, sayı %86 (3219/3734), sayı başı vuruş 4.0, sayı başı cam 1.49
+model e4
