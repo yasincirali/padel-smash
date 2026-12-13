@@ -1,0 +1,14 @@
+PadelOlcum: model yüklendi
+PadelOlcum: maç 20, model maç kazandı %100, sayı %79 (332/416), sayı başı vuruş 4.5, sayı başı cam 1.98
+PadelOlcum: maç 40, model maç kazandı %100, sayı %80 (658/819), sayı başı vuruş 4.4, sayı başı cam 1.92
+PadelOlcum: maç 60, model maç kazandı %100, sayı %78 (987/1255), sayı başı vuruş 4.4, sayı başı cam 1.84
+PadelOlcum: maç 80, model maç kazandı %100, sayı %78 (1322/1685), sayı başı vuruş 4.4, sayı başı cam 1.80
+PadelOlcum: maç 100, model maç kazandı %100, sayı %78 (1649/2090), sayı başı vuruş 4.4, sayı başı cam 1.79
+PadelOlcum: maç 120, model maç kazandı %100, sayı %78 (1978/2509), sayı başı vuruş 4.4, sayı başı cam 1.81
+PadelOlcum: maç 140, model maç kazandı %100, sayı %78 (2309/2931), sayı başı vuruş 4.4, sayı başı cam 1.82
+PadelOlcum: maç 160, model maç kazandı %100, sayı %79 (2629/3326), sayı başı vuruş 4.5, sayı başı cam 1.82
+PadelOlcum: maç 180, model maç kazandı %100, sayı %78 (2955/3743), sayı başı vuruş 4.4, sayı başı cam 1.80
+PadelOlcum: maç 200, model maç kazandı %100, sayı %79 (3278/4138), sayı başı vuruş 4.4, sayı başı cam 1.81
+PadelOlcum: seçim Drive 5027 Sert 631 Chiquita 287 Globo 1 Volea 474 Dejada 528 Bandeja 43 Vibora 1034 Remate 35 Bajada 0
+PadelOlcum: kazandıran son vuruş Drive 1634 Sert 114 Chiquita 171 Globo 0 Volea 208 Dejada 341 Bandeja 12 Vibora 481 Remate 0 Bajada 0
+model e9
