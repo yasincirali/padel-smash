@@ -15,6 +15,9 @@ on:
       sifirdan:
         description: "Kayıttan devam etme, sıfırdan başla (true/false)"
         default: "false"
+      olcum:
+        description: "Eğitme, ölç: ml-sonuc'taki son modeli kural YZ'sine karşı 200 maç oynat (true/false)"
+        default: "false"
 
 concurrency:
   group: ml-egitim
@@ -45,6 +48,16 @@ jobs:
           jq --arg u "https://github.com/Unity-Technologies/ml-agents.git?path=com.unity.ml-agents#$MLA_SHA" '.dependencies["com.unity.ml-agents"]=$u' $M > /tmp/m.json && mv /tmp/m.json $M
           echo "-define:PADEL_ML" > unity/PadelSmash/Assets/csc.rsp
           cat $M
+
+      - name: Ölçüm için son modeli al
+        if: inputs.olcum == 'true'
+        run: |
+          git fetch -q origin ml-sonuc
+          D=$(git ls-tree --name-only origin/ml-sonuc | grep '^e' | sort -V | while read d; do git cat-file -e origin/ml-sonuc:$d/Padel.onnx 2>/dev/null && echo $d; done | tail -1)
+          echo "model: $D" ; echo "MODEL_D=$D" >> $GITHUB_ENV
+          mkdir -p unity/PadelSmash/Assets/PadelSmash/Resources/ml
+          git show origin/ml-sonuc:$D/Padel.onnx > unity/PadelSmash/Assets/PadelSmash/Resources/ml/Padel.onnx
+          ls -la unity/PadelSmash/Assets/PadelSmash/Resources/ml
 
       - name: Unity Library önbelleği (geri yükle)
         uses: actions/cache/restore@v4
@@ -77,11 +90,23 @@ jobs:
           path: unity/PadelSmash/Library
           key: unity-library-ml-v1-${{ hashFiles('unity/PadelSmash/Assets/**', 'unity/PadelSmash/Packages/**') }}
 
+      - name: Ölç (model ↔ kural YZ, 200 maç)
+        if: inputs.olcum == 'true'
+        run: |
+          EXE=$(ls build/StandaloneLinux64/PadelSmash* | grep -v '_Data' | head -1); sudo chmod -R a+rwX build
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri > /dev/null
+          export LIBGL_ALWAYS_SOFTWARE=1
+          timeout 3000 xvfb-run -a -s "-screen 0 640x480x24" "$EXE" -force-glcore -logFile "$RUNNER_TEMP/oyuncu.log" -padelegitim -padelolcum || echo "oyuncu çıkış $?"
+          grep -h "PadelOlcum\|Exception" "$RUNNER_TEMP/oyuncu.log" | tail -20 | tee "$RUNNER_TEMP/olcum.txt"
+          echo "model $MODEL_D" >> "$RUNNER_TEMP/olcum.txt"
+
       - uses: actions/setup-python@v5
+        if: inputs.olcum != 'true'
         with:
           python-version: "3.10.12"
 
       - name: mlagents kur (aynı commit, CPU torch)
+        if: inputs.olcum != 'true'
         run: |
           python -m pip install -q --upgrade pip
           pip install -q torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
@@ -90,7 +115,7 @@ jobs:
           mlagents-learn --help > /dev/null && echo "mlagents hazır"
 
       - name: Önceki kayıt (önbellek)
-        if: inputs.sifirdan != 'true'
+        if: inputs.sifirdan != 'true' && inputs.olcum != 'true'
         uses: actions/cache/restore@v4
         with:
           path: ml-sonuc
@@ -98,6 +123,7 @@ jobs:
           restore-keys: ml-kayit-
 
       - name: Eğit
+        if: inputs.olcum != 'true'
         run: |
           EXE=$(ls build/StandaloneLinux64/PadelSmash* | grep -v '_Data' | head -1); sudo chmod -R a+rwX build
           DEVAM=""; [ -d ml-sonuc/padel ] && DEVAM="--resume" && echo "kayıttan devam"
@@ -112,7 +138,7 @@ jobs:
           ls -la ml-sonuc/padel || true
 
       - name: Kaydı sakla (önbellek)
-        if: always()
+        if: always() && inputs.olcum != 'true'
         uses: actions/cache/save@v4
         with:
           path: ml-sonuc
@@ -128,6 +154,7 @@ jobs:
           D="e${{ github.run_number }}"; mkdir -p "$W/$D"
           cp ml-sonuc/padel/*.onnx "$W/$D/" 2>/dev/null || true
           cp ml-sonuc/padel/run_logs/training_status.json ml-sonuc/padel/run_logs/timers.json "$W/$D/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/olcum.txt" "$W/$D/" 2>/dev/null || true
           tail -300 "$RUNNER_TEMP"/oyuncu*.log 2>/dev/null > "$W/$D/oyuncu.txt" || true
           echo "${{ github.sha }}" > "$W/$D/sha.txt"
           cd "$W" && git add -A && git commit -qm "ml $D" && for i in 1 2 3; do git push -q origin ml-sonuc && break; sleep 5; done

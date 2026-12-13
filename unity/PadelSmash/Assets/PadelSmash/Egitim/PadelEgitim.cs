@@ -31,7 +31,13 @@ namespace PadelSmash.Egitim
         Mac mac; readonly PadelAjan[] ajan = new PadelAjan[4]; readonly SimpleMultiAgentGroup[] grup = { new SimpleMultiAgentGroup(), new SimpleMultiAgentGroup() };
         uint tohum = 1; int sayi, mac_n; float t0;
 
-        public static bool Kipte { get { foreach (var a in Environment.GetCommandLineArgs()) if (a == "-padelegitim") return true; return false; } }
+        static bool Arg(string ad) { foreach (var a in Environment.GetCommandLineArgs()) if (a == ad) return true; return false; }
+        public static bool Kipte { get { return Arg("-padelegitim") || Arg("-padelolcum"); } }
+
+        // Ölçüm kipi (-padelolcum, 2026-12-13): Python yok. Eğitilmiş model (Resources/ml/Padel, iş derlemeden önce kopyalar) bir
+        // takımı oynar, öbür takım kural YZ'si (beyin false döner). Taraf yanlılığı kalmasın diye maçların yarısında model taraf 0,
+        // yarısında taraf 1. Sonuç günlüğe "PadelOlcum" satırlarıyla ve Application.persistentDataPath/olcum.txt'ye yazılır.
+        bool olcum; int modelTaraf; readonly int[] sayiK = new int[2]; int olcumMac, camSayi, ralliTop, olcumSayi; const int OLCUM_MAC = 200;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() { if (Kipte) new GameObject("PadelEgitim").AddComponent<PadelEgitim>(); }
@@ -40,6 +46,8 @@ namespace PadelSmash.Egitim
         {
             Application.targetFrameRate = -1; QualitySettings.vSyncCount = 0;
             Academy.Instance.AutomaticSteppingEnabled = false;
+            olcum = Arg("-padelolcum"); Unity.InferenceEngine.ModelAsset model = null;
+            if (olcum) { model = Resources.Load<Unity.InferenceEngine.ModelAsset>("ml/Padel"); Debug.Log("PadelOlcum: model " + (model != null ? "yüklendi" : "YOK")); }
             for (int i = 0; i < 4; i++)
             {
                 var go = new GameObject("ajan" + i); go.SetActive(false); go.transform.SetParent(transform, false);
@@ -47,6 +55,7 @@ namespace PadelSmash.Egitim
                 bp.BehaviorName = "Padel"; bp.TeamId = i < 2 ? 0 : 1;
                 bp.BrainParameters.VectorObservationSize = GOZLEM;
                 bp.BrainParameters.ActionSpec = new ActionSpec(2, new[] { TURLER.Length });
+                if (olcum) { bp.Model = model; bp.BehaviorType = BehaviorType.InferenceOnly; }
                 var a = go.AddComponent<PadelAjan>(); a.MaxStep = 0; a.kok = this; a.no = i; ajan[i] = a;
                 go.SetActive(true);
                 grup[bp.TeamId].RegisterAgent(a);
@@ -70,18 +79,22 @@ namespace PadelSmash.Egitim
                 for (int e = 0; e < mac.olguN; e++)
                 {
                     var o = mac.olgu[e];
+                    if (olcum && o.tur == Ev.Cam) camSayi++;
                     if (o.tur != Ev.Sayi || o.kim < 0 || o.kim > 1) continue;
+                    if (olcum) { sayiK[o.kim == modelTaraf ? 0 : 1]++; ralliTop += (int)o.a; olcumSayi++; }
                     grup[o.kim].AddGroupReward(1f); grup[1 - o.kim].AddGroupReward(-1f);
                     grup[0].EndGroupEpisode(); grup[1].EndGroupEpisode();
                     sayi++;
                 }
                 mac.OlaylariBosalt();
+                if (mac.faz == Faz.Bitti && olcum) { OlcumMacBitti(); if (olcumMac >= OLCUM_MAC) return; }
                 if (mac.faz == Faz.Bitti) { YeniMac(); if (mac_n % 20 == 0) Debug.Log("PadelEgitim: maç " + mac_n + ", sayı " + sayi); }
             }
         }
 
         public bool Sec(Mac m, int i, bool saldir, out Vurus tur, out float tx, out float ty)
         {
+            if (olcum && m.s[i].taraf != modelTaraf) { tur = Vurus.Yok; tx = ty = 0; return false; }   // kural YZ'si
             var a = ajan[i]; a.saldir = saldir; a.karar = false;
             a.RequestDecision(); Academy.Instance.EnvironmentStep();
             tur = Vurus.Yok; tx = ty = 0;
@@ -92,6 +105,22 @@ namespace PadelSmash.Egitim
             tx = don * Mathf.Clamp(a.cx, -1f, 1f) * 4.5f;
             ty = don * (1.5f + (Mathf.Clamp(a.cy, -1f, 1f) + 1f) * .5f * 8.3f);   // karşı yarıda fileden 1,5–9,8 m
             return true;
+        }
+
+        int macKazanModel;
+        void OlcumMacBitti()
+        {
+            olcumMac++; if (mac.skor.MacKazanan == modelTaraf) macKazanModel++;
+            if (olcumMac == OLCUM_MAC / 2) modelTaraf = 1;
+            if (olcumMac % 20 == 0 || olcumMac >= OLCUM_MAC)
+            {
+                int top = sayiK[0] + sayiK[1];
+                string r = "PadelOlcum: maç " + olcumMac + ", model maç kazandı %" + (100 * macKazanModel / olcumMac) + ", sayı %" + (top > 0 ? 100 * sayiK[0] / top : 0)
+                    + " (" + sayiK[0] + "/" + top + "), sayı başı vuruş " + (olcumSayi > 0 ? (ralliTop / (float)olcumSayi).ToString("0.0") : "-")
+                    + ", sayı başı cam " + (olcumSayi > 0 ? (camSayi / (float)olcumSayi).ToString("0.00") : "-");
+                Debug.Log(r);
+                if (olcumMac >= OLCUM_MAC) { System.IO.File.WriteAllText(System.IO.Path.Combine(Application.persistentDataPath, "olcum.txt"), r); Application.Quit(); }
+            }
         }
 
         public void Gozle(int i, bool saldir, VectorSensor v)
