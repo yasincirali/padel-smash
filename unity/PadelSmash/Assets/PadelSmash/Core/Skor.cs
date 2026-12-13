@@ -1,6 +1,10 @@
 // Padel (çiftler) ve tenis (tekler) skor motoru. Saf C#: UnityEngine yok, deterministik, puan yolunda tahsis yok.
 // Tek girdi "bu puanı kim kazandı"dır. İlk/ikinci servis hatası maçın işi; burada izlenmez.
 // Kurallar SkorAyar ile gelir; tenis de bu dosyayı aynen kullanır (yalnız namespace satırı değişir).
+// Kaynak (2026-12-10 denetimi): FIP Rules of Padel, "Review of application 01.01.2026". PDF bu ortamdan açılamadı (padelfip.com
+// ağ izninde değil); madde numaraları PDF'in arama dizinindeki içindekiler tablosundan ve ikincil özetlerden alındı:
+// Rule 1 puanlama (avantaj / Star Point / altın puan; 6 oyun 2 fark; 6-6'da 7 puanlık tie-break; 3. set yerine 10'luk
+// süper tie-break seçeneği), Rule 4 taraf ve servis seçimi, Rule 6 servis ve karşılama sırası. API yalnız eklenerek büyür.
 using System;
 
 namespace PadelSmash.Core
@@ -22,12 +26,17 @@ namespace PadelSmash.Core
         OyunSayisi = 256,       // Sonraki puan oyunu bitirir (tie-break'te tie-break'i)
         SetSayisi = 512,        // Sonraki puan seti bitirir
         MacSayisi = 1024,       // Sonraki puan maçı bitirir
+        YildizPuan = 2048,      // Sonraki puan Star Point (üçüncü 40-40; AltinPuan bayrağı da birlikte gelir). Yalnız yildizPuan açıkken.
     }
 
     // Maç kuralları. Skor.Sifirla'ya verilir; maç ortasında değiştirilmez.
     public sealed class SkorAyar
     {
-        public bool altinPuan = false;             // 40-40'ta avantaj yok; sonraki puan oyunu bitirir
+        public bool altinPuan = false;             // 40-40'ta avantaj yok; sonraki puan oyunu bitirir (FIP Rule 1, seçenek)
+        // FIP Rule 1 (2026): Star Point. İlk iki 40-40 avantajla oynanır; avantaj iki kez geri alınıp üçüncü kez 40-40 olunca
+        // sonraki tek puan oyunu bitirir. 2026'da CUPRA FIP Tour ve Premier Padel bunu kullanır (altın puanın yerine).
+        // altinPuan da açıksa altın puan kazanır (her 40-40 karar puanı). Varsayılan kapalı: klasik avantaj.
+        public bool yildizPuan = false;
         public int setOyun = 6;                    // Setin oyun hedefi
         public int kazanilacakSet = 2;             // 1..3 (dizi boyutu MaksSet bunu karşılar)
         public int tieBreak = 7;                   // setOyun-setOyun'da; 0 = tie-break yok, set avantajla sürer
@@ -87,18 +96,20 @@ namespace PadelSmash.Core
             {
                 tb[taraf]++;
                 if (TbKazanir(tb[taraf], tb[1 - taraf], TbHedef)) o |= TbBitir(taraf);
-                // Karar: tie-break'te taraflar her 6 puanda bir değişir. Biten tie-break'te bu değil oyun-sonu kuralı geçerli.
+                // Karar: tie-break'te taraflar her 6 puanda bir değişir (FIP Rule 1, tie-break). Biten tie-break'te bu değil
+                // oyun-sonu kuralı geçerli. Süper tie-break de aynı kuralla oynanır.
                 else if ((tb[0] + tb[1]) % 6 == 0) o |= Olay.TarafDegis;
             }
             else
             {
                 puan[taraf]++;
-                if (OyunKazanir(puan[taraf], puan[1 - taraf], ayar.altinPuan)) o |= OyunBitir(taraf);
+                if (OyunKazanir(puan[taraf], puan[1 - taraf])) o |= OyunBitir(taraf);
             }
             if (bitti) { oyunMaske = 0; setMaske = 0; macMaske = 0; return o; }
             NoktaMaskeleri();
-            // Karar: altın puan, 40-40 olduğunda "bir sonraki puan oyunu bitirir" bayrağıdır.
-            if (!tieBreakMi && ayar.altinPuan && puan[0] == 3 && puan[1] == 3) o |= Olay.AltinPuan;
+            // Karar: altın puan, 40-40 olduğunda "bir sonraki puan oyunu bitirir" bayrağıdır. Star Point'te aynı bayrak üçüncü
+            // 40-40'ta (ham 5-5) gelir, yanında YildizPuan; HUD ikisini ayırt edebilsin, eski okuyucu yalnız AltinPuan'ı görür.
+            if (KararPuani) { o |= Olay.AltinPuan; if (!ayar.altinPuan) o |= Olay.YildizPuan; }
             if (oyunMaske != 0) o |= Olay.OyunSayisi;
             if (setMaske != 0) o |= Olay.SetSayisi;
             if (macMaske != 0) o |= Olay.MacSayisi;
@@ -106,8 +117,9 @@ namespace PadelSmash.Core
             return o;
         }
 
-        // Oyun kuralı. Avantajlı oyunda (4-3 ve 2 fark) kazanılır; altın puanda ilk gelen (p>=4, q=3) kazanır.
-        private static bool OyunKazanir(int p, int q, bool altin) { return p >= 4 && (q < 3 || altin || p - q >= 2); }
+        // Oyun kuralı (FIP Rule 1). Avantajlı oyunda (4-3 ve 2 fark) kazanılır; altın puanda ilk gelen (p>=4, q=3) kazanır.
+        // Star Point: deuce ham 3-3, 4-4, 5-5'tir; 5-5'ten sonraki puan (6-5) oyunu bitirir, yani q >= 5 iken bir fark yeter.
+        private bool OyunKazanir(int p, int q) { return p >= 4 && (q < 3 || ayar.altinPuan || p - q >= 2 || (ayar.yildizPuan && q >= 5 && p > q)); }
         private static bool TbKazanir(int p, int q, int hedef) { return p >= hedef && p - q >= 2; }
 
         private Olay OyunBitir(int t)
@@ -117,7 +129,8 @@ namespace PadelSmash.Core
             puan[0] = 0; puan[1] = 0;
             oyun[t]++;
             servisIdx = (servisIdx + 1) % Pozisyon;
-            // Karar: toplam oyun tek olunca taraflar değişir. Set sonu oyunu da bu kuralla sayılır.
+            // Karar: toplam oyun tek olunca taraflar değişir (FIP: her setin 1., 3. ve sonraki tek oyunlarının sonunda).
+            // Set sonu oyunu da bu kuralla sayılır; çift toplamla biten setten sonra değişim yeni setin 1. oyunundan sonra gelir.
             if ((oyun[0] + oyun[1]) % 2 == 1) o |= Olay.TarafDegis;
             if (oyun[t] >= ayar.setOyun && oyun[t] - oyun[1 - t] >= 2) return o | SetBitir(t, oyun[t], oyun[1 - t]);
             if (oyun[0] == ayar.setOyun && oyun[1] == ayar.setOyun && ayar.tieBreak > 0) o |= TieBreakBaslat();
@@ -172,7 +185,8 @@ namespace PadelSmash.Core
         }
 
         // Pozisyon i: taraf (ilk+i)%2, oyuncu i/2. Çiftlerde S0a, S1a, S0b, S1b; tekler i=taraf, oyuncu 0.
-        // Tie-break: ilk servisçi 1 puan atar, sonra her 2 puanda pozisyon bir ilerler (1-2-2-2...).
+        // Tie-break: ilk servisçi 1 puan atar, sonra her 2 puanda pozisyon bir ilerler (1-2-2-2...). Sıra oyunlardaki dönüşle
+        // aynıdır (FIP Rule 6: A1, B1, A2, B2; set ya da tie-break içinde değişmez, yeni sette çift kendi içinde değiştirebilir).
         private int ServisPozisyonu()
         {
             if (!tieBreakMi) return servisIdx;
@@ -194,7 +208,7 @@ namespace PadelSmash.Core
                 }
                 else
                 {
-                    oyunNok = OyunKazanir(puan[t] + 1, puan[1 - t], ayar.altinPuan);
+                    oyunNok = OyunKazanir(puan[t] + 1, puan[1 - t]);
                     setNok = oyunNok && oyun[t] + 1 >= ayar.setOyun && oyun[t] + 1 - oyun[1 - t] >= 2;
                 }
                 if (oyunNok) oyunMaske |= bit;
@@ -240,6 +254,13 @@ namespace PadelSmash.Core
         public int ServisciOyuncu => ServisPozisyonu() / 2;
 
         // Sağ kutu (deuce) servisi. Oyunda her puanda değişir, oyun başında sağdan. Tie-break'te puan tekliğine bağlı.
+        // Karar puanında (altın / Star Point) FIP karşılayan çifte kutu seçtirir (karşılama yerlerini değiştirmeden);
+        // seçim yapılmazsa bu değer (çift toplam = sağ) geçerli. Seçimi oyunun yapması KararPuani'na bakarak Mac'ın işi.
         public bool ServisSagdan => tieBreakMi ? (tb[0] + tb[1]) % 2 == 0 : (puan[0] + puan[1]) % 2 == 0;
+
+        // Sonraki puan oyunu tek başına bitirir mi (altın puan 40-40, Star Point üçüncü 40-40). Tie-break'te false.
+        public bool KararPuani => !tieBreakMi && !bitti && puan[0] == puan[1] && puan[0] >= 3 && (ayar.altinPuan || (ayar.yildizPuan && puan[0] >= 5));
+        // Bu oyunda kaçıncı 40-40 (0 = henüz değil). Star Point HUD'u "1. / 2. avantaj" gösterebilsin diye.
+        public int DeuceSayisi => tieBreakMi || puan[0] < 3 || puan[1] < 3 ? 0 : Math.Min(puan[0], puan[1]) - 2;   // 3-3 → 1, 4-3 → 1, 4-4 → 2, 5-5 → 3
     }
 }

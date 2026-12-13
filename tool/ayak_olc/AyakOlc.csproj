@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Ayak kayması ölçümü (2026-12-10, yasin "kayıyor zeminde"): Core bot maçı + SporcuView'un eski ve yeni klip seçim
+       kuralının kopyası. Unity'siz; kilitten ÖNCEKİ (klip + kök) kaymayı sayar. LangVersion 9: core_test ile aynı düzey. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <AssemblyName>ayakolc</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../unity/PadelSmash/Assets/PadelSmash/Core/**/*.cs" />
+    <Compile Include="*.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,42 @@
+name: Setup Match
+
+# Tek seferlik: ios/kimlik.env'deki bundle id için App Store dağıtım profilini üretir ve ortak sertifika deposuna
+# (dal `harcliklarim`) EKLER. Var olan sertifika ve diğer uygulamaların profilleri değişmez. Önce Apple Developer'da
+# bu bundle id ile App ID açılmış olmalı. Yalnız elle çalışır.
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Profili yeniden üret (App ID'ye yeni yetki eklendiyse)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  match:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+          bundler-cache: true
+          working-directory: ios
+      - name: Fastlane setup_match_certificates
+        working-directory: ios
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ITC_TEAM_ID: ${{ secrets.ITC_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
+          MATCH_GIT_URL: ${{ secrets.MATCH_GIT_URL }}
+          MATCH_GIT_BASIC_AUTH: ${{ secrets.MATCH_GIT_BASIC_AUTH }}
+          MATCH_PASSWORD: ${{ secrets.MATCH_PASSWORD }}
+          MATCH_FORCE: ${{ inputs.force }}
+        run: bundle exec fastlane setup_match_certificates
