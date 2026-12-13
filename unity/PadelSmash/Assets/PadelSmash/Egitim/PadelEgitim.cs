@@ -130,6 +130,8 @@ namespace PadelSmash.Egitim
             }
         }
 
+        public bool Gecerli(Vurus t) { return mac.BolgedeGecerli(t); }
+
         public void Gozle(int i, bool saldir, VectorSensor v)
         {
             var m = mac; var b = m.s[i]; float d = b.taraf == 0 ? 1f : -1f; var t = m.top;
@@ -151,6 +153,12 @@ namespace PadelSmash.Egitim
         [NonSerialized] public bool saldir, karar; [NonSerialized] public int tur; [NonSerialized] public float cx, cy;
 
         public override void CollectObservations(VectorSensor sensor) { kok.Gozle(no, saldir, sensor); }
+
+        // Yalnız topun o anki yerinde vurulabilen türler seçilebilir (Mac.BolgedeGecerli; e4 eğitimi alçak topa smaç açığını buldu).
+        public override void WriteDiscreteActionMask(IDiscreteActionMask m)
+        {
+            for (int k = 0; k < PadelEgitim.TURLER.Length; k++) m.SetActionEnabled(0, k, kok.Gecerli(PadelEgitim.TURLER[k]));
+        }
 
         public override void OnActionReceived(ActionBuffers a)
         {

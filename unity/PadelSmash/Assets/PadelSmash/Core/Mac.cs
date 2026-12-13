@@ -820,9 +820,29 @@ namespace PadelSmash.Core
         public interface IBeyin { bool Sec(Mac m, int sporcu, bool saldir, out Vurus tur, out float tx, out float ty); }
         public IBeyin beyin;
 
+        // Topun o anki yerinde hangi tür vurulabilir (2026-12-13): oyuncunun kaydırma tablosundaki bölgelerle aynı (KaydirmaPlani).
+        // Baş üstü (z > 1,9): bandeja, víbora, smaç, dejada, camdan bajada. File önü (sekmemiş, fileye < 6 m): blok, vole, dejada.
+        // Dip: drive, sert, chiquita, lob, camdan bajada (z > 1,5). Neden: ilk ML eğitimi (e4) dış beynin alçak topa da smaç/víbora
+        // seçebildiğini buldu (kararların %81'i, kural YZ'sine karşı sayıların %86'sı, ralli 4 vuruş). Kural YZ'si zaten bu bölgelerde
+        // seçiyordu; beyin geçersiz tür seçerse kural YZ'si seçer (YzSec), eğitimde ajan bu maskeyle yalnız geçerli türü görür.
+        public bool BolgedeGecerli(Vurus t)
+        {
+            float z = top.z, yf = Math.Abs(top.y); bool vole = kural.sek == 0, cam = kural.duvarSonrasi;
+            bool ust = z > BAS_USTU_Z, on = !ust && vole && yf < FILE_ONU;
+            switch (t)
+            {
+                case Vurus.Bandeja: case Vurus.Vibora: case Vurus.Remate: return ust;
+                case Vurus.Dejada: return ust || on;
+                case Vurus.Volea: case Vurus.Blok: return on;
+                case Vurus.Drive: case Vurus.Sert: case Vurus.Chiquita: case Vurus.Globo: return !ust && !on;
+                case Vurus.Bajada: return cam && z > 1.5f;
+                default: return false;
+            }
+        }
+
         void YzSec(Sporcu a, bool saldir, out Vurus tur, out float tx, out float ty)
         {
-            if (beyin != null) { int i = 0; while (i < 3 && s[i] != a) i++; if (beyin.Sec(this, i, saldir, out tur, out tx, out ty)) return; }
+            if (beyin != null) { int i = 0; while (i < 3 && s[i] != a) i++; if (beyin.Sec(this, i, saldir, out tur, out tx, out ty) && BolgedeGecerli(tur)) return; }
             int rt = 1 - a.taraf; bool rakipFilede = filede[rt]; float ys = -YSign(a.taraf);   // hedef yarının y işareti
             float yf = Math.Abs(top.y), z = top.z, r = R01(); bool vole = kural.sek == 0;
             // Hedef x: rakiplerin arası (orta) ya da köşe; biraz da kişiye (ayağına).
