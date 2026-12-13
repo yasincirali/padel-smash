@@ -37,7 +37,7 @@ namespace PadelSmash.Egitim
         // Ölçüm kipi (-padelolcum, 2026-12-13): Python yok. Eğitilmiş model (Resources/ml/Padel, iş derlemeden önce kopyalar) bir
         // takımı oynar, öbür takım kural YZ'si (beyin false döner). Taraf yanlılığı kalmasın diye maçların yarısında model taraf 0,
         // yarısında taraf 1. Sonuç günlüğe "PadelOlcum" satırlarıyla ve Application.persistentDataPath/olcum.txt'ye yazılır.
-        bool olcum; int modelTaraf; readonly int[] sayiK = new int[2]; int olcumMac, camSayi, ralliTop, olcumSayi; const int OLCUM_MAC = 200;
+        bool olcum; int modelTaraf, sonVurus = -1; readonly int[] sayiK = new int[2]; int olcumMac, camSayi, ralliTop, olcumSayi; const int OLCUM_MAC = 200;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot() { if (Kipte) new GameObject("PadelEgitim").AddComponent<PadelEgitim>(); }
@@ -80,7 +80,9 @@ namespace PadelSmash.Egitim
                 {
                     var o = mac.olgu[e];
                     if (olcum && o.tur == Ev.Cam) camSayi++;
+                    if (olcum && o.tur == Ev.Vurus) sonVurus = mac.s[o.kim].taraf == modelTaraf ? Array.IndexOf(TURLER, o.vurus) : -1;
                     if (o.tur != Ev.Sayi || o.kim < 0 || o.kim > 1) continue;
+                    if (olcum && o.kim == modelTaraf && sonVurus >= 0) bitiren[sonVurus]++;
                     if (olcum) { sayiK[o.kim == modelTaraf ? 0 : 1]++; ralliTop += (int)o.a; olcumSayi++; }
                     grup[o.kim].AddGroupReward(1f); grup[1 - o.kim].AddGroupReward(-1f);
                     grup[0].EndGroupEpisode(); grup[1].EndGroupEpisode();
@@ -101,13 +103,13 @@ namespace PadelSmash.Egitim
             if (!a.karar) return false;   // eylem gelmediyse (iletişim yok ve sezgisel kapalı) kural YZ'si seçer
             // Ajanın bakışı: kendi yarısı y < 0, sağ x > 0. Taraf 1 için 180° döndürülür.
             float don = m.s[i].taraf == 0 ? 1f : -1f;
-            tur = TURLER[a.tur];
+            tur = TURLER[a.tur]; if (olcum) secim[a.tur]++;
             tx = don * Mathf.Clamp(a.cx, -1f, 1f) * 4.5f;
             ty = don * (1.5f + (Mathf.Clamp(a.cy, -1f, 1f) + 1f) * .5f * 8.3f);   // karşı yarıda fileden 1,5–9,8 m
             return true;
         }
 
-        int macKazanModel;
+        int macKazanModel; readonly int[] secim = new int[TURLER.Length], bitiren = new int[TURLER.Length];
         void OlcumMacBitti()
         {
             olcumMac++; if (mac.skor.MacKazanan == modelTaraf) macKazanModel++;
@@ -118,6 +120,11 @@ namespace PadelSmash.Egitim
                 string r = "PadelOlcum: maç " + olcumMac + ", model maç kazandı %" + (100 * macKazanModel / olcumMac) + ", sayı %" + (top > 0 ? 100 * sayiK[0] / top : 0)
                     + " (" + sayiK[0] + "/" + top + "), sayı başı vuruş " + (olcumSayi > 0 ? (ralliTop / (float)olcumSayi).ToString("0.0") : "-")
                     + ", sayı başı cam " + (olcumSayi > 0 ? (camSayi / (float)olcumSayi).ToString("0.00") : "-");
+                if (olcumMac >= OLCUM_MAC)
+                {   // modelin tür seçimi ve sayıyı kazandıran son vuruşu (rakip hatası dahil): hangi açığı kullandığı buradan okunur
+                    r += "\nPadelOlcum: seçim"; for (int k = 0; k < TURLER.Length; k++) r += " " + TURLER[k] + " " + secim[k];
+                    r += "\nPadelOlcum: kazandıran son vuruş"; for (int k = 0; k < TURLER.Length; k++) r += " " + TURLER[k] + " " + bitiren[k];
+                }
                 Debug.Log(r);
                 if (olcumMac >= OLCUM_MAC) { System.IO.File.WriteAllText(System.IO.Path.Combine(Application.persistentDataPath, "olcum.txt"), r); Application.Quit(); }
             }
