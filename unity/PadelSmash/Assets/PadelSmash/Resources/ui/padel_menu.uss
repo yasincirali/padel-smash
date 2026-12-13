@@ -164,6 +164,12 @@
 .pk-oduller { flex-direction: row; }
 .pk-odul { flex-grow: 1; flex-basis: 0; min-width: 0; align-items: center; padding-left: 4px; padding-right: 4px; }
 .pk-odul--ayrac { border-left-width: 1px; border-left-color: rgba(244, 241, 234, 0.22); }
+/* 2026-12-13: maç özetinde rekor etiketi (limon zemin + koyu yazı; "Rekor" yazısı durumu taşır). Oyna'nın nefes alan kabı. */
+.pk-rekor { margin-top: 3px; padding-left: 6px; padding-right: 6px; padding-top: 1px; padding-bottom: 1px; border-radius: 6px; background-color: #d7f23c; }
+.pk-rekor .pk-yazi { color: #0b1630; }
+.pk-nabiz { transition-property: scale; transition-duration: 0.95s; transition-timing-function: ease-in-out-sine; }
+.pk-nabiz--acik { scale: 1.035 1.035; }
+.az-hareket .pk-nabiz { transition-duration: 0s; scale: 1 1; }
 
 /* ---- hareket ---- */
 .az-hareket .pk-serit, .az-hareket .pk-gecis, .az-hareket .pk-xp-dolu, .az-hareket .pk-sekme-hap { transition-duration: 0s; }

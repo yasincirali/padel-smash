@@ -100,6 +100,13 @@ namespace PadelSmash.Core
         public int zincir { get; private set; }
         public bool gucHazir { get; private set; }
         public Odul sonOdul { get; private set; }
+        // Sayı serisi (2026-12-13, yasin: "Gerçekçilik korunsun ama arcade eğlenceli de olsun"): oyuncunun çiftinin art arda kazandığı
+        // sayı. Gerçek padelde de seri (racha) momentumdur; burada yalnız gösterilir, oyunu değiştirmez (YZ okumaz, güç vermez).
+        // Kaybedilen sayı sıfırlar, servis hatası (sayı değil) dokunmaz; çift hata sayıdır, sıfırlar. enIyiSeri maç içi en iyi seri.
+        public int seri { get; private set; }
+        public int enIyiSeri { get; private set; }
+        // Son sayıyı kim vurdu (Sporcu indeksi, -1: yok). Görünüm sayı arası sevincinde okur (kazanan vuruşu yapan sevinir).
+        public int SonVuran { get { return sonVuranI; } }
         // Son vuruşun zayıflığı (0 sağlam … 1 hazır top), oyuncu vuruşunda dolar; YZ cezalandırmak için okur (2026-12-10 denge).
         float topZayif; int sonVuranI = -1;
         // Kesik vuruş yeteneği (2026-12-10): oyuncunun kesik topu ilk zemin sekmesinden sonra (1 − yKesik) hızla çıkar (daha yavaş
@@ -549,7 +556,8 @@ namespace PadelSmash.Core
                 else if (s[0].duvarCikisi && (n == Neden.CiftSekme || n == Neden.DisariCikti || n == Neden.GeriDondu)) od = Odul.DuvarCikisi;
             }
             sonOdul = od; if (olguN > ns) olgu[ns].odul = od;
-            if (taraf != 0) { zincir = 0; gucHazir = false; }
+            if (taraf != 0) { zincir = 0; gucHazir = false; seri = 0; }
+            else { seri++; if (seri > enIyiSeri) enIyiSeri = seri; }
             for (int i = 0; i < 4; i++) { s[i].tx = s[i].x; s[i].ty = s[i].y; s[i].hazirT = -1; }
         }
 

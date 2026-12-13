@@ -144,6 +144,11 @@ namespace PadelSmash.Game
             izRenk = renk; izGenislik = genislik; iz.time = sure;
         }
 
+        // Güç vuruşu izi (2026-12-13, arcade): üç tam zamanlamanın ödülü olan vuruşta iz altın renge döner, ~1,7 kat geniş ve
+        // ~1,5 kat uzun kalır; yazı "Güç vuruşu!" ile birlikte gelir (durum yalnız renkle verilmez). His'in vuruş izinden SONRA çağrılır.
+        static readonly Color GUC_IZ = new Color(1f, .78f, .2f, 1f);
+        public void GucIz() { izRenk = GUC_IZ; izGenislik *= 1.7f; iz.time *= 1.5f; }
+
         public Vector3 CizilenYer { get { return govde != null ? govde.position : Vector3.zero; } }   // video kaydı (2026-12-12)
 
         public void Ciz(Top t)
