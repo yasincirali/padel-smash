@@ -1,4 +1,4 @@
-On beşinci deneme sürümü. Akıcılık iyileştirmeleri: maç sonu, açılış ve karakter animasyonunda kısa takılmalar azaltıldı. Oynarken takılma görürsen hangi anda olduğunu yaz. Aşağıdakiler önceki sürümlerden.
+On altıncı deneme sürümü. Rakip ve ortak file önündeyken ortayı daha iyi kapatıyor: ortaya atılan düz top artık kolay sayı değil, ralliler uzar. Rakibe ortadan ve kenardan birkaç top atıp hangisinin daha zor döndüğüne bak. Aşağıdakiler önceki sürümlerden.
 
 Ne değişti, ne denemeli:
 J. Alt çubukta yeni "Market" sekmesi: üç set var. Bir sete dokun, karakterin üstünde dene; set olarak almak tek tek almaktan ucuz.

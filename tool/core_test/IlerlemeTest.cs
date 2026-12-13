@@ -145,9 +145,11 @@ namespace PadelSmash.Test
             // Ölçüm (2026-12-10, tohum 9100, 120 maç, rakip .85): sayı kazanma akıllı seviye 1 %50,6 → tavan %53,2 (maç %55 → %64);
             // rastgele kaydıran tavan %35,3 (maç %2). Yetenek etkisi küçük ve gürültüye yakın: tohum 8100 / 80 maçta fark 0 çıktı
             // (sayı başına standart hata ≈ %0,75). Tek tek (ILERLEME_DENEY=1): ayak +1,1, cam +0,6, servis/smaç/kesik ≈ 0.
+            // 2026-12-13 (file önü duruşu 2,0 m): 120 maçta %51,0 → %50,6 çıktı (gürültü), 240 maçta %50,6 → %51,3 (maç %54 → %58),
+            // 360 maçta %50,5 → %51,3. Ölçüm 120 → 240 maça çıktı (~2,5 dk); eşik aynı. Etki hâlâ küçük (A4 kararı yasin'de).
             // Bu bilinçli: tasarım "zamanlama yetenekten önemli" der; yetenek hissedilir olsun istenirse oranlar Ilerleme'de büyür.
             bool hizli = Environment.GetEnvironmentVariable("BOTMAC_HIZLI") == "1";
-            int n = hizli ? 16 : 120; const float R = .85f;
+            int n = hizli ? 16 : int.Parse(Environment.GetEnvironmentVariable("ILERLEME_N") ?? "240"); const float R = .85f;
             Action<MacAyar> tavanAyar = x => { var tv = Tavan(); tv.basamak = 0; x.yServis = tv.Bonus(Yetenek.Servis); x.ySmac = tv.Bonus(Yetenek.Smac); x.yKesik = tv.Bonus(Yetenek.Kesik); x.yCam = tv.Bonus(Yetenek.Cam); x.yAyak = tv.Bonus(Yetenek.Ayak); };
             var a1 = BotMac.Kos(n, 9100, .6f, R, .6f, false, false, 0, BotMac.Bot.Akilli); BotMac.Yaz("ilerleme akıllı seviye 1 / .85", a1);
             var a5 = BotMac.Kos(n, 9100, .6f, R, .6f, false, false, 0, BotMac.Bot.Akilli, tavanAyar); BotMac.Yaz("ilerleme akıllı tavan / .85", a5);

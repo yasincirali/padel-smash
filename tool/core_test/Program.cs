@@ -12,6 +12,7 @@ namespace PadelSmash.Test
         {
             var t = new List<KeyValuePair<string, Func<int>>>();
             Kayit.Ekle(t);
+            var evx = Environment.GetEnvironmentVariable("EV_X_FILE"); if (evx != null) PadelSmash.Core.Mac.EV_X_FILE = float.Parse(evx, System.Globalization.CultureInfo.InvariantCulture);   // tarama
             int hata = 0, kosan = 0;
             foreach (var k in t)
             {

@@ -174,7 +174,12 @@ namespace PadelSmash.Core
         // Taraf 0'ın sağı +x, taraf 1'in sağı −x (Kort.ServisKutusunda ile aynı kural).
         static float SagX(int taraf) { return taraf == 0 ? 1f : -1f; }
         static float YSign(int taraf) { return taraf == 0 ? -1f : 1f; }
-        const float EV_FILE = 2.7f, EV_DIP = 8.1f, EV_X = 2.5f;
+        public static float EV_FILE = 2.7f, EV_DIP = 8.1f, EV_X = 2.5f, EV_X_FILE = 2.0f;
+        // File önü yan duruş (2026-12-13, ML ölçümü e11 + core_test orta): EV_X_FILE eskiden dipteki gibi 2,5 m idi; ortaya, fileden
+        // ~5 m'ye atılan düz drive iki file oyuncusunun arasından (4,6–5 m boşluk) geçiyor, vole "son anda" (baskı ~.9) alınıp
+        // ıskalanıyordu: kural YZ'sine karşı orta drive sayıların %63'ünü alıyordu, eğitilen model bunu buldu. Gerçek padelde file
+        // çifti ortayı kapatır. 2,0 m: orta drive %63 → %49, kenar drive (x 3,5) %42 → %43 (açılmadı); botmac: acemi dokunan
+        // 11,1 → 12,3 vuruş/sayı, Pro/.85 %60. 1,7 m ortayı %43'e indirir ama kenarı denemedik.
         // Planlayıcının tepki payı ve baskı eşiği (2026-12-12, B3). Eskiden koşu süresi d / azami hız idi ve TEPKI .27 sn bunu dengeleyen
         // genel bir paydı (ivme 18 m/s²'de kalkış kaybı ~.13 sn). Koşu süresi artık ivmeli modelden (KosuSure) geldiği için kalkış payı
         // içinde; gövde Core'da rakibin vuruş karesinde koşmaya başlar, ayrı bir gecikme yok. TEPKI .27 kalsaydı yakın toplarda
@@ -185,7 +190,7 @@ namespace PadelSmash.Core
 
         void EvKonumu(Sporcu a, out float x, out float y)
         {
-            x = a.yanX * EV_X; y = YSign(a.taraf) * (filede[a.taraf] ? EV_FILE : EV_DIP);
+            x = a.yanX * (filede[a.taraf] ? EV_X_FILE : EV_X); y = YSign(a.taraf) * (filede[a.taraf] ? EV_FILE : EV_DIP);
             // Çift birlikte kayar: top hangi yandaysa ikisi de o yana yarım adım kapanır (ortayı açık bırakmamak için).
             if (faz == Faz.Ralli) x += Clamp(top.x * .28f, -1.1f, 1.1f);
             x = Clamp(x, -4.5f, 4.5f);
@@ -620,6 +625,13 @@ namespace PadelSmash.Core
             Planla();
         }
 
+        // Tanı (core_test orta, yalnız test): son tahmin yolunun özeti; oyunda çağrılmaz (tahsisat yapar).
+        public string TahminTani()
+        {
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < pN; i += 24) sb.Append(((i + 1) * TDT).ToString("0.00")).Append(':').Append(px[i].ToString("0.0")).Append(',').Append(py[i].ToString("0.0")).Append(',').Append(pz[i].ToString("0.0")).Append(psek[i] > 0 ? "s" + psek[i] : "").Append(pduvar[i] ? "w" : "").Append(' ');
+            return sb.ToString();
+        }
         void Planla()
         {
             int rt = 1 - kural.vuran; alan = -1; planYetisir = false;
@@ -1147,6 +1159,10 @@ namespace PadelSmash.Core
             // Son şans: top vurulabilir yükseklikten çıkmak üzere (sekmiş top yere iniyor ya da tavanı aşıyor) → beklemeden vur,
             // yoksa temas beklerken ikinci sekme sayıyı kaybettirirdi (core_test tampon, tohum 5309).
             if ((top.vz < 0 && top.z < .32f && kural.sek >= 1) || (top.vz > 0 && top.z > 2.75f)) return true;
+            // Son şans 2 (2026-12-13, core_test tampon tohum 5104, file önü duruşu değişince ortaya çıktı): sekip camdan dönen top
+            // kendiliğinden fileye doğru gidiyor ve file önündeki oyuncunun raket noktasına varmadan fileyi geçecekse beklenmez.
+            // Eskiden beklenirken top karşı yarıya geçiyor, kaydırma düşüyor ve sayı gidiyordu.
+            float ys = YSign(a.taraf); if (top.y * ys < .35f && top.vy * ys < 0) return true;
             float rx, ry, rz; RaketNoktasi(a, tur, out rx, out ry, out rz);
             float dx = top.x - rx, dy = top.y - ry, dz = top.z - rz;
             if (dx * dx + dy * dy + dz * dz <= TEMAS_RAKET * TEMAS_RAKET) return true;
