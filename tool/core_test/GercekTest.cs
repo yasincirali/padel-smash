@@ -4,7 +4,7 @@
 // Kaynaklar (docs/vurus-ve-animasyon.md §2 ve §7'ye eklendi):
 //  [K20] Martín-Miguel ve ark. 2024, WPT 2020, 3.239 sayı: sayı 10–11 vuruş, 13,5–14,8 sn, 0,80 vuruş/sn. Sayıda en az bir kez
 //        (erkek, Tablo 3–4, set aralığı): lob %76–81, vole %58–78, bandeja %44–48, düz smaç %30–33, arka cam forehand %42–45,
-//        arka cam backhand %34–36, yan cam %7–26. (2026-12-20 düzeltme: özetteki "%30–48" arka cam ve düz smacın birlikte
+//        arka cam backhand %34–36, yan cam %7–26, bajada %14–17, direkt (sekip camsız) forehand %60–64, backhand %67–71. (2026-12-20 düzeltme: özetteki "%30–48" arka cam ve düz smacın birlikte
 //        aralığıdır; ilk sürüm bunu duvar vuruşunun tamamı sanıp duvar payını "fazla" buluyordu.)
 //  [K31] Bates, geri koşu: azami geri koşu hızı ileri koşunun ort. %69,8'i (%60–79).
 //  [K32] Movement patterns and player load in professional padel (Biol Sport 2025, 83 oyuncu, WIMU): azami hız medyan 15,2 km/h,
@@ -22,7 +22,7 @@ namespace PadelSmash.Test
         public struct Olcu
         {
             public int sayi, vurus, mac; public double sure, ralliSure;
-            public int pVole, pLob, pBandeja, pSmac, pDuvar;            // en az bir kez görülen sayı sayısı
+            public int pVole, pLob, pBandeja, pSmac, pDuvar, pBajada;            // en az bir kez görülen sayı sayısı
             public int[] tur;
             public double geriYol, ileriYol, yanYol, geriHizT; public int geriN;   // hareket (kare kare, sporcunun bakış çerçevesinde)
             public List<float> azamiHiz, azamiIvme; public double yolSayi;
@@ -41,7 +41,7 @@ namespace PadelSmash.Test
                 var ox = new float[4]; var oy = new float[4]; var ovx = new float[4]; var ovy = new float[4]; var vmax = new float[4]; var amax = new float[4];
                 var hx = new float[4, 6]; var hy = new float[4, 6]; int hk = 0;   // 0,1 sn'lik pencere (6 kare): ivme cihaz ölçüsü gibi yumuşak
                 for (int i = 0; i < 4; i++) { ox[i] = m.s[i].x; oy[i] = m.s[i].y; }
-                bool ralli = false, vole = false, lob = false, bandeja = false, smac = false, duvar = false; double bas = 0;
+                bool ralli = false, vole = false, lob = false, bandeja = false, smac = false, duvar = false, bajada = false; double bas = 0;
                 int sonVuranTaraf = -1, ralliKare = 0; bool sekti = false, camBekle = false; int camTaraf = -1; var camSayi = new int[2];
                 for (int kare = 0; kare < 60 * 60 * 40 && m.faz != Faz.Bitti; kare++)
                 {
@@ -66,12 +66,13 @@ namespace PadelSmash.Test
                         var e = m.olgu[k];
                         if (e.tur == Ev.Vurus)
                         {
-                            if (e.vurus == Vurus.Servis) { ralli = true; bas = m.saat; vole = lob = bandeja = smac = duvar = false; }
+                            if (e.vurus == Vurus.Servis) { ralli = true; bas = m.saat; vole = lob = bandeja = smac = duvar = bajada = false; }
                             o.vurus++; o.tur[(int)e.vurus]++;
                             if (e.vurus == Vurus.Volea || e.vurus == Vurus.Blok || e.vurus == Vurus.Dejada) vole = true;
                             if (e.vurus == Vurus.Globo) lob = true;
                             if (e.vurus == Vurus.Bandeja) bandeja = true;
                             if (e.vurus == Vurus.Remate) smac = true;
+                            if (e.vurus == Vurus.Bajada) bajada = true;
                             if (m.s[e.kim].duvarCikisi) duvar = true;
                             int vt = m.s[e.kim].taraf;
                             if (camBekle && vt == camTaraf) { o.camDondu++; camBekle = false; }
@@ -84,7 +85,7 @@ namespace PadelSmash.Test
                         {
                             o.camKazan += camSayi[e.kim];   // cama giden topun savunanı sayıyı sonunda aldı mı (cam topu başına)
                             camBekle = false; camSayi[0] = camSayi[1] = 0;
-                            if (ralli) { o.sayi++; o.ralliSure += m.saat - bas; if (vole) o.pVole++; if (lob) o.pLob++; if (bandeja) o.pBandeja++; if (smac) o.pSmac++; if (duvar) o.pDuvar++; }
+                            if (ralli) { o.sayi++; o.ralliSure += m.saat - bas; if (vole) o.pVole++; if (lob) o.pLob++; if (bandeja) o.pBandeja++; if (smac) o.pSmac++; if (duvar) o.pDuvar++; if (bajada) o.pBajada++; }
                             ralli = false; sonVuranTaraf = -1;
                         }
                     }
@@ -104,7 +105,7 @@ namespace PadelSmash.Test
             int s = Math.Max(1, o.sayi), v = Math.Max(1, o.vurus); double yol = Math.Max(1e-3, o.geriYol + o.ileriYol + o.yanYol);
             Console.WriteLine("  [" + ad + "] " + o.mac + " maç, " + o.sayi + " sayı");
             Console.WriteLine("    ritim: vuruş/sayı " + F((double)o.vurus / s) + " [K20 10–11] · sayı " + F(o.ralliSure / s) + " sn [K20 13,5–14,8] · tempo " + F(o.vurus / Math.Max(1e-3, o.ralliSure), "0.00") + " vuruş/sn [K20 0,80]");
-            Console.WriteLine("    sayıda en az bir kez: vole " + P(o.pVole, s) + " [K20 58–78] · lob " + P(o.pLob, s) + " [K20 76–81] · bandeja " + P(o.pBandeja, s) + " [K20 44–48] · duvar vuruşu " + P(o.pDuvar, s) + " [K20 arka cam FH 42–45, BH 34–36, yan 7–26] · smaç " + P(o.pSmac, s) + " [K20 düz 30–33]");
+            Console.WriteLine("    sayıda en az bir kez: vole " + P(o.pVole, s) + " [K20 58–78] · lob " + P(o.pLob, s) + " [K20 76–81] · bandeja " + P(o.pBandeja, s) + " [K20 44–48] · duvar vuruşu " + P(o.pDuvar, s) + " [K20 arka cam FH 42–45, BH 34–36, yan 7–26] · smaç " + P(o.pSmac, s) + " [K20 düz 30–33] · bajada " + P(o.pBajada, s) + " [K20 14–17]");
             string t = "    vuruş payı:"; foreach (Vurus u in Enum.GetValues(typeof(Vurus))) if (o.tur[(int)u] > 0) t += " " + u + " " + P(o.tur[(int)u], v); Console.WriteLine(t);
             Console.WriteLine("    hareket: sayı başı yol " + F(o.yolSayi / s / 4, "0.0") + " m/sporcu · yön payı ileri " + F(100 * o.ileriYol / yol, "0") + "% yan " + F(100 * o.yanYol / yol, "0") + "% geri " + F(100 * o.geriYol / yol, "0") + "% · geri koşu ort. hız " + F(o.geriHizT / Math.Max(1, o.geriN), "0.00") + " m/s"
                 + " · azami hız med " + F(Med(o.azamiHiz) * 3.6, "0.0") + " km/h [K32 15,2] · azami ivme (0,1 sn) med " + F(Med(o.azamiIvme), "0.0") + " m/s² [K32 4,6] · sert duruş " + o.sertDurus + " kare");
@@ -178,6 +179,8 @@ namespace PadelSmash.Test
             h += T.Dogru(geri < .8f * ileri && geri > .6f * ileri, "geri koşu ileri koşunun %60–80'i değil (K31): " + F(geri / ileri, "0.00"));
             h += T.Dogru(yan < ileri && yan > geri, "yan koşu ileri ile geri arasında değil");
             // Cama çakılma (tur-4a): önce 30 maçta rallide 0,1 sn'lik azami ivme medyanı 46,9 m/s² (9,6 m sınırında tek karede duruş).
+            // Bajada (tur-4f): önce sayıların %0'ı (planlayıcı cam sonrası yüksek topu hep beklerdi). K20 erkek %14–17.
+            h += T.Dogru(o.pBajada * 100 >= 8 * o.sayi && o.pBajada * 100 <= 30 * o.sayi, "bajadalı sayı %8–30 dışında: %" + F(100.0 * o.pBajada / Math.Max(1, o.sayi), "0"));
             h += T.Dogru(o.sertDurus == 0, "sporcu rallide hareket sınırına çakılıyor: " + o.sertDurus + " kare > 25 m/s²");
             return h;
         }

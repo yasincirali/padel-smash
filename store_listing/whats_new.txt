@@ -1,4 +1,6 @@
-On sekizinci deneme sürümü. Servis hatasından sonra servisçi servis çizgisine geri yürürken artık çizgide küçük bir sıçrama yapmıyor. Bir servisi bilerek dışarı atıp servisçinin yerine dönüşüne bak. Aşağıdakiler önceki sürümlerden.
+On dokuzuncu deneme sürümü. Rakipler ve ortak artık arka camdan yüksek dönen topu beklemeden omuz üstünden aşağı doğru vuruyor (bajada), gerçek padeldeki gibi. Derin bir lob ya da sert top atıp arka camdan dönüşüne bak. Aşağıdakiler önceki sürümlerden.
+
+Önceki sürüm: Servis hatasından sonra servisçi servis çizgisine geri yürürken artık çizgide küçük bir sıçrama yapmıyor. Bir servisi bilerek dışarı atıp servisçinin yerine dönüşüne bak.
 
 Önceki sürüm: Oyuncular artık geriye doğru ileriye göre daha yavaş koşuyor, yana adımlar da biraz yavaş: arkaya atılan lobun peşinden koşmak daha zor, gerçek padeldeki gibi. Oyuncu cama yapışık topa giderken artık arka sınıra çarpıp yerinde koşmuyor, önünde duruyor. Lob atıp rakibin geri koşusuna, cama giden topa koşan oyuncunun duruşuna bak.
 

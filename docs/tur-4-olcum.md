@@ -87,3 +87,20 @@ K20'nin makalesindeki Tablo 3–4 (erkek, set aralığı) okundu: arka cam foreh
 cam %7–26'sında; lob %76–81, vole %58–78, bandeja %44–48, düz smaç %30–33. Özetteki "%30–48" arka cam ve düz smacın birlikte
 aralığıydı. Oyunda duvarlı sayı %66–74, lob %84–88, bandeja %49–56 (eşit/güçlü YZ): gerçeğe yakın, değişiklik gerekmez.
 Kalan fark: düz smaç eşit YZ'de %20 (güçlü YZ %32, uygun), drive vuruşların %2'si.
+
+## Tur 4f (2026-12-20): arka camdan dönen yüksek topa bajada
+
+Önce: bajada vuruşların %0'ı, sayıların %0'ı (K20 erkek Tablo 4: sayıların %14–17'si). Planlayıcı cam sonrası topu yer vuruşunun
+ideal boyunda (0,95 m) almak için hep inmesini bekliyordu; YZ bajadayı ancak top tesadüfen 1,6 m üstündeyken %30 olasılıkla seçiyordu.
+Değişen (`Mac.Planla`, `YzSec`): arka camdan dönen (|y| > 7), inen, 1,6–2,5 m'deki top için bajada maliyeti (BAJADA_M .65 +
+|z − 2,05| × .6 + klip aralığı dışı) yer vuruşu maliyetiyle karşılaştırılır; YZ bu boyda bajadayı .3 + beceri × .3 olasılıkla seçer.
+
+| BAJADA_M / P | eşit YZ bajadalı sayı | güçlü YZ | bandeja (eşit/güçlü) | vuruş/sayı (eşit/güçlü) |
+|---|---|---|---|---|
+| (önce) | %0 | %0 | %51 / %57 | 8,2 / 11,1 |
+| .55 / .5 | %33 | %46 | %46 / %44 | 8,6 / 11,3 |
+| .60 / .3 | %23 | %36 | %48 / %47 | 8,6 / 11,7 |
+| .66 / .3 | %11 | %13 | %50 / %55 | 8,3 / 11,2 |
+| **.65 / .3** | **%15** | **%18** | %50 / %55 | 8,4 / 11,7 |
+
+15/15 yeşil; `gercek` artık bajadalı sayı payını (%8–30) kilitler. Cihazda denenmedi.
