@@ -2,8 +2,10 @@
 // spora özel duvar kullanımı, top fiziği; iteratif sürekli iyileştirelim"). Her turda aynı tohumlarla koşar ve dört alanın
 // sayılarını kaynaklı gerçek değerlerin yanına yazar; tur raporu bu satırlardan çıkar. İddialar yalnız bu turda değişeni kilitler.
 // Kaynaklar (docs/vurus-ve-animasyon.md §2 ve §7'ye eklendi):
-//  [K20] Martín-Miguel ve ark. 2024, WPT 2020, 3.239 sayı: sayı 10–11 vuruş, 13,5–14,8 sn, 0,80 vuruş/sn; vole ve lob sayıların
-//        >%60'ında, bandeja %50–60'ında, duvar vuruşu ve düz smaç %30–48'inde en az bir kez.
+//  [K20] Martín-Miguel ve ark. 2024, WPT 2020, 3.239 sayı: sayı 10–11 vuruş, 13,5–14,8 sn, 0,80 vuruş/sn. Sayıda en az bir kez
+//        (erkek, Tablo 3–4, set aralığı): lob %76–81, vole %58–78, bandeja %44–48, düz smaç %30–33, arka cam forehand %42–45,
+//        arka cam backhand %34–36, yan cam %7–26. (2026-12-20 düzeltme: özetteki "%30–48" arka cam ve düz smacın birlikte
+//        aralığıdır; ilk sürüm bunu duvar vuruşunun tamamı sanıp duvar payını "fazla" buluyordu.)
 //  [K31] Bates, geri koşu: azami geri koşu hızı ileri koşunun ort. %69,8'i (%60–79).
 //  [K32] Movement patterns and player load in professional padel (Biol Sport 2025, 83 oyuncu, WIMU): azami hız medyan 15,2 km/h,
 //        azami ivme 4,61 m/s², azami yavaşlama −4,54 m/s²; ivmelerin ~%80'i 1–2 m'lik.
@@ -102,7 +104,7 @@ namespace PadelSmash.Test
             int s = Math.Max(1, o.sayi), v = Math.Max(1, o.vurus); double yol = Math.Max(1e-3, o.geriYol + o.ileriYol + o.yanYol);
             Console.WriteLine("  [" + ad + "] " + o.mac + " maç, " + o.sayi + " sayı");
             Console.WriteLine("    ritim: vuruş/sayı " + F((double)o.vurus / s) + " [K20 10–11] · sayı " + F(o.ralliSure / s) + " sn [K20 13,5–14,8] · tempo " + F(o.vurus / Math.Max(1e-3, o.ralliSure), "0.00") + " vuruş/sn [K20 0,80]");
-            Console.WriteLine("    sayıda en az bir kez: vole " + P(o.pVole, s) + " [K20 >60] · lob " + P(o.pLob, s) + " [K20 >60] · bandeja " + P(o.pBandeja, s) + " [K20 50–60] · duvar vuruşu " + P(o.pDuvar, s) + " [K20 30–48] · smaç " + P(o.pSmac, s) + " [K20 30–48]");
+            Console.WriteLine("    sayıda en az bir kez: vole " + P(o.pVole, s) + " [K20 58–78] · lob " + P(o.pLob, s) + " [K20 76–81] · bandeja " + P(o.pBandeja, s) + " [K20 44–48] · duvar vuruşu " + P(o.pDuvar, s) + " [K20 arka cam FH 42–45, BH 34–36, yan 7–26] · smaç " + P(o.pSmac, s) + " [K20 düz 30–33]");
             string t = "    vuruş payı:"; foreach (Vurus u in Enum.GetValues(typeof(Vurus))) if (o.tur[(int)u] > 0) t += " " + u + " " + P(o.tur[(int)u], v); Console.WriteLine(t);
             Console.WriteLine("    hareket: sayı başı yol " + F(o.yolSayi / s / 4, "0.0") + " m/sporcu · yön payı ileri " + F(100 * o.ileriYol / yol, "0") + "% yan " + F(100 * o.yanYol / yol, "0") + "% geri " + F(100 * o.geriYol / yol, "0") + "% · geri koşu ort. hız " + F(o.geriHizT / Math.Max(1, o.geriN), "0.00") + " m/s"
                 + " · azami hız med " + F(Med(o.azamiHiz) * 3.6, "0.0") + " km/h [K32 15,2] · azami ivme (0,1 sn) med " + F(Med(o.azamiIvme), "0.0") + " m/s² [K32 4,6] · sert duruş " + o.sertDurus + " kare");
