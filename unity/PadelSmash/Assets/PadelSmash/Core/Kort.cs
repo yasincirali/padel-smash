@@ -31,7 +31,11 @@ namespace PadelSmash.Core
 
         public static int TarafOf(float y) { return y < 0 ? 0 : 1; }
 
-        // Servis kutusu: servisi atan taraf ve "sağdan mı" bilgisine göre çapraz kutu. Çizgiler içeridir (pay = top yarıçapı).
+        // Servis kutusu: servisi atan taraf ve "sağdan mı" bilgisine göre çapraz kutu. Çizgiler içeridir (pay = top yarıçapı):
+        // FIP Rule 7'ye göre çizgiye düşen servis iyi, kutu dışına (servis çizgisinin gerisi, öbür kutu) düşen hata. Hedef kutunun
+        // dış kenarı yan duvardır; topun merkezi duvara R'den yakın olamayacağı için yan sınır fiilen her zaman içeridedir.
+        // 2026-12-10 denetimi: ölçüler (10 × 20 m, servis çizgisi fileden 6,95 m, file 0,88 / 0,92 m, arka 3 m cam + 1 m tel,
+        // yan duvarın 2 m + 2 m basamağı) FIP kort yönetmeliğiyle uyumlu; değişiklik gerekmedi.
         // Taraf 0 +y'ye baktığı için sağı +x; taraf 1'in sağı −x. Sağdan atılan servis rakibin (ona göre) sağ kutusuna, yani çapraza gider.
         public static bool ServisKutusunda(int servisTaraf, bool sagdan, float x, float y, float pay)
         {

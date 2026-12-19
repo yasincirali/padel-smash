@@ -1,6 +1,10 @@
 // Proje ilk açıldığında boş Demo sahnesini ve oyuncu ayarlarını kurar (Birdie DemoKurulum kalıbı): GameRoot her şeyi
 // koddan kurar, sahnede nesne yoktur. Standard / Sprites / Unlit shader'ları "her zaman dahil" listesine eklenir ki
 // cihazda Shader.Find null dönmesin. Bundle id burada yazılmaz: mağaza kimliği yasin'in kararı, CiBuild argümanla alır.
+// 2026-12-10 menü (UI Toolkit, Game/UI/MenuKok; Birdie DemoKurulum 2026-10-26 kalıbı): Resources/ui/padel_panel.asset yoksa
+// üretilir. Neden: çalışma zamanında CreateInstance ile kurulan PanelSettings UI Toolkit'in shader'larını (Hidden/UIE-*)
+// başvuru olarak taşımaz; hiçbir varlık başvurmazsa shader yapıdan atılabilir ve menü çizilmez. Varlık temayı
+// (padel_tema.tss) da bağlar. Ek güvence: UIE shader'ları "her zaman dahil" listesine (adı yoksa sessiz geçer).
 using System.IO;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -28,7 +32,9 @@ namespace PadelSmash.EditorAraclari
             if (SceneManager.GetActiveScene().path != Scene) EditorSceneManager.OpenScene(Scene);
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             ShaderEkle("Standard"); ShaderEkle("Unlit/Color"); ShaderEkle("Sprites/Default");
+            ShaderEkle("Hidden/UIE-Runtime"); ShaderEkle("Hidden/UIE-AtlasBlit"); ShaderEkle("Hidden/UIE-RuntimeWorld");
             InputEski();
+            PanelAyari();
             AssetDatabase.SaveAssets();
             Debug.Log("Padel demo hazır: Assets/Scenes/Demo.unity açık, Play'e bas.");
         }
@@ -41,6 +47,19 @@ namespace PadelSmash.EditorAraclari
             var so = new SerializedObject(gs[0]); var arr = so.FindProperty("m_AlwaysIncludedShaders"); if (arr == null) return;
             for (int i = 0; i < arr.arraySize; i++) if (arr.GetArrayElementAtIndex(i).objectReferenceValue == sh) return;
             arr.InsertArrayElementAtIndex(arr.arraySize); arr.GetArrayElementAtIndex(arr.arraySize - 1).objectReferenceValue = sh; so.ApplyModifiedProperties();
+        }
+
+        static void PanelAyari()
+        {
+            const string yol = "Assets/PadelSmash/Resources/ui/padel_panel.asset";
+            if (File.Exists(yol)) return;
+            var t = typeof(UnityEngine.UIElements.ThemeStyleSheet).Assembly.GetType("UnityEngine.UIElements.PanelSettings");
+            if (t == null) { Debug.LogWarning("Padel: PanelSettings türü bulunamadı; menü çalışma zamanında kurulur"); return; }
+            Directory.CreateDirectory("Assets/PadelSmash/Resources/ui");
+            var ps = ScriptableObject.CreateInstance(t); ps.name = "padel_panel";
+            var tema = AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.ThemeStyleSheet>("Assets/PadelSmash/Resources/ui/padel_tema.tss");
+            var tp = t.GetProperty("themeStyleSheet"); if (tema != null && tp != null) tp.SetValue(ps, tema, null);
+            AssetDatabase.CreateAsset(ps, yol); Debug.Log("Padel: " + yol + " üretildi");
         }
 
         // Kod UnityEngine.Input kullanır (Birdie ile aynı); Input System paketi yok, yalnız eski girdi çalışır.

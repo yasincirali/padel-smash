@@ -1,0 +1,62 @@
+# Tur 4: oyun dinamikleri (adımlama, vuruş, duvar, top fiziği)
+
+yasin 2026-12-19: "burada oyun dinamiklerine odaklanalım adımlamalar vuruşlar bu spora özel duvar kullanımı, top fiziği
+bunları iteratif sürekli iyileştirelim otomated şekilde başla". Her tur aynı ölçüyle başlar ve biter:
+`dotnet run -c Release --project tool/core_test -- gercek` (≈10 sn; 30 maç eşit YZ .6 + 16 maç güçlü YZ .85, sabit tohum).
+Kaynaklar `docs/vurus-ve-animasyon.md` §7: K20 (WPT 2020), K31 (geri koşu), K32 (profesyonel padel cihaz ölçümü).
+Denetim: `dotnet run -c Release --project tool/core_test` (15 test) ve `tool/ayak_olc` (ayak kayması).
+
+## Tur 4a (2026-12-19): yöne bağlı koşu ve hareket alanı
+
+Değişen (Core `Mac.cs`):
+1. **Yöne bağlı azami hız** (`YonHiz`, `YAN_K .88`, `GERI_K .72`). Sporcu fileye bakar; geri koşu ileri koşunun %72'si
+   (K31 ort. %69,8; padelde uzun geri koşuda kalça çevrilip çapraz adım atıldığı için biraz üstü), yan kaydırma %88
+   (tahmin). Yuru, planlayıcı (KosuSure) ve tampon tahmini (KosuYol) aynı değeri kullanır.
+2. **Hareket alanı hedefe de uygulanır** (`ALAN_X/ON/ARKA`). Cama yapışık topun duruş noktası alanın dışındaydı; sporcu tam
+   hızla 9,6 m sınırına koşup tek karede duruyor ve iç hızı sıfırlanmadığı için sınıra karşı "yerinde koşuyordu".
+
+| Ölçü | Önce | Sonra | Gerçek |
+|---|---|---|---|
+| Vuruş/sayı, eşit YZ .6 | 9,5 | 8,3 | 10–11 [K20] |
+| Vuruş/sayı, güçlü YZ .85 | 12,8 | 11,0 | 10–11 [K20] |
+| Sayı süresi, güçlü YZ | 18,4 sn | 16,5 sn | 13,5–14,8 sn [K20] |
+| 6 m geri koşu (dinamik [2]) | 1,66 sn, ort. 3,61 m/s | 2,03 sn, ort. 2,96 m/s | geri < ileri [K31] |
+| Rallide geri koşu ort. hızı | 3,19 m/s | 2,76 m/s | |
+| Azami ivme (0,1 sn pencere) medyanı | 46,9 m/s² | 20,0 m/s² | 4,6 m/s² [K32] |
+| Sınıra çakılma (> 25 m/s², rallide) | çok (medyan 46,9) | 0 kare | |
+| botmac eşit YZ vuruş/sayı | 9,4 | 8,4 | |
+| botmac dokunuş Yardımlı (kilit ≥ 11) | 12,5 | 11,4 | |
+| botmac akıllı Pro / .85 | 11,1, taraf0 %60 | 10,2, taraf0 %50 | |
+| Ayak kayması (ayak_olc, 4 maç, ham ort.) | 0,21 m/s | 0,20 m/s | |
+
+Denenip bırakılan: savunmada lob payı (`Mac.LOB_FILE`, tarama için static). .62 → .50/.42/.35: tempo 0,66 → 0,75 vuruş/sn
+(K20 0,80'e yaklaşır) ama bandejalı sayı %49 → %32, smaçlı sayı %20 → %12 (K20 %50–60 ve %30–48'den uzaklaşır), vuruş/sayı
+değişmez. .62'de kaldı.
+
+Ölçülüp henüz dokunulmayan (tur 4b adayları, öncelik sırasıyla):
+- **Fren/ivme:** FREN 16 m/s² cihaz ölçüsünün (−4,5) çok üstünde; azami ivme medyanı hâlâ 20 m/s². Cihaz ölçüsü yumuşatılmış
+  olduğu için hedef 8–10 m/s² (tahmin); planlayıcı ve kilitlerle ölçülerek.
+- ~~Camda dönüş etkisi yok~~ (4b'de ölçüldü, değişiklik gerekmedi; aşağıda).
+- **Duvar fazla:** sayıların %66–74'ünde duvar vuruşu (K20 %30–48), sayı başı 1,9–2,5 top sekip arka cama gidiyor. K20'nin
+  tanımı kontrol edilecek, sonra derinlik/lob ayarı.
+- **Vuruş karışımı:** Drive vuruşların %2'si, Bajada ~%0; eşit YZ'de smaçlı sayı %20 (K20 %30–48).
+- Servis kurulumu: servisçi çizgiye yürürken (hata sonrası) 0,1 sn'de ~43 m/s² sıçrama (çizgi bandı kırpması; ralli dışı).
+
+Cihazda denenmedi.
+
+## Tur 4b (2026-12-19): cam sekmesinde dönüş — ölçüldü, değişmedi
+
+Soru: yalın 45° testinde yan dönüş camda çıkış açısını değiştirmiyor (46°/47°/47°); MU_CAM .12 (tahmin) düşük mü?
+Ölçü gerçek vuruşlarla yapıldı (`gercek` testinin [cam] satırları): file önünden (y −4) dibe atılan top sekip arka cama gider;
+camdan sonraki ilk sekmenin cama uzaklığı (küçükse top camda "ölür").
+
+| MU_CAM | bandeja | víbora | vole | drive | sert | víbora yan cam açısı | eşit YZ vuruş/sayı |
+|---|---|---|---|---|---|---|---|
+| .12 (şimdiki) | 2,24 m | 4,79 | 3,80 | 7,47 | 9,93 | 21° (bandeja 25°, vole 25°) | 8,3 |
+| .25 | 2,47 | 4,99 | 3,80 | 8,51 | 9,82 | 23° | 7,9 |
+| .40 | 2,47 | 4,99 | 3,80 | 8,51 | 9,82 | 26° | 8,2 |
+
+Sonuç: padelin bilinen davranışı şimdiki değerle zaten var: kesik bandeja camdan sonra cama 2,2 m'de ölüyor, düz drive
+7,5 m'ye çıkıyor, víbora yan camdan en dar açıyla (cama en yakın) çıkıyor. Bunu zemin sekmesindeki kesik modeli (Top.KESIK_*)
+yapıyor. Sürtünmeyi artırmak kaynaksız ve farkı büyütmüyor (bandeja daha uzağa çıkıyor), ralliyi kısaltıyor. MU_CAM .12'de kaldı;
+ölçü satırları testte kalıyor.

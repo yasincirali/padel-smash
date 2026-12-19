@@ -11,7 +11,7 @@ namespace PadelSmash.Test
         {
             return SevgiOyunu() + Deuce() + AltinNokta() + SetAltiDort() + TieBreakYediBes()
                 + TieBreakDokuzYedi() + ServisSirasi() + SuperTieBreak() + KisaFormat()
-                + NoktaBayraklari() + Fuzz();
+                + NoktaBayraklari() + YildizPuan() + TarafDegisSetArasi() + SuperTieBreakSira() + Fuzz();
         }
 
         private static Olay Puanla(Skor s, params int[] taraflar)
@@ -247,6 +247,74 @@ namespace PadelSmash.Test
         }
 
         // Rastgele maç (sabit tohum): her maç biter, set skorları format için geçerli, kazanan doğru.
+        // FIP Rule 1 (2026) Star Point: iki avantaj hakkı, üçüncü 40-40'ta tek karar puanı.
+        private static int YildizPuan()
+        {
+            var s = new Skor();
+            s.Sifirla(new SkorAyar { yildizPuan = true }, 0);
+            Olay f = Puanla(s, 0, 0, 0, 1, 1, 1);   // 40-40 (1. deuce)
+            int h = T.Dogru(!Var(f, Olay.AltinPuan) && !s.KararPuani && s.DeuceSayisi == 1, "Star Point: ilk 40-40 karar puanı değil");
+            f = Puanla(s, 0, 1);                    // avantaj geri alındı: 2. deuce
+            h += T.Dogru(!Var(f, Olay.AltinPuan | Olay.Oyun) && !s.KararPuani && s.DeuceSayisi == 2 && s.EkranIndeksi(0) == 3, "Star Point: ikinci 40-40 hâlâ avantajlı");
+            f = s.SayiVer(1);
+            h += T.Dogru(!Var(f, Olay.Oyun) && s.EkranIndeksi(1) == 4 && s.OyunNoktaMaske == 2, "Star Point: ikinci avantaj");
+            f = s.SayiVer(0);                       // 3. deuce
+            h += T.Dogru(Var(f, Olay.AltinPuan | Olay.YildizPuan) && s.KararPuani && s.DeuceSayisi == 3, "Star Point bayrağı üçüncü 40-40'ta");
+            h += T.Dogru(s.OyunNoktaMaske == 3 && s.ServisSagdan, "Star Point'te iki taraf da oyun noktasında, varsayılan sağ kutu");
+            f = s.SayiVer(1);
+            h += T.Dogru(Var(f, Olay.Oyun) && s.OlayTaraf == 1 && s.SetOyunu(1) == 1, "Star Point tek puanla oyunu bitirir");
+            var a = new Skor();
+            a.Sifirla(new SkorAyar { yildizPuan = true }, 0);
+            f = Puanla(a, 0, 0, 0, 1, 1, 1, 0, 0);
+            h += T.Dogru(Var(f, Olay.Oyun) && a.OlayTaraf == 0, "Star Point: ilk avantaj kazanılırsa oyun biter");
+            var b = new Skor();
+            b.Sifirla(new SkorAyar { yildizPuan = true, altinPuan = true }, 0);
+            f = Puanla(b, 0, 0, 0, 1, 1, 1);
+            h += T.Dogru(Var(f, Olay.AltinPuan) && !Var(f, Olay.YildizPuan) && b.KararPuani, "altın puan Star Point'e baskın");
+            var c = new Skor();
+            c.Sifirla(new SkorAyar(), 0);
+            Puanla(c, 0, 0, 0, 1, 1, 1, 0, 1, 0, 1);
+            h += T.Dogru(!c.KararPuani && c.DeuceSayisi == 3, "avantajlı oyunda karar puanı yok");
+            return h;
+        }
+
+        // Taraf değişimi set aralarında: 6-3 (toplam 9) sonunda ve yeni setin 1. oyunundan sonra; 6-4 (toplam 10) sonunda yok,
+        // yeni setin 1. oyunundan sonra var. Servis dönüşü setler arasında kesilmez.
+        private static int TarafDegisSetArasi()
+        {
+            var s = new Skor();
+            s.Sifirla(new SkorAyar(), 0);
+            Olay son = Olay.Yok;
+            int[] sira = { 0, 1, 0, 1, 0, 1, 0, 0, 0 };
+            for (int g = 0; g < sira.Length; g++) son = Oyun(s, sira[g]);
+            int h = T.Dogru(Var(son, Olay.Set | Olay.TarafDegis), "6-3 set sonunda taraf değişir");
+            h += T.Dogru(s.ServisciTaraf == 1 && s.ServisciOyuncu == 0, "servis dönüşü sete taşınır (9 oyun → pozisyon 1)");
+            h += T.Dogru(Var(Oyun(s, 0), Olay.TarafDegis), "yeni setin 1. oyunu sonunda taraf değişir");
+            var t = new Skor();
+            t.Sifirla(new SkorAyar(), 0);
+            int[] sira2 = { 0, 1, 0, 1, 0, 1, 0, 1, 0, 0 };
+            for (int g = 0; g < sira2.Length; g++) son = Oyun(t, sira2[g]);
+            h += T.Dogru(!Var(son, Olay.TarafDegis), "6-4 set sonunda değişim yok");
+            h += T.Dogru(Var(Oyun(t, 1), Olay.TarafDegis) && !Var(Oyun(t, 1), Olay.TarafDegis), "6-4 sonrası 1. oyunda değişir, 2. oyunda değişmez");
+            return h;
+        }
+
+        // Süper tie-break: servis 1-2-2 dönüşü ve her 6 puanda taraf değişimi.
+        private static int SuperTieBreakSira()
+        {
+            var s = new Skor();
+            s.Sifirla(new SkorAyar { kazanilacakSet = 1, sonSetSuperTieBreak = true }, 0);
+            int h = T.Dogru(s.SuperTieBreakMi && s.ServisciTaraf == 0 && s.ServisciOyuncu == 0 && s.ServisSagdan, "tek setlik süper tie-break 0a sağdan başlar");
+            for (int n = 0; n < 12; n++)
+            {
+                int pos = ((n + 1) / 2) % 4;
+                h += T.Dogru(s.ServisciTaraf == pos % 2 && s.ServisciOyuncu == pos / 2, "süper tie-break servis sırası, puan " + n);
+                Olay f = s.SayiVer(n % 2);
+                h += T.Dogru(Var(f, Olay.TarafDegis) == ((n + 1) % 6 == 0), "süper tie-break taraf değişimi, puan " + n);
+            }
+            return h;
+        }
+
         private static uint durum;
         private static int Rnd(int n) { durum = durum * 1664525u + 1013904223u; return (int)((durum >> 8) % (uint)n); }
 
@@ -264,6 +332,7 @@ namespace PadelSmash.Test
                 a.tieBreak = Rnd(3) == 0 ? 0 : (Rnd(2) == 0 ? 5 : 7);
                 a.sonSetSuperTieBreak = Rnd(2) == 0;
                 a.superTieBreak = Rnd(2) == 0 ? 7 : 10;
+                a.yildizPuan = Rnd(2) == 0;
                 var s = new Skor();
                 s.Sifirla(a, Rnd(2));
                 int n = 0;

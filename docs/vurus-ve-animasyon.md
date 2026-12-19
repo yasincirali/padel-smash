@@ -382,6 +382,8 @@ Kurallar koşul → eylem biçiminde; her biri YZ partner ve rakip için uygulan
 28. The Padel School, The one padel skill you are ignoring (footwork): https://thepadelschool.com/post/skills-padel-footwork
 29. Podcast, Move like a player (footwork): https://www.spreaker.com/episode/move-like-a-player-footwork-patterns-that-change-everything--72674157
 30. Çift konumlanma, orta top ve lob sahipliği kuralları için kaynak bulunamadı; §6 kuralları [T] olarak işaretli.
+31. Bates, geri koşu ve ileri koşu karşılaştırması (azami geri koşu hızı ileri koşunun ort. %69,8'i, bireysel %60,3–79,2): https://pages.uoregon.edu/btbates/backward/alan2.htm
+32. Movement patterns and player load: insights from professional padel (Biology of Sport 2025; 83 erkek profesyonel, 23 maç, WIMU Pro): azami hız medyan 15,2 km/h, azami ivme 4,61 m/s², azami yavaşlama −4,54 m/s², ivmelerin ~%80'i 1–2 m: https://pmc.ncbi.nlm.nih.gov/articles/PMC11694210/
 
 Kaynak eşlemesi: [?] işaretli sayısal değerlerin (lob oranı, bölge dağılımı, duvar
 vuruşu, Madrid 2021, omuz %19,7) URL'leri arama çıktısında net değildi; bunlar kullanılmadan

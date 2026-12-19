@@ -1,0 +1,26 @@
+On yedinci deneme sürümü. Oyuncular artık geriye doğru ileriye göre daha yavaş koşuyor, yana adımlar da biraz yavaş: arkaya atılan lobun peşinden koşmak daha zor, gerçek padeldeki gibi. Oyuncu cama yapışık topa giderken artık arka sınıra çarpıp yerinde koşmuyor, önünde duruyor. Lob atıp rakibin geri koşusuna, cama giden topa koşan oyuncunun duruşuna bak. Aşağıdakiler önceki sürümlerden.
+
+Önceki sürüm: Rakip ve ortak file önündeyken ortayı daha iyi kapatıyor: ortaya atılan düz top artık kolay sayı değil, ralliler uzar. Rakibe ortadan ve kenardan birkaç top atıp hangisinin daha zor döndüğüne bak.
+
+Ne değişti, ne denemeli:
+J. Alt çubukta yeni "Market" sekmesi: üç set var. Bir sete dokun, karakterin üstünde dene; set olarak almak tek tek almaktan ucuz.
+K. Karakter sayfasında şort ve ayakkabı yuvaları eklendi. Ayakkabıyı seçince kamera ayaklara iner.
+G. Oyna sayfasında yeni "Bugün" kartı: dokun, günlük hediyeni al. Her gün bir hediye var, bir gün kaçırırsan kaldığın yerden devam eder.
+H. Her gün üç padel görevi (ör. "6 bandeja vur", "Voleyle 3 sayı kazan"). Maçta yaptıkların sayılır, biten görevin jetonunu Bugün kartından al.
+I. Sol üstteki seviyeye dokun: Seviye yolu açılır. Her seviye jeton verir, hangi seviyede hangi eşyanın açıldığı yazar. Seviye atlayınca maç sonunda ödülü görürsün.
+A. Raket vuruş anında topun üstünde: önceden top raketten çıkıyor, raket bir an sonra yetişiyordu. Vuruşlar artık topa değiyor gibi görünüyor mu?
+B. Servis: oyuncu topu yere bırakıp bir kez sektiriyor, sonra bel altından vuruyor (resmi kural).
+C. Top bir oyuncunun gövdesine değerse sayı biter; ekranda yazar ve tok bir ses duyulur.
+D. Tek oyunlarda (1, 3, 5...) "Taraf değiştir" uyarısı çıkıyor.
+E. File bandına değen servis artık doğru şekilde tekrar ediliyor.
+F. Sayı bitince top havada donmuyor, sekmeye devam ediyor.
+0. Ağır çekim neredeyse kapatıldı: vuruştan önce top artık yavaşlayıp havada asılı kalmıyor, gerçek hızında düşüyor. Top hâlâ havada uçuyor ya da süzülüyor gibi mi? Vurmak zorlaştı mı?
+1. Raket topa değiyor: oyuncu artık topun yüksekliğine göre doğru vuruşu seçiyor ve raket topla buluşuyor. Alçak topta eğiliyor, yüksek topta uzanıyor mu? Raket hâlâ topun uzağından geçiyor gibi görünüyor mu?
+2. Koşu: kalkış, durma ve dönüş artık daha ağırlıklı ve gerçekçi. Oyuncu kayıyor gibi mi, yoksa ayakları yere basıyor mu? Topa yetişmek zorlaştı mı?
+3. Smaç: file önündeyken yüksek topa çok hızlı kaydır. Top yere vurup arka camın üstünden dışarı çıkabiliyor. Birkaç denemede başarabildin mi?
+4. Derinlik: aynı vuruşta yavaş kaydırınca top kısa, hızlı kaydırınca derine düşüyor. Farkı hissediyor musun?
+5. Ayağa kısa top: aşağı doğru kaydırınca top rakibin ayağına alçak düşüyor.
+6. File: topun file bandına değmesi artık daha doğal; bandı sıyıran top geçer, bandın altına gelen geçmez.
+7. Servis: top artık servis atan oyuncunun elinde duruyor; oyuncular sayı aralarında bir yerden bir yere atlamıyor.
+8. Top rakete gelmeden yön değiştirmiyor.
+9. Genel: oyun akıcı mı, takılıyor mu, yeni karakter vuruşlarda doğal mı.
