@@ -1,4 +1,6 @@
-On altıncı deneme sürümü. Rakip ve ortak file önündeyken ortayı daha iyi kapatıyor: ortaya atılan düz top artık kolay sayı değil, ralliler uzar. Rakibe ortadan ve kenardan birkaç top atıp hangisinin daha zor döndüğüne bak. Aşağıdakiler önceki sürümlerden.
+On yedinci deneme sürümü. Oyuncular artık geriye doğru ileriye göre daha yavaş koşuyor, yana adımlar da biraz yavaş: arkaya atılan lobun peşinden koşmak daha zor, gerçek padeldeki gibi. Oyuncu cama yapışık topa giderken artık arka sınıra çarpıp yerinde koşmuyor, önünde duruyor. Lob atıp rakibin geri koşusuna, cama giden topa koşan oyuncunun duruşuna bak. Aşağıdakiler önceki sürümlerden.
+
+Önceki sürüm: Rakip ve ortak file önündeyken ortayı daha iyi kapatıyor: ortaya atılan düz top artık kolay sayı değil, ralliler uzar. Rakibe ortadan ve kenardan birkaç top atıp hangisinin daha zor döndüğüne bak.
 
 Ne değişti, ne denemeli:
 J. Alt çubukta yeni "Market" sekmesi: üç set var. Bir sete dokun, karakterin üstünde dene; set olarak almak tek tek almaktan ucuz.
