@@ -37,8 +37,7 @@ değişmez. .62'de kaldı.
 - **Fren/ivme:** FREN 16 m/s² cihaz ölçüsünün (−4,5) çok üstünde; azami ivme medyanı hâlâ 20 m/s². Cihaz ölçüsü yumuşatılmış
   olduğu için hedef 8–10 m/s² (tahmin); planlayıcı ve kilitlerle ölçülerek.
 - ~~Camda dönüş etkisi yok~~ (4b'de ölçüldü, değişiklik gerekmedi; aşağıda).
-- **Duvar fazla:** sayıların %66–74'ünde duvar vuruşu (K20 %30–48), sayı başı 1,9–2,5 top sekip arka cama gidiyor. K20'nin
-  tanımı kontrol edilecek, sonra derinlik/lob ayarı.
+- ~~Duvar fazla~~ (tur 4e: K20'nin tablosu okundu, duvar payı gerçeğe uygun; aşağıda).
 - **Vuruş karışımı:** Drive vuruşların %2'si, Bajada ~%0; eşit YZ'de smaçlı sayı %20 (K20 %30–48).
 - Servis kurulumu: servisçi çizgiye yürürken (hata sonrası) 0,1 sn'de ~43 m/s² sıçrama (çizgi bandı kırpması; ralli dışı).
 
@@ -73,3 +72,18 @@ Denenip gönderilmeyen (fren/ivme): ileri ve yanal ivmeyi tek elipste sınırlam
 oyuncuya değdiği sayı 0,87 → 2,36–2,64/100 (sınır 2); FREN 12'de dokunuş Yardımlı 10,9 vuruş (kilit ≥ 11). Çeviklik düşünce
 sporcular topun yolundan çekilemiyor. Sıra: önce topun yolunda durmama planı (Mac.YoldaDurur, GOVDE_YOL_*) ve ortak/ev
 konumu güçlenecek, sonra fren gerçeğe yaklaştırılacak.
+
+## Tur 4d (2026-12-20): fren 16 → 12 — ölçüldü, gönderilmedi
+
+Elipssiz, yalnız FREN 12: 15/15 yeşil, tam hızdan durma 0,27 → 0,35 sn, azami ivme medyanı 20 → 17 m/s². Ama topun oyuncuya
+değdiği sayı (botmac "gövde temiz", 100 sayıda) her ayarda arttı: eşit YZ 0,84 → 1,19, akıllı Pro/.85 0,82 → 2,04, dokunuş
+Yardımlı 0,68 → 1,99, ilerleme tavan 1,40 → 2,19 (kilit yalnız kaydırma ayarlarında, < 2, orada 1,0–1,4). Gerçekçi fren ile
+"top bana çarptı, sayıyı kaybettim" hissi arasında oyun hissi kararı: yasin'e soruldu. Ayrıca duruşu topun yolundan 0,35 m'ye
+kadar kaydırmak (YoldanCekil) denendi: temas düşmedi (kaydırma Kolay 1,00 → 1,09), dokunuş kilidi kırıldı; bırakıldı.
+
+## Tur 4e (2026-12-20): K20 kıyası düzeltildi
+
+K20'nin makalesindeki Tablo 3–4 (erkek, set aralığı) okundu: arka cam forehand sayıların %42–45'inde, backhand %34–36'sında, yan
+cam %7–26'sında; lob %76–81, vole %58–78, bandeja %44–48, düz smaç %30–33. Özetteki "%30–48" arka cam ve düz smacın birlikte
+aralığıydı. Oyunda duvarlı sayı %66–74, lob %84–88, bandeja %49–56 (eşit/güçlü YZ): gerçeğe yakın, değişiklik gerekmez.
+Kalan fark: düz smaç eşit YZ'de %20 (güçlü YZ %32, uygun), drive vuruşların %2'si.
