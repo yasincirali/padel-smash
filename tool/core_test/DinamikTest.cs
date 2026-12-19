@@ -273,10 +273,11 @@ namespace PadelSmash.Test
                 Console.WriteLine("  [2] koşu " + ad + ": azami " + F(vmax) + " m/s, %90 hıza " + (t90 < 0 ? "—" : F(t90) + " sn") + ", varış (5 cm, <0,3 m/s) " + F(tVar) + " sn, aşma " + F(asma * 100, "0") + " cm, ort. hız " + F(D / Math.Max(.01f, tVar)) + " m/s");
             }
             {   // Ters dönüş: +x'e tam hızda giderken hedef −x'e.
-                var m = Bos(); var p = m.s[2]; p.x = -3; p.y = 3; p.vx = p.hiz; p.vy = 0; p.tx = 4.5f; p.ty = 3;
+                var m = Bos(); var p = m.s[2]; p.x = -3; p.y = 3; p.vx = Mac.YonHiz(p, 1, 0); p.vy = 0; p.tx = 4.5f; p.ty = 3;
                 for (int i = 0; i < 24; i++) { m.Guncelle(Top.DT); m.OlaylariBosalt(); p.tx = 4.5f; }
                 float t = 0, tSifir = -1, tTers = -1;
-                for (int i = 0; i < 480; i++) { p.tx = -4.5f; m.Guncelle(Top.DT); m.OlaylariBosalt(); t += Top.DT; if (tSifir < 0 && p.vx <= 0) tSifir = t; if (tTers < 0 && p.vx < -.9f * p.hiz) tTers = t; }
+                float vYan = Mac.YonHiz(p, -1, 0);   // 2026-12-19 tur-4a: yan koşunun azami hızı ileri koşununkinden düşük (Mac.YAN_K)
+                for (int i = 0; i < 480; i++) { p.tx = -4.5f; m.Guncelle(Top.DT); m.OlaylariBosalt(); t += Top.DT; if (tSifir < 0 && p.vx <= 0) tSifir = t; if (tTers < 0 && p.vx < -.9f * vYan) tTers = t; }
                 Console.WriteLine("  [2] ters dönüş (tam hız → ters tam hız): durma " + F(tSifir) + " sn, ters %90 " + F(tTers) + " sn (ivme " + Mac.IVME + " fren " + Mac.FREN + " m/s²)");
                 // İddia (2026-12-12, B3): gerçekçi ivme. Önce: %90 hıza 0,24 sn, ters %90 0,51 sn (18 m/s² her yönde). Sonra: kalkış
                 // 0,4 sn'den uzun, ters dönüş 0,65 sn'den uzun, aşma yok; split step ilk adımı hızlandırır.

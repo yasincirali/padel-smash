@@ -264,12 +264,25 @@ namespace PadelSmash.Core
         public static float KosuSure(Sporcu a, float hx, float hy, float hl, float d)
         {
             if (d <= 0) return 0;
-            float v0 = hl > 1e-3f ? (a.vx * hx + a.vy * hy) / hl : 0, t = 0, vm = a.hiz;
+            float v0 = hl > 1e-3f ? (a.vx * hx + a.vy * hy) / hl : 0, t = 0, vm = YonHiz(a, hx, hy);
             if (v0 < 0) { t = -v0 / FREN; d += v0 * v0 / (2 * FREN); v0 = 0; }
             if (v0 > vm) v0 = vm;
             float d1 = (vm * vm - v0 * v0) / (2 * IVME);
             if (d <= d1) return t + (-v0 + (float)Math.Sqrt(v0 * v0 + 2 * IVME * d)) / IVME;
             return t + (vm - v0) / IVME + (d - d1) / vm;
+        }
+        // Yöne bağlı azami hız (2026-12-19, tur-4a; yasin "adımlamalar"). Sporcu hep fileye bakar (taraf 0 +y, taraf 1 −y). Eskiden
+        // her yönde aynı azami hız vardı: 6 m geri koşu 4 m ileri koşudan hızlı ortalamaya çıkıyordu (core_test dinamik [2]); lobun
+        // üstünden aşıp arka cama gitmesi çifte bedava geliyordu. İnsan geri koşuda ileri koşunun ort. %69,8'ine çıkar (%60–79, K31
+        // Bates); padelde uzun geri koşuda oyuncu kalçasını çevirip çapraz adım atar, saf geri adımdan biraz hızlıdır: GERI_K .72.
+        // Yan kaydırma (chassé) arada, YAN_K .88 (tahmin, kaynak yok). Ara yönler bakış açısının kosinüsüyle doğrusal. Yuru,
+        // planlayıcı (KosuSure) ve tampon tahmini (KosuYol) aynı değeri kullanır: yetişme planı tutarlı kalır.
+        public const float YAN_K = .88f, GERI_K = .72f;
+        public static float YonHiz(Sporcu a, float dx, float dy)
+        {
+            float l = Hyp(dx, dy); if (l < 1e-4f) return a.hiz;
+            float c = (a.taraf == 0 ? dy : -dy) / l;
+            return a.hiz * (c >= 0 ? YAN_K + (1 - YAN_K) * c : YAN_K + (GERI_K - YAN_K) * -c);
         }
         // t saniyede koşulabilecek yol (v0: hedef yönündeki başlangıç hızı, ≥ 0).
         public static float KosuYol(float v0, float vm, float t)
@@ -435,10 +448,16 @@ namespace PadelSmash.Core
         // Planlayıcı (KosuSure) ve tampon tahmini (KosuYol) aynı modeli kullanır: yetişemeyeceği topa koşmaya başlamaz.
         // Oyuncunun koşusu yine otomatik ve rakibin vuruş karesinde başlar (Vur → Tahmin → Planla aynı adımda).
         public const float IVME = 9.5f, FREN = 16f, SPLIT_BONUS = .35f;
+        // Hareket alanı (2026-12-19, tur-4a): hedef de alanın içine kırpılır. Eskiden yalnız konum kırpılıyordu: cama yapışık topa
+        // planlanan duruş (y ≈ 9,9) alanın 0,3 m dışındaydı, sporcu tam hızla 9,6 m sınırına koşup tek karede duruyor (0,1 sn'de
+        // 45 m/s² "ivme", core_test gercek), iç hızı sıfırlanmadığı için sonraki karelerde sınıra karşı "yerinde koşuyordu".
+        // Şimdi fren modeli sınırda durur; sınıra yine çarpılırsa (ani hedef değişimi) o yöndeki hız sıfırlanır.
+        public const float ALAN_X = 4.6f, ALAN_ON = .5f, ALAN_ARKA = 9.6f;
         void Yuru(Sporcu a, float dt)
         {
-            float dx = a.tx - a.x, dy = a.ty - a.y, d = Hyp(dx, dy);
-            float hedef = Math.Min(a.hiz, Math.Min((float)Math.Sqrt(2 * FREN * .85f * Math.Max(0, d - .01f)), d * 12f));   // varışta frenle dur
+            float ys0 = YSign(a.taraf), tyk = Clamp(a.ty * ys0, ALAN_ON, ALAN_ARKA) * ys0;
+            float dx = Clamp(a.tx, -ALAN_X, ALAN_X) - a.x, dy = tyk - a.y, d = Hyp(dx, dy);
+            float hedef = Math.Min(YonHiz(a, dx, dy), Math.Min((float)Math.Sqrt(2 * FREN * .85f * Math.Max(0, d - .01f)), d * 12f));   // varışta frenle dur
             float hx = d > 1e-3f ? dx / d * hedef : 0, hy = d > 1e-3f ? dy / d * hedef : 0;
             float ex = hx - a.vx, ey = hy - a.vy, ivme = IVME * (1 + SPLIT_BONUS * a.split), v = Hyp(a.vx, a.vy);
             if (v > .05f)
@@ -450,11 +469,12 @@ namespace PadelSmash.Core
             }
             else { float e = Hyp(ex, ey), m = ivme * dt; if (e > m) { ex *= m / e; ey *= m / e; } }
             a.vx += ex; a.vy += ey; a.x += a.vx * dt; a.y += a.vy * dt;
-            a.x = Clamp(a.x, -4.6f, 4.6f);
+            if (a.x > ALAN_X || a.x < -ALAN_X) { a.x = Clamp(a.x, -ALAN_X, ALAN_X); a.vx = 0; }
             // Servisçi servis çizgisinin önüne geçmez; ama sayı fileye yakın bittiyse oraya YÜRÜR (2026-12-12, tur-2 ölçümü: sınır
             // eskiden ilk adımda uygulanıyordu, fileden 6,6 m geri tek karede ışınlanıyordu, 8 maçta 269 kare; servis artık ancak
             // yerine varınca açıldığı için ileride atılamaz). Çizginin gerisine geçtikten sonra öne kaymayı yine sınır keser.
-            float ys = YSign(a.taraf), cizgi = Kort.SERVIS_CIZGI + .2f; float ay = Clamp(a.y * ys, .5f, 9.6f);
+            float ys = YSign(a.taraf), cizgi = Kort.SERVIS_CIZGI + .2f, ay0 = a.y * ys; float ay = Clamp(ay0, ALAN_ON, ALAN_ARKA);
+            if (ay != ay0) a.vy = 0;
             if (faz == Faz.ServisBekle && a == s[servisci] && ay > cizgi - .05f && ay < cizgi) ay = cizgi;
             a.y = ay * ys;
         }
@@ -866,6 +886,7 @@ namespace PadelSmash.Core
             }
         }
 
+        public static float LOB_FILE = .62f, CHIQ_FILE = .20f;
         void YzSec(Sporcu a, bool saldir, out Vurus tur, out float tx, out float ty)
         {
             beyinSecti = false;
@@ -899,8 +920,8 @@ namespace PadelSmash.Core
                 // Pay (2026-12-12, tur-2 B7): chiquita alçak sekince gerçek silah oldu (diz altı vole); lob %50 → %62, chiquita
                 // %32 → %20. Ölçüm (BotMac tam): eşit YZ 8,8 → 9,3 vuruş/sayı, dokunuş Yardımlı 10,7 → 11,1 (kilit ≥ 11). Padelde de
                 // fileye karşı ana savunma vuruşu lobdur.
-                if (r < .62f) { tur = Vurus.Globo; tx = kose * .85f; ty = ys * 8.3f; }
-                else if (r < .82f) { tur = Vurus.Chiquita; tx = orta; ty = ys * 3.0f; }
+                if (r < LOB_FILE) { tur = Vurus.Globo; tx = kose * .85f; ty = ys * 8.3f; }
+                else if (r < LOB_FILE + CHIQ_FILE) { tur = Vurus.Chiquita; tx = orta; ty = ys * 3.0f; }
                 else { tur = Vurus.Sert; tx = r < .91f ? orta : kose; ty = ys * 7.6f; }
             }
             else
@@ -1226,7 +1247,7 @@ namespace PadelSmash.Core
                 float t = pBas + (i + 1) * TDT - saat; if (t < -TDT) continue;
                 if (Kort.TarafOf(py[i]) != 0 || pz[i] < .15f || pz[i] > 2.9f) continue;
                 if (kural.servis && psek[i] == 0) continue;
-                float yol = el > 1e-3f ? Math.Min(el, KosuYol(v0, a.hiz, t)) / el : 0;   // 2026-12-12 B3: ivmeli koşu
+                float yol = el > 1e-3f ? Math.Min(el, KosuYol(v0, YonHiz(a, ex, ey), t)) / el : 0;   // 2026-12-12 B3: ivmeli koşu
                 float d = Hyp(px[i] - (a.x + ex * yol), py[i] - (a.y + ey * yol));
                 if (d <= r1 || (d <= r2 && pz[i] < 1.4f)) return true;
             }
