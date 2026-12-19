@@ -109,12 +109,57 @@ namespace PadelSmash.Test
             Console.WriteLine("    duvar: sekip arka cama giden top " + o.camSans + " (sayı başı " + F((double)o.camSans / s, "0.00") + ") → savunan döndürdü " + P(o.camDondu, o.camSans) + ", sayıyı sonunda aldı " + P(o.camKazan, o.camSans));
         }
 
+        // Cam sekmesinde dönüşün etkisi (tur-4b). Gerçek vuruşlar (Atis.Coz + canlı Top): file önünden (y −4) dibe atılan top sekip
+        // arka cama gider; camdan sonraki ilk zemin sekmesinin cama uzaklığı ("salida" payı: küçükse top camda ölür) ve camdan
+        // sonraki tepe. Víbora köşeye: yan cama değince çıkış açısı (cama göre) ve hız.
+        public struct Cam { public float zCam, vOut, tepe, mesafe, yanAci, yanV; public bool yanCam; }
+        public static Cam CamOlc(Vurus tur, float x0, float y0, float z0, float tx, float ty)
+        {
+            float vx, vy, vz, wx, wy, wz; Atis.Coz(tur, x0, y0, z0, tx, ty, 1, out vx, out vy, out vz, out wx, out wy, out wz);
+            var t = new Top(); t.Koy(x0, y0, z0); t.vx = vx; t.vy = vy; t.vz = vz; t.wx = wx; t.wy = wy; t.wz = wz;
+            var c = new Cam { mesafe = float.NaN, zCam = float.NaN, yanAci = float.NaN }; bool sek = false, cam = false;
+            for (int i = 0; i < 240 * 6 && !t.durdu && !t.disarda; i++)
+            {
+                float ovx = t.vx, ovy = t.vy; t.Adim();
+                if (cam && t.z > c.tepe) c.tepe = t.z;
+                for (int k = 0; k < t.temasN; k++)
+                {
+                    var e = t.temas[k];
+                    if (e.yuzey == Yuzey.Zemin) { if (cam) { c.mesafe = Kort.YARI_BOY - Math.Abs(e.y); return c; } sek = true; }
+                    else if (e.yuzey == Yuzey.Cam && sek)
+                    {
+                        if (Math.Abs(e.y) > Kort.YARI_BOY - .1f) { if (!cam) { cam = true; c.zCam = e.z; c.vOut = t.Hiz(); c.tepe = e.z; } }
+                        else if (!c.yanCam) { c.yanCam = true; c.yanAci = (float)(Math.Atan2(Math.Abs(t.vx), Math.Abs(t.vy)) * 180 / Math.PI); c.yanV = t.Hiz(); }
+                    }
+                }
+            }
+            return c;
+        }
+        public static void CamYaz()
+        {
+            string s = "  [cam] MU_CAM " + F(Top.MU_CAM, "0.00") + " · arka cam, salida (cama uzaklık m / camdan sonra tepe m / çıkış m/s):";
+            foreach (var (ad, tur) in new[] { ("bandeja", Vurus.Bandeja), ("víbora", Vurus.Vibora), ("volea", Vurus.Volea), ("drive", Vurus.Drive), ("sert", Vurus.Sert), ("smaç", Vurus.Remate) })
+            {
+                var c = CamOlc(tur, -1, -4, tur == Vurus.Bandeja || tur == Vurus.Vibora || tur == Vurus.Remate ? 2.4f : 1f, 1.5f, 8.6f);
+                s += " " + ad + " " + F(c.mesafe, "0.00") + "/" + F(c.tepe, "0.00") + "/" + F(c.vOut, "0.0");
+            }
+            Console.WriteLine(s);
+            s = "    yan cam (köşeye, temas y −4): cama göre çıkış açısı / hız:";
+            foreach (var (ad, tur) in new[] { ("víbora", Vurus.Vibora), ("bandeja", Vurus.Bandeja), ("volea", Vurus.Volea) })
+            { var c = CamOlc(tur, -2, -4, tur == Vurus.Volea ? 1f : 2.4f, 3.9f, 7.2f); s += " " + ad + " " + (c.yanCam ? F(c.yanAci, "0") + "° " + F(c.yanV, "0.0") : "yan cama değmedi"); }
+            Console.WriteLine(s);
+            var u = new Top(); s = "    yan cam 45° (15 m/s, z 1,2) yan dönüş yok/+170/−170 → çıkış açısı:";
+            foreach (float wz in new[] { 0f, 170f, -170f }) { u.Koy(4f, 7f, 1.2f); u.vx = 10.6f; u.vy = 10.6f; u.vz = 0; u.wz = wz; for (int i = 0; i < 240; i++) { u.Adim(); if (u.temasN > 0) break; } s += " " + F(Math.Atan2(u.vy, -u.vx) * 57.3, "0") + "°"; }
+            Console.WriteLine(s);
+        }
+
         static Olcu son;
         public static Olcu Son { get { return son; } }
 
         public static int Kos()
         {
             int h = 0;
+            CamYaz();
             son = Olc(30, 4400, .6f); Yaz("eşit YZ .6", son);
             var g = Olc(16, 4500, .85f); Yaz("güçlü YZ .85", g);
             h += Iddialar(son);

@@ -36,11 +36,27 @@ değişmez. .62'de kaldı.
 Ölçülüp henüz dokunulmayan (tur 4b adayları, öncelik sırasıyla):
 - **Fren/ivme:** FREN 16 m/s² cihaz ölçüsünün (−4,5) çok üstünde; azami ivme medyanı hâlâ 20 m/s². Cihaz ölçüsü yumuşatılmış
   olduğu için hedef 8–10 m/s² (tahmin); planlayıcı ve kilitlerle ölçülerek.
-- **Camda dönüş etkisi yok:** yan cam 45° geliş, yan dönüş yok/+170/−170 → çıkış 46°/47°/47° (dinamik [4]). Cam sürtünmesi
-  MU_CAM .12 tahmin; víboranın yan camdan "kıvrılması" ve kesik topun arka camdan "ölmesi" görünmüyor.
+- ~~Camda dönüş etkisi yok~~ (4b'de ölçüldü, değişiklik gerekmedi; aşağıda).
 - **Duvar fazla:** sayıların %66–74'ünde duvar vuruşu (K20 %30–48), sayı başı 1,9–2,5 top sekip arka cama gidiyor. K20'nin
   tanımı kontrol edilecek, sonra derinlik/lob ayarı.
 - **Vuruş karışımı:** Drive vuruşların %2'si, Bajada ~%0; eşit YZ'de smaçlı sayı %20 (K20 %30–48).
 - Servis kurulumu: servisçi çizgiye yürürken (hata sonrası) 0,1 sn'de ~43 m/s² sıçrama (çizgi bandı kırpması; ralli dışı).
 
 Cihazda denenmedi.
+
+## Tur 4b (2026-12-19): cam sekmesinde dönüş — ölçüldü, değişmedi
+
+Soru: yalın 45° testinde yan dönüş camda çıkış açısını değiştirmiyor (46°/47°/47°); MU_CAM .12 (tahmin) düşük mü?
+Ölçü gerçek vuruşlarla yapıldı (`gercek` testinin [cam] satırları): file önünden (y −4) dibe atılan top sekip arka cama gider;
+camdan sonraki ilk sekmenin cama uzaklığı (küçükse top camda "ölür").
+
+| MU_CAM | bandeja | víbora | vole | drive | sert | víbora yan cam açısı | eşit YZ vuruş/sayı |
+|---|---|---|---|---|---|---|---|
+| .12 (şimdiki) | 2,24 m | 4,79 | 3,80 | 7,47 | 9,93 | 21° (bandeja 25°, vole 25°) | 8,3 |
+| .25 | 2,47 | 4,99 | 3,80 | 8,51 | 9,82 | 23° | 7,9 |
+| .40 | 2,47 | 4,99 | 3,80 | 8,51 | 9,82 | 26° | 8,2 |
+
+Sonuç: padelin bilinen davranışı şimdiki değerle zaten var: kesik bandeja camdan sonra cama 2,2 m'de ölüyor, düz drive
+7,5 m'ye çıkıyor, víbora yan camdan en dar açıyla (cama en yakın) çıkıyor. Bunu zemin sekmesindeki kesik modeli (Top.KESIK_*)
+yapıyor. Sürtünmeyi artırmak kaynaksız ve farkı büyütmüyor (bandeja daha uzağa çıkıyor), ralliyi kısaltıyor. MU_CAM .12'de kaldı;
+ölçü satırları testte kalıyor.
