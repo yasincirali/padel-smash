@@ -60,3 +60,16 @@ Sonuç: padelin bilinen davranışı şimdiki değerle zaten var: kesik bandeja 
 7,5 m'ye çıkıyor, víbora yan camdan en dar açıyla (cama en yakın) çıkıyor. Bunu zemin sekmesindeki kesik modeli (Top.KESIK_*)
 yapıyor. Sürtünmeyi artırmak kaynaksız ve farkı büyütmüyor (bandeja daha uzağa çıkıyor), ralliyi kısaltıyor. MU_CAM .12'de kaldı;
 ölçü satırları testte kalıyor.
+
+## Tur 4c (2026-12-20): servis kurulumunda geri yürüyüş, fren denemesi
+
+Değişen: servisçi çizginin 5 cm önündeki bantta her adımda çizgiye kırpılıyordu; servis hatasından sonra fileden geri yürürken
+banda girince 3–5 cm geriye atlıyordu. Artık yalnız çizgiyi öne doğru geçerken durur. Ölçü (`gercek`, `LOB_FILE=.35
+CHIQ_FILE=.35` ile, hatanın çok göründüğü ayar): 0,1 sn'de > 25 m/s² sıçrama 73 + 9 kare → 0; eşit YZ ivme medyanı 40,3 → 19,9.
+`gercek` iddiası artık servis kurulumunu da sayar. 15/15 yeşil.
+
+Denenip gönderilmeyen (fren/ivme): ileri ve yanal ivmeyi tek elipste sınırlamak (azami ivme medyanı 20 → 16 m/s²) ve FREN
+16 → 12 (→ 12 m/s²; güçlü YZ 10,0 vuruş, 15,3 sn, K20'ye daha yakın). İkisi de botmac kilidini kırdı: kaydırma Kolay'da topun
+oyuncuya değdiği sayı 0,87 → 2,36–2,64/100 (sınır 2); FREN 12'de dokunuş Yardımlı 10,9 vuruş (kilit ≥ 11). Çeviklik düşünce
+sporcular topun yolundan çekilemiyor. Sıra: önce topun yolunda durmama planı (Mac.YoldaDurur, GOVDE_YOL_*) ve ortak/ev
+konumu güçlenecek, sonra fren gerçeğe yaklaştırılacak.

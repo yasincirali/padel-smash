@@ -455,7 +455,7 @@ namespace PadelSmash.Core
         public const float ALAN_X = 4.6f, ALAN_ON = .5f, ALAN_ARKA = 9.6f;
         void Yuru(Sporcu a, float dt)
         {
-            float ys0 = YSign(a.taraf), tyk = Clamp(a.ty * ys0, ALAN_ON, ALAN_ARKA) * ys0;
+            float ys0 = YSign(a.taraf), tyk = Clamp(a.ty * ys0, ALAN_ON, ALAN_ARKA) * ys0, ayOnce = a.y * ys0;
             float dx = Clamp(a.tx, -ALAN_X, ALAN_X) - a.x, dy = tyk - a.y, d = Hyp(dx, dy);
             float hedef = Math.Min(YonHiz(a, dx, dy), Math.Min((float)Math.Sqrt(2 * FREN * .85f * Math.Max(0, d - .01f)), d * 12f));   // varışta frenle dur
             float hx = d > 1e-3f ? dx / d * hedef : 0, hy = d > 1e-3f ? dy / d * hedef : 0;
@@ -475,7 +475,10 @@ namespace PadelSmash.Core
             // yerine varınca açıldığı için ileride atılamaz). Çizginin gerisine geçtikten sonra öne kaymayı yine sınır keser.
             float ys = YSign(a.taraf), cizgi = Kort.SERVIS_CIZGI + .2f, ay0 = a.y * ys; float ay = Clamp(ay0, ALAN_ON, ALAN_ARKA);
             if (ay != ay0) a.vy = 0;
-            if (faz == Faz.ServisBekle && a == s[servisci] && ay > cizgi - .05f && ay < cizgi) ay = cizgi;
+            // 2026-12-19 (tur-4c): yalnız çizgiyi ÖNE doğru geçerken durdurur. Eskiden çizginin 5 cm önündeki bant her adımda çizgiye
+            // kırpıyordu: fileden geri yürüyen servisçi banda girince 3–5 cm geriye atlıyordu (core_test gercek, servis hatası
+            // sonrası 0,1 sn'de ~43 m/s²).
+            if (faz == Faz.ServisBekle && a == s[servisci] && ayOnce >= cizgi && ay < cizgi) { ay = cizgi; a.vy = 0; }
             a.y = ay * ys;
         }
 

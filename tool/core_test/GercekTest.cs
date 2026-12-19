@@ -24,8 +24,8 @@ namespace PadelSmash.Test
             public int[] tur;
             public double geriYol, ileriYol, yanYol, geriHizT; public int geriN;   // hareket (kare kare, sporcunun bakış çerçevesinde)
             public List<float> azamiHiz, azamiIvme; public double yolSayi;
-            public int camSans, camDondu, camKazan;
-            public int sertDurus;                                          // rallide 0,1 sn'de > 25 m/s² hız değişimi (sınıra çakılma)                        // sekip arka cama giden top: savunan çift geri döndürdü mü
+            public int camSans, camDondu, camKazan;                        // sekip arka cama giden top: savunan çift geri döndürdü mü
+            public int sertDurus;                                          // sayı içinde (servis hatası sonrası kurulum dahil) 0,1 sn'de > 25 m/s²
         }
 
         // Dört YZ (insanBot) maçı; tohumlar sabit. Ölçü yalnız olaylardan ve sporcu konumlarından (Core'a dokunmaz).
@@ -53,7 +53,7 @@ namespace PadelSmash.Test
                             if (v > .3f) { float c = ileri / v; if (c < -.5f) { o.geriYol += yol; o.geriHizT += v; o.geriN++; } else if (c > .5f) o.ileriYol += yol; else o.yanYol += yol; }
                             o.yolSayi += yol;
                             if (v > vmax[i]) vmax[i] = v;
-                            if (ralliKare >= 6) { int j0 = hk % 6; float ax = (vx - hx[i, j0]) / (6 * dt), ay = (vy - hy[i, j0]) / (6 * dt), am = (float)Math.Sqrt(ax * ax + ay * ay); if (am > amax[i]) amax[i] = am; if (am > 25 && m.faz == Faz.Ralli) o.sertDurus++; }
+                            if (ralliKare >= 6) { int j0 = hk % 6; float ax = (vx - hx[i, j0]) / (6 * dt), ay = (vy - hy[i, j0]) / (6 * dt), am = (float)Math.Sqrt(ax * ax + ay * ay); if (am > amax[i]) amax[i] = am; if (am > 25) o.sertDurus++; }
                         }
                         hx[i, hk % 6] = vx; hy[i, hk % 6] = vy;
                         ox[i] = a.x; oy[i] = a.y; ovx[i] = vx; ovy[i] = vy;
