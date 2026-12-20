@@ -688,6 +688,12 @@ namespace PadelSmash.Core
                         m = .5f + Math.Abs(pz[i] - .95f) * .9f + (pvz[i] > 0 ? .25f : 0) + (pduvar[i] ? .15f : 0);
                         if (Math.Abs(py[i]) > 9.3f || Math.Abs(px[i]) > 4.5f) m += .8f; // cama yapışık top
                         m += KlipTemas.AralikDisi(Vurus.Drive, false, pduvar[i], pz[i]) * KLIP_DISI_K;
+                        // Bajada (2026-12-20, tur-4f): arka camdan yüksek dönen top omuz üstünde, inerken vurulabilir. Eskiden yer
+                        // vuruşunun ideal boyu (.95) bu topu beklemeye zorluyordu: bajada vuruşların %0'ı, sayıların %0'ı (K20 erkek:
+                        // sayıların %14–17'sinde). Aday yalnız cam sonrası, arka camdan dönen (|y| > 7), inen ve bajada klibinin
+                        // aralığındaki (1,6–2,5 m) toptur; o zaman yer vuruşu maliyetiyle bajada maliyetinin küçüğü alınır.
+                        if (pduvar[i] && pvz[i] <= 0 && pz[i] > BAJADA_ALT && pz[i] < 2.5f && Math.Abs(py[i]) > 7f)
+                            m = Math.Min(m, BAJADA_M + Math.Abs(pz[i] - 2.05f) * .6f + KlipTemas.AralikDisi(Vurus.Bajada, false, true, pz[i]) * KLIP_DISI_K);
                     }
                     m += d * .12f + bas * .7f;                                    // uzağa ve son ana kalan koşu
                     if (m < enIyi && YoldaDurur(a, rt, i, vole)) m += GOVDE_YOL_CEZA;   // topun yolunda beklenmez (2026-12-12, aşağıda)
@@ -890,6 +896,8 @@ namespace PadelSmash.Core
         }
 
         public static float LOB_FILE = .62f, CHIQ_FILE = .20f;
+        // Bajada seçimi (tur-4f, yukarıdaki planlayıcı notu): cam sonrası omuz üstü topta olasılık BAJADA_P (.3) + beceri × .3 (önce sabit .3). BAJADA_M .65: sayıların ~%15’inde bajada (K20 %14–17); tarama tur-4-olcum.md.
+        public const float BAJADA_P = .3f, BAJADA_M = .65f; public const float BAJADA_ALT = 1.6f;
         void YzSec(Sporcu a, bool saldir, out Vurus tur, out float tx, out float ty)
         {
             beyinSecti = false;
@@ -917,7 +925,7 @@ namespace PadelSmash.Core
                 if (r < .12f && !rakipFilede) { tur = Vurus.Dejada; tx = kose * .7f; ty = ys * 1.6f; }
                 else { tur = Vurus.Volea; tx = r < .5f ? kose : orta; ty = ys * (rakipFilede ? 3.2f : 7.4f); }
             }
-            else if (kural.duvarSonrasi && z > 1.6f && r < .3f) { tur = Vurus.Bajada; tx = orta * 2; ty = ys * 7f; }
+            else if (kural.duvarSonrasi && z > BAJADA_ALT && r < BAJADA_P + a.beceri * .3f) { tur = Vurus.Bajada; tx = orta * 2; ty = ys * 7f; }
             else if (rakipFilede)
             {   // Savunmadan çıkış: lob ile fileyi geri al, chiquita ile ayağa oynat, arada sert geçiş dene.
                 // Pay (2026-12-12, tur-2 B7): chiquita alçak sekince gerçek silah oldu (diz altı vole); lob %50 → %62, chiquita
