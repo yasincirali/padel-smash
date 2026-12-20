@@ -1,4 +1,6 @@
-On dokuzuncu deneme sürümü. Rakipler ve ortak artık arka camdan yüksek dönen topu beklemeden omuz üstünden aşağı doğru vuruyor (bajada), gerçek padeldeki gibi. Derin bir lob ya da sert top atıp arka camdan dönüşüne bak. Aşağıdakiler önceki sürümlerden.
+Yirminci deneme sürümü. Savunmadaki rakipler artık biraz daha az lob atıyor, daha çok ayağa alçak top (chiquita) deniyor: ralliler biraz daha hızlı akmalı. Fileye çıkıp rakibin savunmasına bak. Aşağıdakiler önceki sürümlerden.
+
+Önceki sürüm: Rakipler ve ortak artık arka camdan yüksek dönen topu beklemeden omuz üstünden aşağı doğru vuruyor (bajada), gerçek padeldeki gibi. Derin bir lob ya da sert top atıp arka camdan dönüşüne bak.
 
 Önceki sürüm: Servis hatasından sonra servisçi servis çizgisine geri yürürken artık çizgide küçük bir sıçrama yapmıyor. Bir servisi bilerek dışarı atıp servisçinin yerine dönüşüne bak.
 

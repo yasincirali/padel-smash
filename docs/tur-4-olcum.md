@@ -104,3 +104,17 @@ Değişen (`Mac.Planla`, `YzSec`): arka camdan dönen (|y| > 7), inen, 1,6–2,5
 | **.65 / .3** | **%15** | **%18** | %50 / %55 | 8,4 / 11,7 |
 
 15/15 yeşil; `gercek` artık bajadalı sayı payını (%8–30) kilitler. Cihazda denenmedi.
+
+## Tur 4g (2026-12-20): savunmada lob payı
+
+Tempo ölçüsü (güçlü YZ, 30 maç, vuruştan sonraki vuruşa süre): lob 2,77 sn, vole 0,85, bandeja 0,68, ortalama 1,44 sn (K20 0,80
+vuruş/sn ≈ 1,25 sn). Lob vuruşların %28'i. Savunmada (rakip filede) lob/chiquita payı (Mac.LOB_FILE/CHIQ_FILE):
+
+| lob / chiquita | güçlü YZ lob | bandeja | smaç | bajada | sayı sn | tempo | eşit YZ lob / bandeja |
+|---|---|---|---|---|---|---|---|
+| .62 / .20 (önce) | %88 | %55 | %30 | %18 | 17,1 | 0,68 | %84 / %50 |
+| **.54 / .24** | **%86** | **%52** | %29 | %17 | **16,4** | **0,71** | %81 / %46 |
+| .48 / .27 | %82 | %43 | %25 | %14 | 15,3 | 0,74 | %75 / %41 |
+
+K20 erkek: lob %76–81, bandeja %44–48, düz smaç %30–33, bajada %14–17, sayı 13,5–14,8 sn, 0,80 vuruş/sn. .54/.24 seçildi:
+hepsini biraz yaklaştırıyor, smacı korumak için .48'e inilmedi. 15/15 yeşil. Cihazda denenmedi.
