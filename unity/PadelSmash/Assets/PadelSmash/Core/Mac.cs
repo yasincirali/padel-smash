@@ -895,7 +895,11 @@ namespace PadelSmash.Core
             }
         }
 
-        public static float LOB_FILE = .62f, CHIQ_FILE = .20f;
+        // Savunmada (rakip filede) lob/chiquita payı (2026-12-20, tur-4g; önce .62/.20). Lob sonraki vuruşa 2,8 sn bırakır (ortalama
+        // 1,44 sn) ve vuruşların %28'iydi: tempo 0,67–0,68 vuruş/sn, güçlü YZ sayısı 17,1 sn (K20 0,80 ve 13,5–14,8). .54/.24'te güçlü YZ
+        // lobu sayıların %88 → %86'sında, bandeja %55 → %52, sayı 17,1 → 16,4 sn, tempo .68 → .71; smaç %30 → %29. .48/.27 daha da
+        // yaklaştırır ama smacı %25'e düşürür. Tarama tur-4-olcum.md (static: core_test LOB_FILE/CHIQ_FILE ortam değişkeniyle tarar).
+        public static float LOB_FILE = .54f, CHIQ_FILE = .24f;
         // Bajada seçimi (tur-4f, yukarıdaki planlayıcı notu): cam sonrası omuz üstü topta olasılık BAJADA_P (.3) + beceri × .3 (önce sabit .3). BAJADA_M .65: sayıların ~%15’inde bajada (K20 %14–17); tarama tur-4-olcum.md.
         public const float BAJADA_P = .3f, BAJADA_M = .65f; public const float BAJADA_ALT = 1.6f;
         void YzSec(Sporcu a, bool saldir, out Vurus tur, out float tx, out float ty)
