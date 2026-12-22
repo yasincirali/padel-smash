@@ -9,6 +9,8 @@
 //   2) Yavaş yukarı kaydırma, dipte → Globo (KAYDIR_YAVAS altı).
 //   3) Yay çizen kaydırma → kesik (Drive kesik; baş üstünde Víbora da sayılır).
 //   4) Baş üstü topa hızlı kaydırma → Remate (KAYDIR_HIZLI üstü, top > BAS_USTU_Z). File önüne konulur, besleme lob.
+//   5) Mükemmel vuruş (2026-12-13, yasin: "muhteşem vuruşu nasıl yapacağını bilebilmeli oyuncu"): yerdeki halka limonken ve
+//      kaydırma topun üstündeki altın halkanın içinden başlarken Core TamOrta verir. Başarı = isabet TamOrta (tür serbest).
 // Her adımda en çok 3 besleme; olmazsa nazik bir satırla geçer, hiç kilitlemez. "Geç" her adımda; sonda "Hazırsın" ve tek birincil
 // "Maça başla". Besleme sayıları tool/core_test/OgreticiTest.cs BESLE ile aynıdır (o test öğretilen vuruşun çıktığını ölçer).
 // Arayüz: menünün UIDocument kökünde (padel_menu.uss bağlı) kardeş katman; menü maçta gizli olduğu için ayrı kök gerekir. Cam
@@ -25,7 +27,7 @@ namespace PadelSmash.Game
     public partial class GameRoot
     {
         const string OGR_KAYIT = "ps_ogretici_bitti";
-        public const int OGR_ADIM = 4, OGR_BESLEME = 3;
+        public const int OGR_ADIM = 5, OGR_BESLEME = 3;
         // ox, oy, bx, by, bz, tür, tx, ty, güç (OgreticiTest.BESLE ile aynı)
         static readonly float[][] OGR_BESLE =
         {
@@ -33,9 +35,10 @@ namespace PadelSmash.Game
             new[] { 1.2f, -8.2f, -.4f, 8.6f, 1.0f, (float)Vurus.Drive, 1.3f, -6.4f, .62f },
             new[] { 1.2f, -8.2f, -.4f, 8.6f, 1.0f, (float)Vurus.Drive, 1.3f, -6.4f, .62f },
             new[] { .8f, -3.2f, -.4f, 8.6f, 1.0f, (float)Vurus.Globo, .8f, -5.5f, 1f },
+            new[] { 1.2f, -8.2f, -.4f, 8.6f, 1.0f, (float)Vurus.Drive, 1.3f, -6.4f, .62f },
         };
-        static readonly string[] OGR_TALIMAT = { "Topa doğru kaydır", "Lob için yavaşça yukarı kaydır", "Kesik için kaydırırken yay çiz", "Smaç için yüksek topa hızlı kaydır" };
-        static readonly string[] OGR_HEDEF = { "", "Globo", "Kesik", "Smaç" };
+        static readonly string[] OGR_TALIMAT = { "Topa doğru kaydır", "Lob için yavaşça yukarı kaydır", "Kesik için kaydırırken yay çiz", "Smaç için yüksek topa hızlı kaydır", "Mükemmel vuruş: halka limonken altın halkadan kaydır" };
+        static readonly string[] OGR_HEDEF = { "", "Globo", "Kesik", "Smaç", "Mükemmel vuruş" };
 
         public enum OgrDurum { Kapali, Bekle, Ucus, Sonuc, Bitis }
         public OgrDurum OgreticiDurum { get; private set; }
@@ -44,7 +47,7 @@ namespace PadelSmash.Game
         public int OgrSonAdim { get; private set; } = -1;   // ekran turu: son biten adım ve başarısı
         public bool OgrSonBasari { get; private set; }
         public bool OgrVurdu { get { return ogrVurdu; } }
-        int ogrBesleme; float ogrT; bool ogrVurdu, ogrKesik, ogrBasari; Vurus ogrTur;
+        int ogrBesleme; float ogrT; bool ogrVurdu, ogrKesik, ogrBasari; Vurus ogrTur; Isabet ogrIsabet;
         // Ağır çekim (yalnız 1. adımda, top gelirken): pencerenin üstüne ek; vuruştan sonra gerçek hız.
         float OgrZaman { get { return OgreticiDurum == OgrDurum.Ucus && OgrAdim == 0 && !ogrVurdu ? .7f : 1f; } }
 
@@ -76,9 +79,9 @@ namespace PadelSmash.Game
         void OgrVurus(in Olgu e)
         {
             if (OgreticiDurum != OgrDurum.Ucus || ogrVurdu || e.kim != 0 || e.vurus == Vurus.Servis) return;
-            ogrVurdu = true; ogrTur = e.vurus; ogrKesik = e.kesik; ogrT = 0;
-            ogrBasari = OgrAdim == 0 || (OgrAdim == 1 && e.vurus == Vurus.Globo) || (OgrAdim == 2 && (e.kesik || e.vurus == Vurus.Vibora)) || (OgrAdim == 3 && e.vurus == Vurus.Remate);
-            OgrAdYaz(VurusAdi(e.vurus, e.kesik));
+            ogrVurdu = true; ogrTur = e.vurus; ogrKesik = e.kesik; ogrIsabet = e.isabet; ogrT = 0;
+            ogrBasari = OgrAdim == 0 || (OgrAdim == 1 && e.vurus == Vurus.Globo) || (OgrAdim == 2 && (e.kesik || e.vurus == Vurus.Vibora)) || (OgrAdim == 3 && e.vurus == Vurus.Remate) || (OgrAdim == 4 && e.isabet == Isabet.TamOrta);
+            OgrAdYaz(OgrAdim == 4 ? (e.isabet == Isabet.TamOrta ? "Tam zamanında" : VurusAdi(e.vurus, e.kesik)) : VurusAdi(e.vurus, e.kesik));
             if (ogrBasari) Titresim.Cal(HapT.Orta, .5f, HapT.Hafif, 90);   // başarı imzası vuruşun titreşiminden sonra, kısa ikinci tık
         }
 
@@ -124,6 +127,7 @@ namespace PadelSmash.Game
             {
                 case 1: return ogrTur == Vurus.Chiquita ? "Yukarı doğru, daha yavaş kaydır" : "Daha yavaş kaydır";
                 case 2: return "Yayı daha belirgin çiz";
+                case 4: return ogrIsabet == Isabet.Kotu ? "Kaydırmaya topun üstündeki altın halkadan başla" : "Yerdeki halka limon olunca kaydır";
                 default: return ogrTur == Vurus.Bandeja || ogrTur == Vurus.Vibora ? "Daha hızlı kaydır" : "Top başının üstündeyken kaydır";
             }
         }
@@ -203,6 +207,8 @@ namespace PadelSmash.Game
             OgrYazi("Kaydırman vuruşu seçer:", 14, sheet, "pk-soluk").style.marginBottom = 6;
             OgrSatir(sheet, "Orta hızda yukarı", "Drive"); OgrSatir(sheet, "Yavaşça yukarı", "Globo");
             OgrSatir(sheet, "Yay çizerek", "Kesik"); OgrSatir(sheet, "Yüksek topa hızlı", "Smaç");
+            OgrSatir(sheet, "Halka limonken, altın halkadan", "Mükemmel");
+            OgrYazi("Bütün vuruşlar: menüde Vuruşlar, maçta Duraklat", 13, sheet, "pk-soluk").style.marginTop = 6;
             ogrDugme = new VisualElement(); ogrDugme.AddToClassList("pk-dugme"); ogrDugme.AddToClassList("pk-dugme--birincil"); ogrDugme.AddToClassList("pk-ogr-basla");
             ogrDugme.name = "ogretici_basla"; ogrDugme.pickingMode = PickingMode.Position; sheet.Add(ogrDugme);
             OgrYazi("Maça başla", 19, ogrDugme, "pk-kalin", "pk-orta");
@@ -225,7 +231,7 @@ namespace PadelSmash.Game
             l.style.fontSize = OgrBoy(px, ogrK); l.pickingMode = PickingMode.Ignore; ebeveyn.Add(l); return l;
         }
 
-        static readonly string[] OGR_ADIM_YAZI = { "Adım 1 / 4", "Adım 2 / 4", "Adım 3 / 4", "Adım 4 / 4" };
+        static readonly string[] OGR_ADIM_YAZI = { "Adım 1 / 5", "Adım 2 / 5", "Adım 3 / 5", "Adım 4 / 5", "Adım 5 / 5" };
         void OgrAdimGoster() { if (ogrAdimYazi != null) ogrAdimYazi.text = OGR_ADIM_YAZI[Mathf.Clamp(OgrAdim, 0, OGR_ADIM - 1)]; }
         void OgrTalimat(string t) { OgrAdimGoster(); if (ogrTalimatYazi != null) ogrTalimatYazi.text = t; }
         void OgrAdYaz(string t)
