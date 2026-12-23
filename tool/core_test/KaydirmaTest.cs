@@ -120,6 +120,20 @@ namespace PadelSmash.Test
                 }
                 Console.WriteLine(satir);
             }
+            // Rehber tablosu (2026-12-13): oyuncuya gösterilen tablo Mac.TabloTuru'dan çizilir; aynı beklenen tabloyla gerçek vuruşla
+            // birebir aynı olmalı (rehber hiçbir hücrede yalan söylemez).
+            for (int bi = 0; bi < B.Length; bi++)
+            {
+                var rb = B[bi] == Bolge.Ust || B[bi] == Bolge.UstCam ? Mac.VurusBolge.BasUstu : B[bi] == Bolge.Dip || B[bi] == Bolge.DipCam ? Mac.VurusBolge.Dip : Mac.VurusBolge.FileOnu;
+                bool camY = B[bi] == Bolge.DipCam || B[bi] == Bolge.UstCam;
+                for (int ji = 0; ji < J.Length; ji++)
+                {
+                    bool rk; var rt = Mac.TabloTuru(J[ji], rb, camY, false, out rk);
+                    h += T.Dogru(rt == E[bi, ji], "rehber " + B[bi] + "/" + J[ji] + ": tablo " + rt + ", oyun " + E[bi, ji]);
+                    h += T.Dogru(rk == (J[ji] == Jest.Kavis && E[bi, ji] != Vurus.Vibora), "rehber " + B[bi] + "/" + J[ji] + ": kesik " + rk);
+                }
+            }
+            { bool rk; h += T.Dogru(Mac.TabloTuru(Jest.Dokunus, Mac.VurusBolge.Dip, false, true, out rk) == Vurus.Globo, "rehber: dipte dokunuş, rakip filede Globo"); }
             // Bağlam jesti değiştirmez: dipte dokunuş, rakip filedeyse lob (güvenli dönüş), değilse drive. Başka bağlam farkı yok.
             var mf = Kur(Bolge.Dip, Yardim.YariYardimli, 7, true);
             h += T.Dogru(mf.KaydirmaTuru(Sw(Jest.Dokunus)) == Vurus.Globo, "dipte dokunuş, rakip filede: Globo değil");

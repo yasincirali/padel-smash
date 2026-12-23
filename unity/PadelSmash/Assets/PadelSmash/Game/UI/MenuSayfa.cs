@@ -84,6 +84,8 @@ namespace PadelSmash.Game
             var rl = Yazi("Sıradaki rakipler: " + Zorluk(Ilerleme.BasamakRakip(b)), 13); rl.style.flexShrink = 1; r1.Add(rl);
             var r2 = Satir(sol); r2.style.marginTop = 2; r2.Add(KortCip(Ilerleme.BasamakKort(b)));
             var kl = Yazi("Kort: " + Tema.Ad(Ilerleme.BasamakKort(b)), 13); kl.style.flexShrink = 1; r2.Add(kl);
+            // galibiyet serisi (2026-12-13, arcade): 2 ve üstünde kartta bir satır; seri kaybedilen maçta sıfırlanır (Core Ilerleme).
+            if (il.galSeri >= 2) { var gs = Yazi(il.galSeri + " maçtır kazanıyorsun", 13, "pk-kalin"); gs.style.marginTop = 2; gs.style.flexShrink = 1; sol.Add(gs); }
             var sag = Sabit(null, kart); sag.style.alignItems = Align.Center; sag.style.marginLeft = 8; sag.style.flexShrink = 0;
             if (son) { sag.Add(Yazi(Bin(il.BasamakIlerleme), 34, "pk-rakam", "pk-orta")); sag.Add(Yazi("galibiyet", 12, "pk-soluk", "pk-orta")); }
             else { sag.Add(Yazi(Mathf.Min(il.BasamakIlerleme, hedef) + "/" + hedef, 34, "pk-rakam", "pk-orta")); sag.Add(Yazi("galibiyet", 12, "pk-soluk", "pk-orta")); }
@@ -91,7 +93,11 @@ namespace PadelSmash.Game
             Bagla(kart, () => { Titresim.Cal(Hap.Hafif, .3f); KariyerAc(true); });
 
             BugunKart(alt);
-            alt.Add(Dugme("Oyna", () => root.Oyna(), true));
+            RehberKart(alt);   // 2026-12-13: vuruş rehberi (MenuRehber.cs)
+            // 2026-12-13 (arcade, menü): "Oyna" yavaşça nefes alır (%3,5 büyüyüp küçülür, 0,95 sn): sayfanın tek birincil eylemi
+            // gözü çeker. Kap ölçeklenir, düğmenin kendi basış ölçeği aynen kalır. Hareketi azaltta zamanlayıcı kurulmaz, USS de sıfırlar.
+            var nabiz = Sabit("pk-nabiz", alt); nabiz.Add(Dugme("Oyna", () => root.Oyna(), true));
+            if (!HareketAzalt) nabiz.schedule.Execute(() => nabiz.ToggleInClassList("pk-nabiz--acik")).Every(950).StartingIn(600);
 
             // çevrim içi: tek bilgi satırı, basılamaz (rehber A9); ne geleceğini söyler, bozuk düğme gibi durmaz
             var on = Sabit("pk-online", alt);
@@ -277,6 +283,7 @@ namespace PadelSmash.Game
             kariyerKatman.Clear();
             if (katman == 1) { GunlukKur(il); return; }
             if (katman == 2) { SeviyeKur(il); return; }
+            if (katman == 3) { RehberKur(); return; }
             int b = il.basamak, n = Ilerleme.BasamakSayisi;
             var bas = Sabit("pk-baslik", kariyerKatman); bas.AddToClassList("pk-sutun");
             bas.Add(GeriDugme(() => KariyerKapat(true)));
@@ -357,6 +364,7 @@ namespace PadelSmash.Game
             sayacYazi[0] = Odul(od, 0, "xp"); sayacYazi[1] = Odul(od, 1, "jeton"); sayacYazi[2] = Odul(od, 2, "yetenek puanı");
             for (int i = 0; i < 3; i++) { sayacGosterilen[i] = az ? sayacHedef[i] : 0; sayacYazi[i].text = Arti(sayacGosterilen[i]); }
             sayacT = 0; sayacAcik = !az;
+            OzetKur(ic, o);
             if (o.gununIlki) { var g = Yazi("Günün ilk galibiyeti: +" + Ilerleme.PUAN_GUNUN_ILKI + " puan dahil", 13, "pk-soluk"); g.style.marginTop = 6; ic.Add(g); }
             // tur 3: seviye ödülü ve biten görevler (jeton sayacının dışında, kendi satırında; görev ödülü Bugün'de elle alınır)
             if (o.seviyeJeton > 0) { var r = Satir(ic); r.style.marginTop = 6; r.Add(Jeton(14)); var l = Yazi("Seviye ödülü: +" + o.seviyeJeton + " jeton", 14, "pk-kalin"); l.style.marginLeft = 6; r.Add(l); }
@@ -392,6 +400,40 @@ namespace PadelSmash.Game
             alt.Add(Dugme("Devam", () => root.MenuyeDon(), true));
             var tk = Ikincil("Tekrar oyna", () => root.Oyna()); tk.style.marginTop = 8; alt.Add(tk);
             if (!az) KatmanGiris(sh);
+        }
+
+        // Maç özeti (2026-12-13, yasin: "arcade eğlenceli de olsun"): ödüllerin altında dört küçük sütun (kazanan vuruş, tam orta,
+        // en uzun ralli, en iyi sayı serisi; sayılar Core MacOzet + Mac.enIyiSeri), padelin özel vuruşları tek satırda (yalnız
+        // yapıldıysa) ve galibiyet serisi. Rekor kırılan sütunun altında "Rekor" yazar (renk tek başına değil). Hiç vuruş yoksa
+        // (ekran turunun hazır ödülü değilse) bölüm çizilmez.
+        void OzetKur(VisualElement ic, MacOdul o)
+        {
+            if (o.ozVurus <= 0) return;
+            var bas = Yazi("Maç özeti", 13, "pk-soluk"); bas.style.marginTop = 10; ic.Add(bas);
+            var sr = Sabit("pk-oduller", ic); sr.style.marginTop = 4;
+            OzetHucre(sr, false, o.ozKazanan, "kazanan vuruş", false);
+            OzetHucre(sr, true, o.ozTamOrta, "tam orta", o.rekorTamOrta);
+            OzetHucre(sr, true, o.ozRalli, "en uzun ralli", o.rekorRalli);
+            OzetHucre(sr, true, o.ozSeri, "sayı serisi", o.rekorSeri);
+            if (o.ozBandeja + o.ozVibora + o.ozSmac > 0)
+            {
+                string t = "";
+                if (o.ozBandeja > 0) t += "Bandeja " + o.ozBandeja;
+                if (o.ozVibora > 0) t += (t.Length > 0 ? " · " : "") + "Víbora " + o.ozVibora;
+                if (o.ozSmac > 0) t += (t.Length > 0 ? " · " : "") + "Smaç " + o.ozSmac;
+                var l = Yazi(t, 13, "pk-orta"); l.style.marginTop = 6; ic.Add(l);
+            }
+            if (o.kazandi && o.galibiyetSerisi >= 2)
+            {
+                var l = Yazi(o.galibiyetSerisi + " maçtır kazanıyorsun" + (o.rekorGalibiyet ? ", yeni rekor" : ""), 14, "pk-kalin", "pk-orta"); l.style.marginTop = 6; ic.Add(l);
+            }
+        }
+        void OzetHucre(VisualElement ebeveyn, bool ayrac, int deger, string ad, bool rekor)
+        {
+            var c = Sabit("pk-odul", ebeveyn); if (ayrac) c.AddToClassList("pk-odul--ayrac");
+            c.Add(Yazi(deger.ToString(), 22, "pk-rakam", "pk-orta"));
+            var l = Yazi(ad, 12, "pk-soluk", "pk-orta"); l.style.whiteSpace = WhiteSpace.Normal; c.Add(l);
+            if (rekor) { var r = Sabit("pk-rekor", c); r.Add(Yazi("Rekor", 12, "pk-kalin", "pk-orta")); }
         }
 
         // Alt sayfanın girişi: .22 sn opaklık + 24 birim kayma (kariyer katmanıyla aynı .pk-gecis).

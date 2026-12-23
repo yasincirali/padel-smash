@@ -1,4 +1,15 @@
-Yirminci deneme sürümü. Savunmadaki rakipler artık biraz daha az lob atıyor, daha çok ayağa alçak top (chiquita) deniyor: ralliler biraz daha hızlı akmalı. Fileye çıkıp rakibin savunmasına bak. Aşağıdakiler önceki sürümlerden.
+Yirmi birinci deneme sürümü: son tur oynanış ayarlarının üstüne vuruş rehberi ve arcade katmanı eklendi. Aşağıdakiler önceki sürümlerden.
+
+Bu sürümde ne denemeli:
+1. Oyna sayfasında "Vuruşlar" kartı: altı hareket, hangi yerde hangi vuruş ve mükemmel vuruşun tarifi. Yardımlı, Yarı yardımlı ya da Pro seçimi de orada.
+2. Maçta sol üstte duraklatma: Devam, Vuruş rehberi ve Maçtan çık. Android geri tuşu da duraklatır.
+3. Kaydırırken parmağının izi çizilir, vuruşun adı oyuncunun üstünde yazar. Öğreticinin beşinci adımı mükemmel vuruş.
+4. Koç ipuçları birer kez çıkar; altın puan, set, maç ve break puanı skorun altında yazar. Oyuncular başlarıyla topu izler.
+5. Art arda sayılar solda yazar, uzun rallide 10, 15 ve 20. vuruşta kısa yazı çıkar, güç vuruşunun izi altın renginde.
+6. Sayıyı kazanan zıplar. Maç sonunda Maç özeti, rekorlar ve galibiyet serisi var.
+7. Bunlar son sürümdeki koşu, bajada ve lob ayarlarıyla birlikte geliyor: geri koşu ve camdan dönen topa bajada aynı kaldı mı?
+
+Önceki sürüm: Yirminci deneme sürümü. Savunmadaki rakipler artık biraz daha az lob atıyor, daha çok ayağa alçak top (chiquita) deniyor: ralliler biraz daha hızlı akmalı. Fileye çıkıp rakibin savunmasına bak. Aşağıdakiler önceki sürümlerden.
 
 Önceki sürüm: Rakipler ve ortak artık arka camdan yüksek dönen topu beklemeden omuz üstünden aşağı doğru vuruyor (bajada), gerçek padeldeki gibi. Derin bir lob ya da sert top atıp arka camdan dönüşüne bak.
 
@@ -20,13 +31,3 @@ C. Top bir oyuncunun gövdesine değerse sayı biter; ekranda yazar ve tok bir s
 D. Tek oyunlarda (1, 3, 5...) "Taraf değiştir" uyarısı çıkıyor.
 E. File bandına değen servis artık doğru şekilde tekrar ediliyor.
 F. Sayı bitince top havada donmuyor, sekmeye devam ediyor.
-0. Ağır çekim neredeyse kapatıldı: vuruştan önce top artık yavaşlayıp havada asılı kalmıyor, gerçek hızında düşüyor. Top hâlâ havada uçuyor ya da süzülüyor gibi mi? Vurmak zorlaştı mı?
-1. Raket topa değiyor: oyuncu artık topun yüksekliğine göre doğru vuruşu seçiyor ve raket topla buluşuyor. Alçak topta eğiliyor, yüksek topta uzanıyor mu? Raket hâlâ topun uzağından geçiyor gibi görünüyor mu?
-2. Koşu: kalkış, durma ve dönüş artık daha ağırlıklı ve gerçekçi. Oyuncu kayıyor gibi mi, yoksa ayakları yere basıyor mu? Topa yetişmek zorlaştı mı?
-3. Smaç: file önündeyken yüksek topa çok hızlı kaydır. Top yere vurup arka camın üstünden dışarı çıkabiliyor. Birkaç denemede başarabildin mi?
-4. Derinlik: aynı vuruşta yavaş kaydırınca top kısa, hızlı kaydırınca derine düşüyor. Farkı hissediyor musun?
-5. Ayağa kısa top: aşağı doğru kaydırınca top rakibin ayağına alçak düşüyor.
-6. File: topun file bandına değmesi artık daha doğal; bandı sıyıran top geçer, bandın altına gelen geçmez.
-7. Servis: top artık servis atan oyuncunun elinde duruyor; oyuncular sayı aralarında bir yerden bir yere atlamıyor.
-8. Top rakete gelmeden yön değiştirmiyor.
-9. Genel: oyun akıcı mı, takılıyor mu, yeni karakter vuruşlarda doğal mı.

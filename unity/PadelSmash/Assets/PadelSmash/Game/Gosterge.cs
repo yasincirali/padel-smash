@@ -62,6 +62,28 @@ namespace PadelSmash.Game
         int inisPlan = -1, halkaPlan = -1, tikPlan = -1, sonKaydirma;
         // OnGUI için karede hesaplananlar.
         bool hale, haleUzanma, oyunda; float sonucT; string sonucYazi; bool sonucTam; Vector3 sonucYer;
+        // Vuruş adı (2026-12-13, yasin "tüm vuruş tiplerini bir şekilde yapabilmek ve tutarlı"): oyuncunun her kaydırma vuruşunda
+        // zamanlama yazısının üstünde ne çıktığı ("Bandeja", "Kesik drive"), jestin rengiyle (parmak izi ve rehberle aynı renk).
+        // Oyuncu hangi kaydırmanın hangi vuruşu verdiğini her vuruşta görür; rehber tablosu ezber olmaz, maçta öğrenilir.
+        float adT; string adYazi; Color adRenk = Color.white;
+        public void VurusBildir(Vurus v, bool kesik, Jest j)
+        {
+            if (v == Vurus.Servis || j == Jest.Yok) return;
+            adYazi = GameRoot.VurusAdi(v, kesik); adRenk = JestRenk(j); adT = SONUC_SN + .2f;
+        }
+        // Jest rengi: tek tablo (Gosterge parmak izi, vuruş adı, MenuRehber). Anlam yalnız renkte değil: ad ve rehber satırı da var.
+        public static Color JestRenk(Jest j)
+        {
+            switch (j)
+            {
+                case Jest.Dokunus: return Kit.Hex("#f3efe4");
+                case Jest.Hizli: return Kit.Hex("#ff7a52");
+                case Jest.Yavas: return Kit.Hex("#7fd6ff");
+                case Jest.Asagi: return Kit.Hex("#c9b4ff");
+                case Jest.Kavis: return Kit.Hex("#5fe8c4");
+                default: return Kit.Hex("#d7f23c");
+            }
+        }
 
         public static Gosterge Build(Transform kok, GameRoot root, Camera cam, TopView top, His his)
         {
@@ -166,7 +188,8 @@ namespace PadelSmash.Game
                 if (y != null && !m.ayar.insanBot) { sonucYazi = y; sonucT = SONUC_SN; sonucYer = Kit.W(m.s[0].x, m.s[0].y, 2.3f); }
             }
             if (sonucT > 0) sonucT -= Zaman.Dt;
-            if (!oyunda) { sonucT = 0; hale = false; }
+            if (adT > 0) adT -= Zaman.Dt;
+            if (!oyunda) { sonucT = 0; adT = 0; hale = false; }
         }
 
         // Core'un kademesi ve bölgesi → tek kelime. Erken/geç Core'dan (sonKaydirmaBolge: planlanan temas çevresindeki erişim
@@ -186,7 +209,7 @@ namespace PadelSmash.Game
         }
 
         // ================= Ekran uzayı (IMGUI) =================
-        GUIStyle yaziSt; int stEkran = -1;
+        GUIStyle yaziSt, adSt; int stEkran = -1;
         void OnGUI()
         {
             GUI.depth = 1;   // GameRoot'un skor şeridi ve mesajının arkasında
@@ -197,6 +220,7 @@ namespace PadelSmash.Game
             {
                 stEkran = ekran; yaziSt = new GUIStyle(); yaziSt.fontSize = Mathf.Max(11, Mathf.RoundToInt(19 * u)); yaziSt.fontStyle = FontStyle.Bold;
                 yaziSt.alignment = TextAnchor.MiddleCenter; yaziSt.normal.textColor = Color.white; yaziSt.clipping = TextClipping.Overflow; yaziSt.wordWrap = false;
+                adSt = new GUIStyle(yaziSt); adSt.fontSize = Mathf.Max(13, Mathf.RoundToInt(23 * u));
             }
             Vector3 sp = cam.WorldToScreenPoint(top.Yer); float px = sp.x, py = Screen.height - sp.y;
 
@@ -230,6 +254,18 @@ namespace PadelSmash.Game
                     GUI.color = Color.white;
                 }
             }
+            AdCiz(u);
+        }
+
+        // Vuruş adı: sonuç yazısının üstünde (oyuncunun başı + 2,3 m'nin 30 pt yukarısı), gölgeli, jest renginde.
+        void AdCiz(float u)
+        {
+            if (adT <= 0 || adYazi == null || root.Mac == null) return;
+            var s0 = root.Mac.s[0]; Vector3 ys = cam.WorldToScreenPoint(Kit.W(s0.x, s0.y, 2.3f)); if (ys.z <= 0) return;
+            float a = Mathf.Clamp01(adT / .25f); Rect r = new Rect(ys.x - 140 * u, Screen.height - ys.y - 48 * u, 280 * u, 34 * u);
+            Rect r2 = r; r2.x += 1.5f * u; r2.y += 1.5f * u;
+            GUI.color = new Color(0, 0, 0, .75f * a); GUI.Label(r2, adYazi, adSt);
+            GUI.color = A(adRenk, a); GUI.Label(r, adYazi, adSt); GUI.color = Color.white;
         }
 
         // ================= Dokular (Build'de bir kez) =================

@@ -148,6 +148,7 @@ namespace PadelSmash.Game
                 Vector3 ileri = Vector3.Cross(saga, yukari); ileri.y = 0;
                 if (ileri.sqrMagnitude > 1e-6f) model.localRotation = Quaternion.Inverse(Quaternion.LookRotation(ileri.normalized, Vector3.up)) * model.localRotation;
             }
+            basK = bas; if (bas != null) basEksen = Quaternion.Inverse(bas.rotation) * yon.forward;   // ön düzeltmesinden sonra, hazır duruşta
             RaketKur(pivot != null ? pivot : el, kafaR, sapR);
             string ayakTani = AyakKur();
             Tani ="oyuncak · klip " + (durumlar != null ? durumlar.Length : 0) + " · açık parça " + acik + " · saç " + (sacBulundu ? sac : "YOK") + " · raket " + (kafaR != null && sapR != null ? "eksen ölçüldü" : "varsayılan eksen") + (bas == null || sol == null || sag == null ? " · ÖN YÖNÜ ÖLÇÜLEMEDİ" : "") + " · " + ayakTani;
@@ -276,6 +277,16 @@ namespace PadelSmash.Game
             float k = s.sw > 0 || tampon ? 0 : hazirlik ? Smooth((kalan - DON_TEMAS0) / (DON_TEMAS1 - DON_TEMAS0)) : 1;
             bool ustten = mac.alan == i && (s.hazir == Vurus.Bandeja || s.hazir == Vurus.Vibora || s.hazir == Vurus.Remate);
             AyakIsi(s, dt, k, ustten);
+            // Sayı sevinci (2026-12-13, yasin: "gerçekçilik korunsun ama arcade eğlenceli de olsun"): sayıyı kendi vuruşuyla kazanan
+            // sporcu (Core Mac.SonVuran, kazanan çiftte) sayı arasının başında bir kez "jump" oynar; gerçek padelde de kazanan vuruştan
+            // sonra kısa sevinç olur. Rakibin hatasıyla gelen sayıda sevinen yok (vuran kaybeden çiftte). Yerinde klip olduğu için
+            // yürürken oynamaz (ayak kaymasın); oyun mantığına dokunmaz, yalnız görünüm.
+            if (mac.sayiNo != sevincNo)
+            {
+                sevincNo = mac.sayiNo;
+                sevincT = (mac.faz == Faz.Ara || mac.faz == Faz.Bitti) && mac.sonKazanan == s.taraf && mac.SonVuran == i && durum.ContainsKey("jump") ? 0 : -1;
+            }
+            else if (sevincT >= 0) { sevincT += dt; if (sevincT > SEVINC_SN || (mac.faz != Faz.Ara && mac.faz != Faz.Bitti)) sevincT = -1; }
             // Nişan: vuruşta (ve tamponda bekleyen vuruşun hazırlığında) gövde istenen hedefe doğru döner; açı kısılır ve sınırlanır
             // ki temas pozu topun yanından kopmasın. Takipte söner. Kendi çerçevede (+ sağ), donus ile aynı işaret.
             float nh = 0;
@@ -324,6 +335,7 @@ namespace PadelSmash.Game
                     ad = hz; es = hz2; esM = hm; t = tt - kalan; altIzin = true;
                     kv = hv; kTers = hters; kDuvar = mac.planDuvar; cx = mac.planX; cy = mac.planY; cz = mac.planZ; kaymaW = Smooth(1 - kalan / KAYMA_ON);
                 }
+                else if (sevincT >= 0 && vAn < SPLIT_V) { ad = "jump"; t = Mathf.Min(sevincT, Uzunluk("jump")); }
                 // servis duruşu (yan dönük, top sol elde) yalnız dururken: yerine yürüyen servisçi eskiden bu donuk pozla kayıyordu
                 else if (mac.faz == Faz.ServisBekle && i == mac.servisci && !yuru && durum.ContainsKey("p_servis")) { ad = "p_servis"; t = .12f * Uzunluk(ad); }
                 // split yerinde sıçramadır: gövde SPLIT_V'den hızlı gidiyorsa adım atılır (eskiden 1,2 m/s'ye kadar split pozunda kayıyordu)
@@ -394,7 +406,35 @@ namespace PadelSmash.Game
                         + " temasZ " + s.temasZ.ToString("0.00", ci) + " govde_top " + Mathf.Sqrt((s.temasX - s.x) * (s.temasX - s.x) + (s.temasY - s.y) * (s.temasY - s.y)).ToString("0.00", ci)
                         + (s.insan && !mac.ayar.insanBot ? " oyuncu" : " yz"); }
             }
+            BasTakip(mac, s, gdt >= 0 ? gdt : dt);
             sonSw = s.sw;
+        }
+
+        // Baş topu izler (2026-12-13, tenis SporcuView.BasTakip 2026-12-13'ün padel karşılığı; yasin: "hareketler ... tenis ve padele
+        // uygun olmalı"). Klip baş kemiğini gövdeyle birlikte ileri bakar bırakıyordu; padelde top camdan döndüğünde oyuncu başını
+        // çevirip izler. Ornekle her karede klibi yeniden örneklediği için ek dönüş birikmez. Fark klibin o anki baş yönünden ölçülür:
+        // yatay ±BAS_YAW, dikey −BAS_ASAGI..+BAS_YUKARI, BAS_W ağırlık; top arkadaysa (|fark| > BAS_ARKA) ya da ölüyse bakış karşıdaki
+        // oyuncuya döner. Üstel süzgeç (BAS_SUZ): titremez. Görünüm yalnız; Core değişmez.
+        const float BAS_YAW = 55f, BAS_YUKARI = 45f, BAS_ASAGI = 30f, BAS_ARKA = 120f, BAS_W = .7f, BAS_SUZ = 10f;
+        Transform basK; float basYaw, basPitch; Vector3 basEksen;
+        void BasTakip(Mac mac, Sporcu s, float dt)
+        {
+            if (basK == null || transform.parent == null) return;
+            Vector3 hedefK;
+            if (mac.kural.canli || mac.faz == Faz.ServisBekle) hedefK = Kit.W(mac.top.x, mac.top.y, mac.top.z);
+            else { var o = mac.s[(1 - s.taraf) * 2 + s.no]; hedefK = Kit.W(o.x, o.y, 1.6f); }
+            Vector3 hedef = transform.parent.TransformPoint(hedefK);
+            Vector3 up = yon.up, f = basK.rotation * basEksen, d = hedef - basK.position;
+            Vector3 fy = Vector3.ProjectOnPlane(f, up), dy = Vector3.ProjectOnPlane(d, up);
+            if (fy.sqrMagnitude < 1e-6f || dy.sqrMagnitude < 1e-6f) return;
+            float yaw = Vector3.SignedAngle(fy, dy, up);
+            float pitch = Mathf.Atan2(Vector3.Dot(d, up), dy.magnitude) * Mathf.Rad2Deg - Mathf.Atan2(Vector3.Dot(f, up), fy.magnitude) * Mathf.Rad2Deg;
+            if (Mathf.Abs(yaw) > BAS_ARKA) { yaw = 0f; pitch = 0f; }
+            yaw = Mathf.Clamp(yaw, -BAS_YAW, BAS_YAW); pitch = Mathf.Clamp(pitch, -BAS_ASAGI, BAS_YUKARI);
+            float k = dt > 0f ? 1f - Mathf.Exp(-BAS_SUZ * dt) : 0f;
+            basYaw += (yaw - basYaw) * k; basPitch += (pitch - basPitch) * k;
+            Vector3 sag = Vector3.Cross(up, fy.normalized);
+            basK.rotation = Quaternion.AngleAxis(basYaw * BAS_W, up) * Quaternion.AngleAxis(-basPitch * BAS_W, sag) * basK.rotation;
         }
         string simdiEs, oncekiEs; float simdiEsT, simdiEsM, oncekiEsT, oncekiEsM;
 
@@ -454,6 +494,7 @@ namespace PadelSmash.Game
         static bool ayakOlculdu; static string ayakOlcTani = "";
         readonly Dictionary<string, AnimationState> altDurum = new Dictionary<string, AnimationState>();
 
+        int sevincNo = -1; float sevincT = -1; const float SEVINC_SN = 1f;   // sayı arası 1,1 sn: sevinç biter, servise hazırlık başlar
         float qx = float.NaN, qy, svx, svy, vAn, yuruAltT, ayakSure, adayT, donus, donusAyak, altW; bool yuru, isin; int donSektor;
         string ayakKlip, adayAd, altKlip;
 

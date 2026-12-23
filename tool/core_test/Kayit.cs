@@ -23,6 +23,7 @@ namespace PadelSmash.Test
             t.Add(new KeyValuePair<string, Func<int>>("beyin", BeyinTest.Kos));
             t.Add(new KeyValuePair<string, Func<int>>("orta", OrtaTest.Kos));
             t.Add(new KeyValuePair<string, Func<int>>("gercek", GercekTest.Kos));
+            t.Add(new KeyValuePair<string, Func<int>>("arcade", ArcadeTest.Kos));
         }
     }
 }

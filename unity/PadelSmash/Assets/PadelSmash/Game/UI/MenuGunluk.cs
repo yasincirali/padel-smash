@@ -12,7 +12,7 @@ namespace PadelSmash.Game
 {
     public partial class MenuKok
     {
-        int katman;   // açık katmanın türü (kariyerAcik true iken): 0 Kariyer, 1 Bugün, 2 Seviye yolu
+        int katman;   // açık katmanın türü (kariyerAcik true iken): 0 Kariyer, 1 Bugün, 2 Seviye yolu, 3 Vuruşlar (MenuRehber.cs)
 
         // Oyna sayfasındaki "Bugün" kartı: görev durumu + hediye/ödül hazır işareti; dokununca Bugün katmanı.
         void BugunKart(VisualElement alt)

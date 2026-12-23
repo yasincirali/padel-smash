@@ -100,6 +100,13 @@ namespace PadelSmash.Core
         public int zincir { get; private set; }
         public bool gucHazir { get; private set; }
         public Odul sonOdul { get; private set; }
+        // Sayı serisi (2026-12-13, yasin: "Gerçekçilik korunsun ama arcade eğlenceli de olsun"): oyuncunun çiftinin art arda kazandığı
+        // sayı. Gerçek padelde de seri (racha) momentumdur; burada yalnız gösterilir, oyunu değiştirmez (YZ okumaz, güç vermez).
+        // Kaybedilen sayı sıfırlar, servis hatası (sayı değil) dokunmaz; çift hata sayıdır, sıfırlar. enIyiSeri maç içi en iyi seri.
+        public int seri { get; private set; }
+        public int enIyiSeri { get; private set; }
+        // Son sayıyı kim vurdu (Sporcu indeksi, -1: yok). Görünüm sayı arası sevincinde okur (kazanan vuruşu yapan sevinir).
+        public int SonVuran { get { return sonVuranI; } }
         // Son vuruşun zayıflığı (0 sağlam … 1 hazır top), oyuncu vuruşunda dolar; YZ cezalandırmak için okur (2026-12-10 denge).
         float topZayif; int sonVuranI = -1;
         // Kesik vuruş yeteneği (2026-12-10): oyuncunun kesik topu ilk zemin sekmesinden sonra (1 − yKesik) hızla çıkar (daha yavaş
@@ -572,7 +579,8 @@ namespace PadelSmash.Core
                 else if (s[0].duvarCikisi && (n == Neden.CiftSekme || n == Neden.DisariCikti || n == Neden.GeriDondu)) od = Odul.DuvarCikisi;
             }
             sonOdul = od; if (olguN > ns) olgu[ns].odul = od;
-            if (taraf != 0) { zincir = 0; gucHazir = false; }
+            if (taraf != 0) { zincir = 0; gucHazir = false; seri = 0; }
+            else { seri++; if (seri > enIyiSeri) enIyiSeri = seri; }
             for (int i = 0; i < 4; i++) { s[i].tx = s[i].x; s[i].ty = s[i].y; s[i].hazirT = -1; }
         }
 
@@ -993,6 +1001,26 @@ namespace PadelSmash.Core
             return sw.speed > KAYDIR_HIZLI ? Jest.Hizli : sw.speed < KAYDIR_YAVAS ? Jest.Yavas : Jest.Orta;
         }
 
+        // Kaydırma tablosu tek kaynak (2026-12-13, yasin: "tek elle oynanabilirlik, tüm vuruş tiplerini bir şekilde yapabilmek ve
+        // bunu tutarlı şekilde yapmak, muhteşem vuruşu nasıl yapacağını bilebilmeli oyuncu"). Yukarıdaki tablo eskiden yalnız
+        // KaydirmaPlani'nin switch'indeydi; oyuncuya gösterilen vuruş rehberi (Game/UI/MenuRehber) elle yazılsa tablo değişince
+        // yalan söylerdi. Şimdi tür ve kesik bayrağı yalnız buradan: plan da rehber de bunu çağırır, core_test (KaydirmaTest.Tablo)
+        // bu fonksiyonu gerçek vuruşla aynı beklenen tabloya karşı sınar. camYuksek: cam sonrası ve top > 1,5 m (bajada koşulu).
+        public enum VurusBolge { FileOnu, Dip, BasUstu }
+        public static Vurus TabloTuru(Jest j, VurusBolge b, bool camYuksek, bool rakipFilede, out bool kesik)
+        {
+            kesik = false; bool ust = b == VurusBolge.BasUstu, on = b == VurusBolge.FileOnu;
+            switch (j)
+            {
+                case Jest.Dokunus: return ust ? Vurus.Bandeja : on ? Vurus.Blok : rakipFilede ? Vurus.Globo : Vurus.Drive;
+                case Jest.Asagi: return ust || on ? Vurus.Dejada : Vurus.Chiquita;
+                case Jest.Kavis: if (ust) return Vurus.Vibora; kesik = true; return on ? Vurus.Volea : Vurus.Drive;
+                case Jest.Hizli: return ust ? (camYuksek ? Vurus.Bajada : Vurus.Remate) : on ? Vurus.Volea : (camYuksek ? Vurus.Bajada : Vurus.Sert);
+                case Jest.Yavas: return ust ? Vurus.Bandeja : on ? Vurus.Volea : Vurus.Globo;
+                default: return ust ? Vurus.Bandeja : on ? Vurus.Volea : Vurus.Drive;
+            }
+        }
+
         // Kaydırmadan plan (tür, hedef, güç). Canlı önizleme ve gerçek vuruş aynı fonksiyonu kullanır.
         public AtisPlani KaydirmaPlani(Kaydirma sw)
         {
@@ -1001,25 +1029,16 @@ namespace PadelSmash.Core
             bool ust = z > BAS_USTU_Z, on = !ust && vole && yf < FILE_ONU;
             float hizliGuc = Clamp(1f + (sp - KAYDIR_HIZLI) * .2f, 1f, 1.15f);   // hızlı kaydırmanın gücü (eski .85 tabanı kalktı: hızlı = hep sert)
             float derin;
+            // Tür ve kesik tek kaynaktan (TabloTuru; vuruş rehberi aynı fonksiyondan çizilir). Burada yalnız güç ve güvenli bayrağı.
+            bool kes; p.tur = TabloTuru(p.jest, ust ? VurusBolge.BasUstu : on ? VurusBolge.FileOnu : VurusBolge.Dip, cam && z > 1.5f, rakipFilede, out kes); p.kesik = kes;
             switch (p.jest)
             {
-                case Jest.Dokunus:
-                    p.guvenli = true;
-                    p.tur = ust ? Vurus.Bandeja : on ? Vurus.Blok : rakipFilede ? Vurus.Globo : Vurus.Drive; break;
-                case Jest.Asagi:
-                    p.tur = ust || on ? Vurus.Dejada : Vurus.Chiquita; break;
-                case Jest.Kavis:
-                    if (ust) p.tur = Vurus.Vibora;
-                    else { p.tur = on ? Vurus.Volea : Vurus.Drive; p.kesik = true; p.guc = on ? .95f : .9f; }
-                    break;
-                case Jest.Hizli:
-                    p.tur = ust ? (cam ? Vurus.Bajada : Vurus.Remate) : on ? Vurus.Volea : (cam && z > 1.5f ? Vurus.Bajada : Vurus.Sert);
-                    p.guc = on ? hizliGuc * 1.1f : hizliGuc; break;
-                case Jest.Yavas:
-                    p.tur = ust ? Vurus.Bandeja : on ? Vurus.Volea : Vurus.Globo;
-                    if (on) p.guc = .7f; break;   // derin vole: yavaş ve yay çizerek arkaya (≈12 m/s), rakibi geri iter
+                case Jest.Dokunus: p.guvenli = true; break;
+                case Jest.Asagi: break;
+                case Jest.Kavis: if (!ust) p.guc = on ? .95f : .9f; break;
+                case Jest.Hizli: p.guc = on ? hizliGuc * 1.1f : hizliGuc; break;
+                case Jest.Yavas: if (on) p.guc = .7f; break;   // derin vole: yavaş ve yay çizerek arkaya (≈12 m/s), rakibi geri iter
                 default:
-                    p.tur = ust ? Vurus.Bandeja : on ? Vurus.Volea : Vurus.Drive;
                     // Orta bandın içinde de kaydırma hızı topun hızını sürekli ayarlar (2026-12-10, yasin "vuruş hızına göre
                     // aksiyonlar"; Birdie clear'inin derinliği gibi): .75 px/ms → ×.92, 1,7 px/ms → ×1,04. Bant sınırında tür değişir.
                     p.guc = ORTA_GUC_ALT + (ORTA_GUC_UST - ORTA_GUC_ALT) * Clamp((sp - KAYDIR_YAVAS) / (KAYDIR_HIZLI - KAYDIR_YAVAS), 0, 1);
