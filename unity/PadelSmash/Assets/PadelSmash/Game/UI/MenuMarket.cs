@@ -25,14 +25,16 @@ namespace PadelSmash.Game
             var sh = Y("pk-sheet", s); sh.AddToClassList("pk-sutun"); altBlok[3] = sh;
             if (setSec < 0 || setSec >= Ilerleme.SETLER.Length) setSec = VarsayilanSet(il);
 
+            // Kısa telefonda (SE) sayfa kısalır ki denenen set oyuncunun üstünde görünsün: kart 128, tek tek fiyat başlık satırında.
+            bool sikisik = kisaEkran && F <= 1.15f; int tek = il.SetTekTek(setSec); bool tekYaz = !il.SetSahip(setSec) && tek > il.SetFiyat(setSec);
             var bas = Satir(sh); bas.Add(Yazi("Setler", 17, "pk-kalin")); Sabit("pk-esnek", bas);
-            var ind = Yazi("Set olarak %" + Ilerleme.SET_INDIRIM + " indirimli", 13, "pk-soluk", "pk-sag"); ind.style.flexShrink = 1; ind.style.marginLeft = 8; bas.Add(ind);
+            var ind = Yazi(sikisik && tekYaz ? "%" + Ilerleme.SET_INDIRIM + " indirimli, tek tek " + Bin(tek) : "Set olarak %" + Ilerleme.SET_INDIRIM + " indirimli", 13, "pk-soluk", "pk-sag"); ind.style.flexShrink = 1; ind.style.marginLeft = 8; bas.Add(ind);
 
             if (marketSv != null) marketOfset = marketSv.scrollOffset.x;
             var sv = new ScrollView(ScrollViewMode.Horizontal); sv.AddToClassList("pk-karusel");
             sv.horizontalScrollerVisibility = ScrollerVisibility.Hidden; sv.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             sv.contentContainer.AddToClassList("pk-karusel-ic"); sh.Add(sv); marketSv = sv;
-            float kartH = Mathf.Round(70 + 84 * F); sv.style.height = kartH; sv.style.flexShrink = 0; sv.style.marginTop = 8;
+            float kartH = sikisik ? 128 : Mathf.Round(70 + 84 * F); sv.style.height = kartH; sv.style.flexShrink = 0; sv.style.marginTop = 8;
             VisualElement secKart = null;
             for (int k = 0; k < Ilerleme.SETLER.Length; k++)
             {
@@ -59,10 +61,9 @@ namespace PadelSmash.Game
             // seçili setin satırı: açıklama + "Deneme" etiketi (sahip değilse) + tek tek fiyatı (indirim neye göre, açık)
             var st = Ilerleme.SETLER[setSec]; bool sahip = il.SetSahip(setSec), giyili = il.SetGiyili(setSec);
             var bilgi = Sabit("pk-bilgi", sh);
-            var ba = Yazi(st.aciklama, 15); ba.style.flexShrink = 1; ba.style.whiteSpace = WhiteSpace.Normal; bilgi.Add(ba);
+            var ba = Yazi(st.aciklama, Ara); ba.style.flexShrink = 1; ba.style.whiteSpace = WhiteSpace.Normal; bilgi.Add(ba);
             if (!giyili) { var et = Sabit("pk-etiket", bilgi); et.Add(Yazi("Deneme", 13, "pk-kalin", "pk-orta")); }
-            int tek = il.SetTekTek(setSec);
-            if (!sahip && tek > il.SetFiyat(setSec)) { var tl = Yazi("Tek tek " + Bin(tek) + " jeton", Ara, "pk-soluk"); tl.style.marginTop = 4; tl.style.marginBottom = 8; sh.Add(tl); }
+            if (tekYaz && !sikisik) { var tl = Yazi("Tek tek " + Bin(tek) + " jeton", Ara, "pk-soluk"); tl.style.marginTop = 4; tl.style.marginBottom = 8; sh.Add(tl); }
 
             if (giyili) sh.Add(Dugme("Üstünde", null, false, -1, "onay"));
             else if (sahip) sh.Add(Dugme("Seti giy", () => SetGiy(), true));
@@ -71,10 +72,10 @@ namespace PadelSmash.Game
             else sh.Add(Dugme("Seti al, " + Bin(il.SetFiyat(setSec)), () => SetAl(), true, 0));
 
             // jeton nereden gelir: tek satır, dokununca Bugün katmanı (görev ve hediye orada)
-            var jr = Y("pk-online", sh); jr.name = "Jeton kazan"; jr.style.marginTop = 12;
+            var jr = Y("pk-online", sh); jr.name = "Jeton kazan"; jr.style.marginTop = 12; if (sikisik) jr.style.minHeight = 44;
             var jc = Sabit("pk-esnek", jr);
             jc.Add(Yazi("Jeton kazan", 15, "pk-kalin"));
-            var jl = Yazi("Maç, günlük hediye, görevler ve seviye ödülü", Ara, "pk-soluk"); jl.style.whiteSpace = WhiteSpace.Normal; jc.Add(jl);
+            var jl = Yazi("Maç, günlük hediye, görevler ve seviye ödülü", Ara, "pk-soluk"); jl.style.whiteSpace = WhiteSpace.Normal; if (!sikisik) jc.Add(jl);
             var ok = OkSekil(true); ok.style.marginLeft = 8; jr.Add(ok);
             Bagla(jr, () => { Titresim.Cal(Hap.Hafif, .3f); KatmanTurAc(1, true); });
             BlokBitir(sh);
