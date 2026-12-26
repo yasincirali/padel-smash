@@ -23,7 +23,7 @@ namespace PadelSmash.Game
             var kart = Y("pk-cam", alt); kart.AddToClassList("pk-kart"); if (yarim) { kart.AddToClassList("pk-kart--yarim"); kart.style.marginRight = 8; } kart.name = "Bugün";
             var sol = Sabit("pk-esnek", kart);
             sol.Add(Yazi("Bugün", 13, "pk-soluk"));
-            sol.Add(Yazi("Görevler " + bitti + " / " + Gunluk.GOREV_N, 17, "pk-kalin"));
+            sol.Add(Yazi("Görevler " + bitti + "\u00a0/\u00a0" + Gunluk.GOREV_N, 17, "pk-kalin"));
             if (hazir > 0)
             {
                 var r = Satir(sol); r.style.marginTop = 4; r.Add(Jeton(14)); var l = Yazi(hediye && g.HazirGorevSayisi == 0 ? "Günlük hediye hazır" : hazir + " ödül alınmayı bekliyor", 13, "pk-kalin"); l.style.marginLeft = 8; l.style.flexShrink = 1; r.Add(l);

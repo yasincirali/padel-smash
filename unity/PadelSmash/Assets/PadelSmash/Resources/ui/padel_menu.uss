@@ -133,7 +133,7 @@
 .pk-esya--secili { border-color: #d7f23c; background-color: rgba(26, 95, 196, 0.35); }
 .pk-ornek { overflow: hidden; width: 34px; height: 34px; border-radius: 17px; border-width: 1.5px; border-color: #f4f1ea; margin-bottom: 8px; justify-content: center; align-items: center; }
 .pk-esya-durum { flex-direction: row; align-items: center; justify-content: center; margin-top: 4px; min-height: 18px; }
-.pk-bilgi { flex-direction: row; align-items: center; margin-top: 12px; margin-bottom: 8px; min-height: 24px; }
+.pk-bilgi { flex-shrink: 0; flex-direction: row; align-items: center; margin-top: 12px; margin-bottom: 8px; min-height: 24px; }
 
 /* ---- Yetenekler ---- */
 .pk-kolonlar { flex-direction: row; margin-bottom: 8px; }
@@ -249,6 +249,7 @@
 .pk-buyuk-yazi .pk-kolonlar, .pk-buyuk-yazi .pk-oduller, .pk-buyuk-yazi .pk-hediye-serit { flex-wrap: wrap; }
 .pk-buyuk-yazi .pk-kolon { flex-basis: 30%; }
 .pk-buyuk-yazi .pk-dugme { min-height: 60px; }
+.pk-buyuk-yazi .pk-dugme--ikon { min-height: 44px; }
 .pk-buyuk-yazi .pk-odul { flex-basis: 45%; margin-bottom: 8px; }
 .pk-buyuk-yazi .pk-hediye { width: 22%; margin-right: 8px; margin-bottom: 8px; }
 .pk-buyuk-yazi .pk-esya { width: 144px; }
