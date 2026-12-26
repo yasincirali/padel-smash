@@ -87,7 +87,7 @@ namespace PadelSmash.Game
         // Ayarlar Build'de ve uygulamaya dönüşte okunur (temas anında PlayerPrefs çağrısı yok). Ayar ekranı değiştirirse çağırsın.
         public void AyarOku()
         {
-            azalt = PlayerPrefs.GetInt("padel_hareket_azalt", 0) == 1; Titresim.AyarOku();
+            azalt = Ayar.HareketAzalt; Titresim.AyarOku();
             if (top != null) top.Azalt = azalt;
             if (azalt) { durakT = rampT = 0; ZamanOlcegi = 1; sarsT = 0; }
         }

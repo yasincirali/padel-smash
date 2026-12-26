@@ -265,6 +265,13 @@ namespace PadelSmash.Game
             if (mesajT > 0) mesajT -= dt; if (mesaj2T > 0) mesaj2T -= dt; if (kocT > 0 && !MacDurdu) kocT -= dt;
         }
 
+        // Ayarlar ekranı ya da telefonun erişilebilirlik ayarı değişti: kamera, His ve menü yeni değeri alır.
+        public void AyarDegisti()
+        {
+            if (kamera != null) kamera.HareketAzalt(Ayar.HareketAzalt); if (his != null) his.AyarOku(); if (menu != null) menu.AyarYenile();
+        }
+        void OnApplicationFocus(bool f) { if (f && Ayar.Oku()) AyarDegisti(); }
+
         // 2026-12-13: uygulama arka plandan dönünce ralli kaldığı yerden aniden sürmesin: maç duraklatma katmanıyla açılır (Devam).
         void OnApplicationPause(bool p)
         {

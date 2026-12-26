@@ -66,7 +66,7 @@ namespace PadelSmash.Game
         public static Kamera Build(Camera cam)
         {
             var k = new Kamera(cam);
-            k.azalt = PlayerPrefs.GetInt("padel_hareket_azalt", 0) == 1;   // Acilis ile aynı anahtar
+            k.azalt = Ayar.HareketAzalt;
             return k;
         }
 

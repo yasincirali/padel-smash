@@ -18,3 +18,5 @@ jobs:
         run: dotnet run -c Release --project tool/core_test
       - name: Unity'siz derleme kapısı
         run: bash tool/unity_derleme/derle.sh
+      - name: Menü tasarım ölçeği
+        run: python3 tool/tasarim_kontrol.py

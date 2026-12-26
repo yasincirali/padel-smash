@@ -154,7 +154,7 @@ namespace PadelSmash.Game
         // ---- Arayüz ----
         VisualElement ogrKok, ogrUst, ogrAdKutu, ogrBitis, ogrGec, ogrDugme; Label ogrAdimYazi, ogrTalimatYazi, ogrAdYazi;
         float ogrK = 1, ogrPw = -1, ogrPh = -1, ogrSafeUst, ogrSafeAlt; Rect ogrSafe; bool ogrAzalt;
-        static float OgrBoy(float px, float k) { return Mathf.Max(12f, Mathf.Round(px * k)); }
+        static float OgrBoy(float px, float k) { return Mathf.Max(11f, Mathf.Round(px * (px >= 28 ? Mathf.Min(k, 1.3f) : k))); }   // MenuKok.Boy ile aynı
 
         void OgrArayuz()
         {
@@ -179,7 +179,7 @@ namespace PadelSmash.Game
             float s = pw / Screen.width; var sa = Screen.safeArea;
             ogrSafeUst = Mathf.Max(0, Screen.height - sa.yMax) * s; ogrSafeAlt = Mathf.Max(0, sa.yMin) * s;
             ogrKok.style.paddingLeft = Mathf.Max(0, sa.xMin) * s; ogrKok.style.paddingRight = Mathf.Max(0, Screen.width - sa.xMax) * s;
-            ogrK = Mathf.Clamp((ph - (Screen.height - sa.height) * s) / 740f, .82f, 1.15f);   // MenuKok.K ile aynı formül
+            ogrK = Ayar.YaziOlcek;   // telefonun yazı boyu, MenuKok.F ile aynı
             ogrKok.EnableInClassList("az-hareket", az);
             OgrKur();
         }
@@ -192,26 +192,26 @@ namespace PadelSmash.Game
             ogrUst = OgrY("pk-ogr-ust", ogrKok); ogrUst.style.top = ogrSafeUst + 8;
             var panel = OgrY("pk-cam", ogrUst); panel.AddToClassList("pk-ogr-panel"); panel.AddToClassList("pk-sutun");
             var sol = OgrY("pk-esnek", panel);
-            ogrAdimYazi = OgrYazi("", 12, sol, "pk-soluk"); ogrTalimatYazi = OgrYazi(talimat, 17, sol, "pk-kalin");
+            ogrAdimYazi = OgrYazi("", 13, sol, "pk-soluk"); ogrTalimatYazi = OgrYazi(talimat, 17, sol, "pk-kalin");
             ogrGec = OgrY("pk-ogr-gec", panel); ogrGec.name = "ogretici_gec"; ogrGec.pickingMode = PickingMode.Position;
             OgrYazi("Geç", 15, ogrGec, "pk-kalin", "pk-orta");
             ogrGec.AddManipulator(new Clickable(() => { MenuSes.Cal(MenuSes.Tur.Tik); Titresim.Cal(HapT.Hafif, .35f); OgreticiBitir(); }));
             // vuruş adı: uzak yarının üstünde, ortada (oyuncunun ve iniş yerinin uzağında)
             ogrAdKutu = OgrY("pk-ogr-ad", ogrKok); ogrAdKutu.AddToClassList("pk-ogr-gecis");
             var hap = OgrY("pk-cam", ogrAdKutu); hap.AddToClassList("pk-ogr-ad-hap");
-            ogrAdYazi = OgrYazi("", 30, hap, "pk-kalin", "pk-orta");
+            ogrAdYazi = OgrYazi("", 28, hap, "pk-kalin", "pk-orta");
             // bitiş: alt sayfa, harita özeti + tek birincil eylem
             ogrBitis = OgrY("pk-ogr-bitis", ogrKok); ogrBitis.AddToClassList("pk-ogr-gecis");
             var sheet = OgrY("pk-sheet", ogrBitis); sheet.AddToClassList("pk-sutun"); sheet.style.paddingBottom = Mathf.Max(12f, ogrSafeAlt + 8);
             OgrYazi("Hazırsın", 28, sheet, "pk-kalin");
-            OgrYazi("Kaydırman vuruşu seçer:", 14, sheet, "pk-soluk").style.marginBottom = 6;
+            OgrYazi("Kaydırman vuruşu seçer:", 15, sheet, "pk-soluk").style.marginBottom = 8;
             OgrSatir(sheet, "Orta hızda yukarı", "Drive"); OgrSatir(sheet, "Yavaşça yukarı", "Globo");
             OgrSatir(sheet, "Yay çizerek", "Kesik"); OgrSatir(sheet, "Yüksek topa hızlı", "Smaç");
             OgrSatir(sheet, "Halka limonken, altın halkadan", "Mükemmel");
-            OgrYazi("Bütün vuruşlar: menüde Vuruşlar, maçta Duraklat", 13, sheet, "pk-soluk").style.marginTop = 6;
+            OgrYazi("Bütün vuruşlar: menüde Vuruşlar, maçta Duraklat", 13, sheet, "pk-soluk").style.marginTop = 8;
             ogrDugme = new VisualElement(); ogrDugme.AddToClassList("pk-dugme"); ogrDugme.AddToClassList("pk-dugme--birincil"); ogrDugme.AddToClassList("pk-ogr-basla");
             ogrDugme.name = "ogretici_basla"; ogrDugme.pickingMode = PickingMode.Position; sheet.Add(ogrDugme);
-            OgrYazi("Maça başla", 19, ogrDugme, "pk-kalin", "pk-orta");
+            OgrYazi("Maça başla", 17, ogrDugme, "pk-kalin", "pk-orta");
             ogrDugme.AddManipulator(new Clickable(() => { MenuSes.Cal(MenuSes.Tur.Bas); Titresim.Cal(HapT.Orta, .6f); OgreticiBitir(); }));
             OgrAdimGoster(); OgrAdYaz(ad);
             bool bitis = OgreticiDurum == OgrDurum.Bitis;
