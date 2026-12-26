@@ -217,7 +217,7 @@
 .az-hareket .pk-set:active { scale: 1 1; }
 
 /* 2026-12-26 tasarım şartnamesi. Çip: yazısı kadar geniş, kayan şeritte. Eşit segment: iki-üç seçenek yan yana, yazı sarılabilir. */
-.pk-cip { border-radius: 22px; padding-left: 16px; padding-right: 16px; }
+.pk-cip { margin-right: 12px; border-radius: 22px; padding-left: 16px; padding-right: 16px; }
 .pk-segment .pk-yazi { white-space: nowrap; }
 .pk-segment--esit { flex-grow: 1; flex-shrink: 1; flex-basis: 0; padding-left: 8px; padding-right: 8px; padding-top: 8px; padding-bottom: 8px; }
 .pk-segment--esit .pk-yazi { white-space: normal; }
