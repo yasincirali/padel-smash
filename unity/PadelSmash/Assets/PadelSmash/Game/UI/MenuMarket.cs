@@ -25,7 +25,7 @@ namespace PadelSmash.Game
             var sh = Y("pk-sheet", s); sh.AddToClassList("pk-sutun"); altBlok[3] = sh;
             if (setSec < 0 || setSec >= Ilerleme.SETLER.Length) setSec = VarsayilanSet(il);
 
-            // Kısa telefonda (SE) sayfa kısalır ki denenen set oyuncunun üstünde görünsün: kart 128, tek tek fiyat başlık satırında.
+            // Kısa telefonda (SE) sayfa kısalır ki denenen set oyuncunun üstünde görünsün: kart 136, tek tek fiyat başlık satırında.
             bool sikisik = kisaEkran && F <= 1.15f; int tek = il.SetTekTek(setSec); bool tekYaz = !il.SetSahip(setSec) && tek > il.SetFiyat(setSec);
             var bas = Satir(sh); bas.Add(Yazi("Setler", 17, "pk-kalin")); Sabit("pk-esnek", bas);
             var ind = Yazi(sikisik && tekYaz ? "%" + Ilerleme.SET_INDIRIM + " indirimli, tek tek " + Bin(tek) : "Set olarak %" + Ilerleme.SET_INDIRIM + " indirimli", 13, "pk-soluk", "pk-sag"); ind.style.flexShrink = 1; ind.style.marginLeft = 8; bas.Add(ind);
@@ -34,7 +34,7 @@ namespace PadelSmash.Game
             var sv = new ScrollView(ScrollViewMode.Horizontal); sv.AddToClassList("pk-karusel");
             sv.horizontalScrollerVisibility = ScrollerVisibility.Hidden; sv.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             sv.contentContainer.AddToClassList("pk-karusel-ic"); sh.Add(sv); marketSv = sv;
-            float kartH = sikisik ? 128 : Mathf.Round(70 + 84 * F); sv.style.height = kartH; sv.style.flexShrink = 0; sv.style.marginTop = 8;
+            float kartH = sikisik ? 136 : Mathf.Round(70 + 84 * F); sv.style.height = kartH; sv.style.flexShrink = 0; sv.style.marginTop = 8;
             VisualElement secKart = null;
             for (int k = 0; k < Ilerleme.SETLER.Length; k++)
             {
