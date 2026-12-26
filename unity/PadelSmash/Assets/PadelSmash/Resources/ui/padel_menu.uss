@@ -45,7 +45,7 @@
 /* ---- üst şerit: seviye hapı, jeton ve yetenek puanı (gezinme katmanı: Birdie §6.1.0 en belirgin cam üstte) ---- */
 .pk-ust { flex-direction: row; justify-content: center; align-items: center; flex-shrink: 0; min-height: 52px; padding-left: 16px; padding-right: 16px; padding-top: 8px; }
 .pk-hap { flex-direction: row; align-items: center; min-height: 44px; border-radius: 22px; padding-left: 12px; padding-right: 12px; background-color: rgba(11, 22, 48, 0.72); border-width: 1px; border-color: rgba(4, 10, 24, 0.55); border-top-color: rgba(244, 241, 234, 0.26); border-bottom-color: rgba(4, 10, 24, 0.9); margin-left: 0; }
-.pk-hap--seviye { margin-left: 0; padding-left: 4px; }
+.pk-hap--seviye { margin-left: 0; }
 .pk-sv-kutu { width: 30px; height: 30px; border-radius: 15px; border-width: 1.5px; border-color: #f4f1ea; justify-content: center; align-items: center; margin-right: 8px; }
 .pk-xp-iz { height: 4px; border-radius: 2px; background-color: rgba(244, 241, 234, 0.25); margin-top: 4px; overflow: hidden; }
 .pk-xp-dolu { position: absolute; left: 0; top: 0; bottom: 0; right: 0; background-color: #f4f1ea; transition-property: scale; transition-duration: 0.6s; transition-timing-function: ease-out-cubic; }
@@ -234,6 +234,8 @@
 
 /* Üst şerit dar ekranda ya da büyük yazıda ikinci satıra iner. */
 .pk-ust .pk-satirlar { flex-wrap: wrap; }
+
+.pk-en-dar .pk-hap { padding-left: 8px; padding-right: 8px; }
 
 /* Geniş ekran: kenar 24 (600 pt üstü) ve 32 (840 pt üstü). */
 .pk-en-orta .pk-ust, .pk-en-orta .pk-alt, .pk-en-orta .pk-sheet, .pk-en-orta .pk-yol-ic, .pk-en-orta .pk-baslik { padding-left: 24px; padding-right: 24px; }

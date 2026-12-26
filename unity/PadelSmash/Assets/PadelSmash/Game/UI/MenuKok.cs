@@ -196,7 +196,7 @@ namespace PadelSmash.Game
                 F = Ayar.YaziOlcek; K = Mathf.Min(F, 1.5f); kisaEkran = ic < 640;
                 var p = doc.panelSettings; if (p != null) OlcekKur(p);
                 // kenar 16; 600 pt'den geniş ekranda 24, 840'tan genişte 32
-                var r = doc.rootVisualElement; r.EnableInClassList("pk-en-orta", pw >= 600 && pw < 840); r.EnableInClassList("pk-en-genis", pw >= 840); r.EnableInClassList("pk-buyuk-yazi", F > 1.15f);
+                var r = doc.rootVisualElement; r.EnableInClassList("pk-en-dar", pw < 360); r.EnableInClassList("pk-en-orta", pw >= 600 && pw < 840); r.EnableInClassList("pk-en-genis", pw >= 840); r.EnableInClassList("pk-buyuk-yazi", F > 1.15f);
                 sahneAninda = true;
             }
             kirli = true;

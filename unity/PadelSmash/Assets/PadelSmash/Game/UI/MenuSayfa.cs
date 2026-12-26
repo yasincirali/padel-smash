@@ -46,11 +46,11 @@ namespace PadelSmash.Game
             ust.Clear(); var ic = Satir(ust); ic.AddToClassList("pk-sutun");
             // 2026-12-13 (tur 3): seviye hapı dokunulur, Seviye yolu katmanını açar (sıradaki ödüller ve açılan eşyalar). Jeton ve
             // puan hapları bilgi olarak kalır.
-            var sv = Y("pk-hap", ic); sv.AddToClassList("pk-hap--seviye"); sv.style.paddingLeft = 12; sv.name = "Seviye yolu";
+            var sv = Y("pk-hap", ic); sv.AddToClassList("pk-hap--seviye"); sv.name = "Seviye yolu";
             Bagla(sv, () => { Titresim.Cal(Hap.Hafif, .3f); KatmanTurAc(2, true); });
             var svk = Sabit(null, sv);
             svk.Add(Yazi("Sv " + il.seviye, 17, "pk-rakam"));
-            var iz = Sabit("pk-xp-iz", svk); iz.style.width = Mathf.Round(62 * K);
+            var iz = Sabit("pk-xp-iz", svk); iz.style.width = Mathf.Round(48 * K);
             var dolu = Sabit("pk-xp-dolu", iz); XpOlcek(dolu, il.xp / (float)Mathf.Max(1, il.XpHedef));
             Sabit("pk-esnek", ic);
             var jh = Sabit("pk-hap", ic); jh.style.marginLeft = 8; jh.Add(Jeton(16)); jh.Add(Yazi(Bin(il.jeton), 15, "pk-rakam"));
