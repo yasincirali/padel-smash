@@ -2,7 +2,7 @@
 // bakabilmek; eskiden maçtan çıkmanın da durmanın da yolu yoktu). Menü kökünden (kok) ayrı bir katman: kok maçta gizlidir.
 //  - Düğme: sol üstte, güvenli alanın içinde, skor şeridinin altında 48 birim cam yuvarlak (iki dikey çubuk glifi; adı
 //    "Duraklat"). Yalnız GameRoot.DurakUygun iken görünür. Dokunuşu vuruş sayılmaz (GameRoot.DurEngel → DurakIsabet).
-//  - Katman: koyu perde üstünde alt sayfa. Devam (birincil), Vuruş rehberi (aynı katmanda RehberIcerik), Maçtan çık
+//  - Katman: koyu perde üstünde alt sayfa. Devam (birincil), Vuruş rehberi, Ayarlar (aynı katmanda RehberIcerik / AyarIcerik), Maçtan çık
 //    ("Bu maç kaydedilmez": MacSonu yalnız maç bitince çalışır). Android geri tuşu duraklatır / kapatır.
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -45,7 +45,7 @@ namespace PadelSmash.Game
             }
             if (Input.GetKeyDown(KeyCode.Escape) && root.Durum == GameRoot.EkranDurum.Mac)
             {
-                if (acik) { if (durMod == 1) { durMod = 0; DurakSayfa(); } else root.MacDurdur(false); }
+                if (acik) { if (durMod != 0) { durMod = 0; DurakSayfa(); } else root.MacDurdur(false); }
                 else if (uygun) root.MacDurdur(true);
             }
         }
@@ -56,7 +56,7 @@ namespace PadelSmash.Game
             var sa = Screen.safeArea; if (sa == durSafe && Mathf.Abs(pw - durPw) < .5f) return;
             durSafe = sa; durPw = pw; float s = pw / Screen.width;
             float su = Mathf.Max(0, Screen.height - sa.yMax) * s, ss = Mathf.Max(0, sa.xMin) * s, sb = Mathf.Max(0, sa.yMin) * s;
-            durDugme.style.left = ss + 12; durDugme.style.top = su + 58;   // skor şeridinin (36 + kenar) altında, kenarda
+            durDugme.style.left = ss + 16; durDugme.style.top = su + 58;   // skor şeridinin (36 + kenar) altında, kenarda
             durPerde.style.paddingTop = su; durPerde.style.paddingBottom = sb; durPerde.style.paddingLeft = ss; durPerde.style.paddingRight = Mathf.Max(0, Screen.width - sa.xMax) * s;
         }
 
@@ -64,27 +64,28 @@ namespace PadelSmash.Game
         {
             durPerde.Clear();
             var sh = Y("pk-sheet", durPerde); sh.AddToClassList("pk-sutun"); sh.pickingMode = PickingMode.Position;
-            if (durMod == 1)
+            if (durMod != 0)
             {
                 sh.style.flexGrow = 1; sh.style.marginTop = 24; sh.style.paddingLeft = 0; sh.style.paddingRight = 0;
                 var bas = Sabit("pk-baslik", sh);
                 bas.Add(GeriDugme(() => { durMod = 0; DurakSayfa(); }));
-                var bl = Yazi("Vuruşlar", 24, "pk-kalin"); bl.style.marginLeft = 10; bl.style.flexGrow = 1; bl.style.flexShrink = 1; bas.Add(bl);
+                var bl = Yazi(durMod == 1 ? "Vuruşlar" : "Ayarlar", 22, "pk-kalin"); bl.style.marginLeft = 12; bl.style.flexGrow = 1; bl.style.flexShrink = 1; bas.Add(bl);
                 var sv = new ScrollView(ScrollViewMode.Vertical); sv.AddToClassList("pk-yol");
                 sv.verticalScrollerVisibility = ScrollerVisibility.Hidden; sv.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
                 sh.Add(sv); sv.contentContainer.AddToClassList("pk-yol-ic");
-                RehberIcerik(sv.contentContainer, true);
+                if (durMod == 1) RehberIcerik(sv.contentContainer, true); else AyarIcerik(sv.contentContainer, true);
                 var alt = Sabit("pk-alt", sh); alt.style.paddingTop = 8;
                 alt.Add(Dugme("Devam", () => root.MacDurdur(false), true));
                 return;
             }
             sh.style.paddingBottom = 16;
-            sh.Add(Yazi("Duraklatıldı", 24, "pk-kalin"));
+            sh.Add(Yazi("Duraklatıldı", 22, "pk-kalin"));
             var n = Yazi("Maç kaldığı yerde bekliyor.", 13, "pk-soluk"); n.style.marginBottom = 12; sh.Add(n);
             sh.Add(Dugme("Devam", () => root.MacDurdur(false), true));
-            var rh = Ikincil("Vuruş rehberi", () => { durMod = 1; DurakSayfa(); }); rh.style.marginTop = 10; sh.Add(rh);
-            var ck = Ikincil("Maçtan çık", () => root.MactanCik()); ck.style.marginTop = 10; sh.Add(ck);
-            var cn = Yazi("Maçtan çıkarsan bu maç kaydedilmez.", 12, "pk-soluk", "pk-orta"); cn.style.marginTop = 6; sh.Add(cn);
+            var rh = Ikincil("Vuruş rehberi", () => { durMod = 1; DurakSayfa(); }); rh.style.marginTop = 12; sh.Add(rh);
+            var ay = Ikincil("Ayarlar", () => { durMod = 2; DurakSayfa(); }); ay.style.marginTop = 12; sh.Add(ay);
+            var ck = Ikincil("Maçtan çık", () => root.MactanCik()); ck.style.marginTop = 12; sh.Add(ck);
+            var cn = Yazi("Maçtan çıkarsan bu maç kaydedilmez.", 13, "pk-soluk", "pk-orta"); cn.style.marginTop = 8; sh.Add(cn);
         }
 
         // Ekran noktası (Input, alt-sol kökenli) duraklatma düğmesinin ya da açık perdenin üstünde mi.

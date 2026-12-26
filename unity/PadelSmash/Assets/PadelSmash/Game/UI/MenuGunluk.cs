@@ -12,26 +12,30 @@ namespace PadelSmash.Game
 {
     public partial class MenuKok
     {
-        int katman;   // açık katmanın türü (kariyerAcik true iken): 0 Kariyer, 1 Bugün, 2 Seviye yolu, 3 Vuruşlar (MenuRehber.cs)
+        int katman;   // açık katmanın türü (kariyerAcik true iken): 0 Kariyer, 1 Bugün, 2 Seviye yolu, 3 Vuruşlar (MenuRehber.cs), 4 Ayarlar (MenuAyar.cs)
 
         // Oyna sayfasındaki "Bugün" kartı: görev durumu + hediye/ödül hazır işareti; dokununca Bugün katmanı.
-        void BugunKart(VisualElement alt)
+        void BugunKart(VisualElement alt, bool yarim = false)
         {
             var g = root.Gunluk; int gun = root.Gun; int bitti = 0;
             for (int i = 0; i < Gunluk.GOREV_N; i++) if (g.Tamam(i)) bitti++;
             bool hediye = g.HediyeHazir(gun); int hazir = g.HazirGorevSayisi + (hediye ? 1 : 0);
-            var kart = Y("pk-cam", alt); kart.AddToClassList("pk-kart"); kart.name = "Bugün";
+            var kart = Y("pk-cam", alt); kart.AddToClassList("pk-kart"); if (yarim) { kart.AddToClassList("pk-kart--yarim"); kart.style.marginRight = 12; } kart.name = "Bugün";
             var sol = Sabit("pk-esnek", kart);
-            sol.Add(Yazi("Bugün", 13, "pk-soluk"));
-            sol.Add(Yazi("Görevler " + bitti + " / " + Gunluk.GOREV_N, 18, "pk-kalin"));
-            if (hazir > 0)
+            if (yarim) { sol.Add(Yazi("Bugün", 17, "pk-kalin")); sol.Add(Yazi("Görev " + bitti + " / " + Gunluk.GOREV_N, 13, "pk-soluk")); }
+            else { sol.Add(Yazi("Bugün", 13, "pk-soluk")); sol.Add(Yazi("Görevler " + bitti + "\u00a0/\u00a0" + Gunluk.GOREV_N, 17, "pk-kalin")); }
+            if (yarim) { if (hazir > 0) sol.Add(Yazi(hazir + " ödül hazır", 13, "pk-kalin")); }
+            else if (hazir > 0)
             {
-                var r = Satir(sol); r.style.marginTop = 4; r.Add(Jeton(14)); var l = Yazi(hediye && g.HazirGorevSayisi == 0 ? "Günlük hediye hazır" : hazir + " ödül alınmayı bekliyor", 13, "pk-kalin"); l.style.marginLeft = 6; l.style.flexShrink = 1; r.Add(l);
+                var r = Satir(sol); r.style.marginTop = 4; r.Add(Jeton(14)); var l = Yazi(hediye && g.HazirGorevSayisi == 0 ? "Günlük hediye hazır" : hazir + " ödül alınmayı bekliyor", Ara, "pk-kalin"); l.style.marginLeft = 8; l.style.flexShrink = 1; r.Add(l);
             }
-            else { var l = Yazi("Yarın yeni görevler", 13, "pk-soluk"); l.style.marginTop = 2; sol.Add(l); }
-            var sag = Sabit(null, kart); sag.style.alignItems = Align.Center; sag.style.marginLeft = 8; sag.style.flexShrink = 0;
-            sag.Add(Pipler(bitti, Gunluk.GOREV_N));
-            var ok = OkSekil(true); ok.style.marginLeft = 10; ok.style.marginRight = 6; kart.Add(ok);
+            else { var l = Yazi("Yarın yeni görevler", Ara, "pk-soluk"); l.style.marginTop = 4; sol.Add(l); }
+            if (!yarim)
+            {
+                var sag = Sabit(null, kart); sag.style.alignItems = Align.Center; sag.style.marginLeft = 8; sag.style.flexShrink = 0;
+                sag.Add(Pipler(bitti, Gunluk.GOREV_N));
+            }
+            var ok = OkSekil(true); ok.style.marginLeft = 12; ok.style.marginRight = 8; kart.Add(ok);
             Bagla(kart, () => { Titresim.Cal(Hap.Hafif, .3f); KatmanTurAc(1, true); });
         }
 
@@ -46,7 +50,7 @@ namespace PadelSmash.Game
         {
             var bas = Sabit("pk-baslik", kariyerKatman); bas.AddToClassList("pk-sutun");
             bas.Add(GeriDugme(() => KariyerKapat(true)));
-            var bl = Yazi(ad, 24, "pk-kalin"); bl.style.marginLeft = 10; bl.style.flexGrow = 1; bl.style.flexShrink = 1; bas.Add(bl);
+            var bl = Yazi(ad, 22, "pk-kalin"); bl.style.marginLeft = 12; bl.style.flexGrow = 1; bl.style.flexShrink = 1; bas.Add(bl);
             if (sag != null) bas.Add(Yazi(sag, 13, "pk-soluk", "pk-sag"));
         }
         ScrollView KatmanKaydirma()
@@ -56,10 +60,12 @@ namespace PadelSmash.Game
             kariyerKatman.Add(sv); sv.contentContainer.AddToClassList("pk-yol-ic"); sv.contentContainer.AddToClassList("pk-sutun");
             return sv;
         }
-        void KatmanOyna()
+        // birincil: katmanın işi Oyna mı? Bugün'de alınacak hediye varken birincil odur, Oyna ikincile iner (ekranda tek limon düğme).
+        void KatmanOyna(bool birincil = true)
         {
             var alt = Sabit("pk-alt", kariyerKatman); alt.AddToClassList("pk-sutun"); alt.style.paddingTop = 8;
-            alt.Add(Dugme("Oyna", () => { KariyerKapat(false); root.Oyna(); }, true));
+            if (birincil) alt.Add(Dugme("Oyna", () => { KariyerKapat(false); root.Oyna(); }, true));
+            else alt.Add(Ikincil("Oyna", () => { KariyerKapat(false); root.Oyna(); }));
         }
         void OdulAlindi()
         {
@@ -76,10 +82,10 @@ namespace PadelSmash.Game
 
             // Günlük hediye: yedi hücre (Gün 1–7), alınanlar ✓, sıradaki çerçeveli. Gün kaçırmak sıfırlamaz (yazı bunu söyler).
             ic.Add(Yazi("Günlük hediye", 17, "pk-kalin"));
-            var not = Yazi("Her gün bir hediye. Gün kaçırırsan kaldığın yerden devam eder.", 13, "pk-soluk"); not.style.marginTop = 2; not.style.whiteSpace = WhiteSpace.Normal; ic.Add(not);
+            var not = Yazi("Her gün bir hediye. Gün kaçırırsan kaldığın yerden devam eder.", 15, "pk-soluk"); not.style.marginTop = 4; not.style.whiteSpace = WhiteSpace.Normal; ic.Add(not);
             bool hazir = g.HediyeHazir(gun); int sira = g.SiradakiHediye;   // alınan bugünse sıra bir ilerlemiş durumda
             int bugunAlinan = hazir ? -1 : (sira + Gunluk.HEDIYE.Length - 1) % Gunluk.HEDIYE.Length;
-            var serit = Satir(ic); serit.style.marginTop = 8; serit.style.justifyContent = Justify.SpaceBetween;
+            var serit = Satir(ic); serit.AddToClassList("pk-hediye-serit"); serit.style.marginTop = 8; serit.style.justifyContent = F > 1.15f ? Justify.FlexStart : Justify.SpaceBetween;
             for (int i = 0; i < Gunluk.HEDIYE.Length; i++)
             {
                 bool alindi = hazir ? i < sira : i <= bugunAlinan, siradaki = hazir && i == sira;
@@ -89,29 +95,29 @@ namespace PadelSmash.Game
                 else { var j = Jeton(14); j.style.alignSelf = Align.Center; j.style.marginTop = 4; h.Add(j); }
                 h.Add(Yazi(Gunluk.HEDIYE[i].ToString(), 13, "pk-rakam", "pk-orta"));
             }
-            Bosluk(ic, 10);
-            if (hazir) { var d = Ikincil("Hediyeyi al: +" + Gunluk.HEDIYE[sira] + " jeton", () => { if (root.HediyeAl() > 0) OdulAlindi(); }); ic.Add(d); }
-            else { var l = Yazi("Bugünkü hediye alındı. Yarın: +" + Gunluk.HEDIYE[sira] + " jeton", 13, "pk-soluk"); l.style.whiteSpace = WhiteSpace.Normal; ic.Add(l); }
+            Bosluk(ic, 12);
+            if (hazir) { var d = Dugme("Hediyeyi al: +" + Gunluk.HEDIYE[sira] + " jeton", () => { if (root.HediyeAl() > 0) OdulAlindi(); }, true); ic.Add(d); }
+            else { var l = Yazi("Bugünkü hediye alındı. Yarın: +" + Gunluk.HEDIYE[sira] + " jeton", 15, "pk-soluk"); l.style.whiteSpace = WhiteSpace.Normal; ic.Add(l); }
 
             Sabit("pk-cizgi", ic).style.marginTop = 16;
             ic.Add(Yazi("Görevler", 17, "pk-kalin"));
-            var gn = Yazi("Her gün üç yeni görev. Maçta yaptıkların sayılır.", 13, "pk-soluk"); gn.style.marginTop = 2; gn.style.whiteSpace = WhiteSpace.Normal; ic.Add(gn);
+            var gn = Yazi("Her gün üç yeni görev. Maçta yaptıkların sayılır.", 15, "pk-soluk"); gn.style.marginTop = 4; gn.style.whiteSpace = WhiteSpace.Normal; ic.Add(gn);
             for (int i = 0; i < Gunluk.GOREV_N; i++)
             {
                 var t = g.Gorev(i); int d = g.Durum(i); bool tamam = g.Tamam(i), alindi = g.Alindi(i); int n = i;
                 var r = Sabit("pk-gorev", ic);
                 var sol = Sabit("pk-esnek", r);
-                var ad = Yazi(t.ad, 16, "pk-kalin"); ad.style.whiteSpace = WhiteSpace.Normal; sol.Add(ad);
-                var pr = Satir(sol); pr.style.marginTop = 6;
+                var ad = Yazi(t.ad, 17, "pk-kalin"); ad.style.whiteSpace = WhiteSpace.Normal; sol.Add(ad);
+                var pr = Satir(sol); pr.style.marginTop = 8;
                 var iz = Sabit("pk-xp-iz", pr); iz.style.height = 6; iz.style.flexGrow = 1; iz.style.marginTop = 0; Yuvarla(iz, 3);
                 XpOlcek(Sabit("pk-xp-dolu", iz), d / (float)Mathf.Max(1, t.hedef));
                 var sy = Yazi(d + " / " + t.hedef, 13, "pk-rakam"); sy.style.marginLeft = 8; sy.style.minWidth = 40; pr.Add(sy);
-                var sag = Sabit(null, r); sag.style.marginLeft = 10; sag.style.flexShrink = 0; sag.style.justifyContent = Justify.Center;
-                if (alindi) { var a = Satir(sag); var o = Onay(13, false); o.style.marginRight = 6; o.style.marginTop = -3; a.Add(o); a.Add(Yazi("Alındı", 13, "pk-soluk")); }
+                var sag = Sabit(null, r); sag.style.marginLeft = 12; sag.style.flexShrink = 0; sag.style.justifyContent = Justify.Center;
+                if (alindi) { var a = Satir(sag); var o = Onay(13, false); o.style.marginRight = 8; o.style.marginTop = -3; a.Add(o); a.Add(Yazi("Alındı", 13, "pk-soluk")); }
                 else if (tamam) { var b = Ikincil("Al +" + t.odul, () => { if (root.GorevAl(n) > 0) OdulAlindi(); }); b.style.minWidth = 96; sag.Add(b); }
-                else { var a = Satir(sag); a.Add(Jeton(14)); var l = Yazi("+" + t.odul, 14, "pk-rakam"); l.style.marginLeft = 4; a.Add(l); }
+                else { var a = Satir(sag); a.Add(Jeton(14)); var l = Yazi("+" + t.odul, 15, "pk-rakam"); l.style.marginLeft = 4; a.Add(l); }
             }
-            KatmanOyna();
+            KatmanOyna(!hazir);
         }
 
         // ---------------- Seviye yolu ----------------
@@ -130,26 +136,26 @@ namespace PadelSmash.Game
                 var c1 = Sabit("pk-yol-cizgi", sol); c1.style.flexGrow = 0; c1.style.height = 6;
                 var du = Sabit("pk-dugum", sol);
                 if (gecti) { du.AddToClassList("pk-dugum--gecti"); var o = Onay(13, true); o.style.marginTop = -4; du.Add(o); }
-                else if (sonraki) { du.AddToClassList("pk-dugum--simdi"); du.Add(Yazi(k.ToString(), 18, "pk-rakam", "pk-koyu")); }
+                else if (sonraki) { du.AddToClassList("pk-dugum--simdi"); du.Add(Yazi(k.ToString(), 17, "pk-rakam", "pk-koyu")); }
                 else { du.AddToClassList("pk-dugum--kilit"); du.Add(Kilit(13)); }
                 var c2 = Sabit("pk-yol-cizgi", sol); if (k == son) c2.AddToClassList("pk-yol-cizgi--bos");
 
                 var gv = Sabit("pk-yol-govde", r); if (sonraki) { gv.AddToClassList("pk-yol-govde--simdi"); simdiSatir = r; }
                 var ub = Satir(gv);
                 ub.Add(Yazi("Seviye " + k, 17, "pk-kalin"));
-                if (sonraki) { Sabit("pk-esnek", ub); var et = Sabit("pk-etiket", ub); et.Add(Yazi("Sıradaki", 12, "pk-kalin", "pk-orta")); }
+                if (sonraki) { Sabit("pk-esnek", ub); var et = Sabit("pk-etiket", ub); et.Add(Yazi("Sıradaki", 13, "pk-kalin", "pk-orta")); }
                 else if (gecti) { Sabit("pk-esnek", ub); ub.Add(Yazi("Alındı", 13, "pk-soluk")); }
-                var jr = Satir(gv); jr.style.marginTop = 4; jr.Add(Jeton(14)); var jl = Yazi("+" + Ilerleme.SeviyeOdul(k) + " jeton", 14, "pk-rakam"); jl.style.marginLeft = 6; jr.Add(jl);
+                var jr = Satir(gv); jr.style.marginTop = 4; jr.Add(Jeton(14)); var jl = Yazi("+" + Ilerleme.SeviyeOdul(k) + " jeton", 15, "pk-rakam"); jl.style.marginLeft = 8; jr.Add(jl);
                 int an = Ilerleme.AcilanSayisi(k);
                 for (int a = 0; a < an; a++)
                 {
                     var e = Ilerleme.Acilan(k, a);
-                    var er = Satir(gv); er.style.marginTop = 2;
-                    var l = Yazi((gecti ? "Açıldı: " : "Açılır: ") + e.ad + " (" + Ilerleme.SlotAd(e.slot).ToLowerInvariant() + ")", 13, gecti ? "pk-soluk" : null); l.style.flexShrink = 1; l.style.whiteSpace = WhiteSpace.Normal; er.Add(l);
+                    var er = Satir(gv); er.style.marginTop = 4;
+                    var l = Yazi((gecti ? "Açıldı: " : "Açılır: ") + e.ad + " (" + Ilerleme.SlotAd(e.slot).ToLowerInvariant() + ")", Ara, gecti ? "pk-soluk" : null); l.style.flexShrink = 1; l.style.whiteSpace = WhiteSpace.Normal; er.Add(l);
                 }
                 if (sonraki)
                 {
-                    var pr = Satir(gv); pr.style.marginTop = 6;
+                    var pr = Satir(gv); pr.style.marginTop = 8;
                     var iz = Sabit("pk-xp-iz", pr); iz.style.height = 6; iz.style.flexGrow = 1; iz.style.marginTop = 0; Yuvarla(iz, 3);
                     XpOlcek(Sabit("pk-xp-dolu", iz), il.xp / (float)Mathf.Max(1, il.XpHedef));
                     var x = Yazi(Bin(il.xp) + " / " + Bin(il.XpHedef) + " xp", 13, "pk-soluk"); x.style.marginLeft = 8; pr.Add(x);

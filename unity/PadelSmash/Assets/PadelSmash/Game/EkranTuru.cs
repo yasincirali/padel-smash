@@ -83,7 +83,18 @@ namespace PadelSmash.Game
                 // 2026-12-13 tur 3: Market (Gece kulübü seti denemede) ve Karakter'de ayakkabı yuvası (Limon seçili, deneme)
                 root.Menu.TurSet(0); root.Menu.SayfaAc(3, false); yield return Bekle(12); yield return MenuCek("50_menu_market");
                 root.Menu.TurSec(Slot.Ayakkabi, 3); root.Menu.SayfaAc(1, false); yield return Bekle(12); yield return MenuCek("51_menu_ayakkabi");
-                root.Menu.TurSec(Slot.Kiyafet, 3); root.Menu.SayfaAc(0, false);
+                // 2026-12-26 tasarım şartnamesi: Ayarlar katmanı, Vuruş rehberi ve telefonun yazı boyu ×2 iken ana sayfalar
+                root.Menu.SayfaAc(0, false); root.Menu.TurKatman(4); yield return Bekle(12); yield return MenuCek("52_menu_ayarlar");
+                root.Menu.TurKatman(3); yield return Bekle(12); yield return MenuCek("53_menu_rehber"); root.Menu.TurKatman(-1);
+                Ayar.TurYazi(2f); root.Menu.AyarYenile();
+                root.Menu.SayfaAc(0, false); yield return Bekle(16); yield return MenuCek("54_x2_oyna");
+                root.Menu.TurSec(Slot.Kiyafet, 3); root.Menu.SayfaAc(1, false); yield return Bekle(16); yield return MenuCek("55_x2_karakter");
+                root.Menu.SayfaAc(2, false); yield return Bekle(16); yield return MenuCek("56_x2_yetenek");
+                root.Menu.TurSet(0); root.Menu.SayfaAc(3, false); yield return Bekle(16); yield return MenuCek("57_x2_market");
+                root.Menu.SayfaAc(0, false); root.TurGunluk(gl); root.Menu.TurKatman(1); yield return Bekle(16); yield return MenuCek("58_x2_bugun");
+                root.Menu.TurKatman(4); yield return Bekle(16); yield return MenuCek("59_x2_ayarlar");
+                root.Menu.TurKatman(-1); root.TurGunluk(new Gunluk()); Ayar.TurYazi(0); root.Menu.AyarYenile();
+                root.Menu.TurSec(Slot.Kiyafet, 3); root.Menu.SayfaAc(0, false); yield return Bekle(12);
             }
             root.TurIlerleme(Ilerleme.Yukle(null));   // bot maçı varsayılan görünümle
             // Sabit tohumlu bot maçı: dört sporcuyu da yapay zekâ oynatır, kareler koşudan koşuya karşılaştırılabilir.
@@ -160,7 +171,7 @@ namespace PadelSmash.Game
             yield return Boyut(320, 568, "11_kucuk_telefon");
             // Küçük telefonda menü (uzun Türkçe satırlar taşmasın): Oyna ve Karakter.
             root.TurIlerleme(Ilerleme.Yukle(TUR_IL)); root.MenuAc(0); yield return Bekle(12); yield return MenuCek("44_menu_kucuk_oyna");
-            if (root.Menu != null) { root.Menu.TurSec(Slot.Kiyafet, 3); root.Menu.SayfaAc(1, false); yield return Bekle(12); yield return MenuCek("45_menu_kucuk_karakter"); }
+            if (root.Menu != null) { root.Menu.TurSec(Slot.Kiyafet, 3); root.Menu.SayfaAc(1, false); yield return Bekle(12); yield return MenuCek("45_menu_kucuk_karakter"); root.Menu.TurSet(0); root.Menu.SayfaAc(3, false); yield return Bekle(12); yield return MenuCek("45b_menu_kucuk_market"); root.Menu.SayfaAc(0, false); root.Menu.TurKatman(4); yield return Bekle(12); yield return MenuCek("45c_menu_kucuk_ayarlar"); root.Menu.TurKatman(-1); }
             // 2026-12-11 tablet (768x1024): menü yüksekliğe göre ölçeklenir, içerik ortalı sütunda, sahne kadrajı oranla çözülür.
             Screen.SetResolution(768, 1024, FullScreenMode.Windowed); yield return Bekle(8);
             root.MenuAc(0); yield return Bekle(12); yield return MenuCek("47_menu_tablet");

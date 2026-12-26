@@ -17,16 +17,27 @@ namespace PadelSmash.Game
         Label Yazi(string t, float px, string cls = null, string cls2 = null)
         {
             var l = new Label(t); l.AddToClassList("pk-yazi"); if (cls != null) l.AddToClassList(cls); if (cls2 != null) l.AddToClassList(cls2);
-            l.style.fontSize = Mathf.Max(12f, Mathf.Round(px * K)); l.pickingMode = PickingMode.Ignore; return l;
+            l.style.fontSize = Boy(px); l.pickingMode = PickingMode.Ignore; return l;
         }
+        // Yedi rol: 34, 28, 22, 17, 15, 13, 11 (şartname 2026-12-26); 1 birim = 1 pt. Telefonun yazı boyuyla büyür (en çok ×2); büyük
+        // başlıklar daha az büyür (22: ×1,5; 28 ve üstü: ×1,3), yoksa tek sözcük satıra sığmaz.
+        float Boy(float px) { return Mathf.Max(11f, Mathf.Round(px * Mathf.Min(F, px >= 28 ? 1.3f : px >= 22 ? 1.5f : 2f))); }
+        // Kart ve sayfa açıklaması 15; kısa telefonda (SE) 13, yoksa karaktere yer kalmaz.
+        float Ara { get { return kisaEkran ? 13 : 15; } }
+        // Üst şerit ve alt sekmeler sabit çubuktur: yazı ×1,2'de durur ki tek satırda kalsın.
+        Label CubukYazi(string t, float px, string cls) { var l = Yazi(t, px, cls); l.style.fontSize = Mathf.Round(px * Mathf.Min(F, 1.2f)); return l; }
+        // Skor tabelası rakamı ve "Kazandın" (rehber A1, dev rakam: yedi rolün bilinçli istisnası); kısa telefonda 34.
+        Label Dev(string t) { return Yazi(t, kisaEkran ? 34 : 56, "pk-rakam"); }
 
         static VisualElement Y(string cls, VisualElement ebeveyn) { var v = new VisualElement(); if (cls != null) v.AddToClassList(cls); if (ebeveyn != null) ebeveyn.Add(v); return v; }
         static VisualElement Sabit(string cls, VisualElement ebeveyn) { var v = Y(cls, ebeveyn); v.pickingMode = PickingMode.Ignore; return v; }
 
         // Dokunuş: ses türü öğenin rolünden (Birdie §11.5). Titreşim çağıranın işi (birincil Orta, seçim Hafif).
+        // Ekran okuyucu aynı işi userData'daki eylemle çalıştırır (MenuErisim.cs).
+        sealed class Basilir { public Action Is; }
         void Bagla(VisualElement d, Action a, MenuSes.Tur ses = MenuSes.Tur.Tik)
         {
-            d.pickingMode = PickingMode.Position;
+            d.pickingMode = PickingMode.Position; d.AddToClassList("pk-bas"); d.userData = new Basilir { Is = () => { MenuSes.Cal(ses); a(); } };
             d.AddManipulator(new Clickable(() => { if (Kaydiriyor) return; MenuSes.Cal(ses); a(); }));
         }
 
@@ -34,12 +45,12 @@ namespace PadelSmash.Game
         // isteğe bağlı: kilit ya da onay). jeton >= 0 ise yazıdan önce jeton glifi.
         VisualElement Dugme(string t, Action a, bool birincil, int jeton = -1, string glif = null)
         {
-            var d = new VisualElement(); d.AddToClassList("pk-dugme"); d.AddToClassList(birincil ? "pk-dugme--birincil" : "pk-dugme--pasif");
+            var d = new VisualElement(); d.AddToClassList("pk-dugme"); d.AddToClassList("pk-sabit"); d.AddToClassList(birincil ? "pk-dugme--birincil" : "pk-dugme--pasif");
             d.pickingMode = birincil ? PickingMode.Position : PickingMode.Ignore;
             if (jeton >= 0) d.Add(Jeton(18, true));
             if (glif == "kilit") { var k = Kilit(14); k.style.marginRight = 8; d.Add(k); }
-            else if (glif == "onay") { var o = Onay(14, false); o.style.marginRight = 10; o.style.marginTop = -4; d.Add(o); }
-            var l = Yazi(t, 19, "pk-kalin", "pk-orta"); l.style.flexShrink = 1; d.Add(l);
+            else if (glif == "onay") { var o = Onay(14, false); o.style.marginRight = 12; o.style.marginTop = -4; d.Add(o); }
+            var l = Yazi(t, 17, "pk-kalin", "pk-orta"); l.style.flexShrink = 1; d.Add(l);
             if (a != null && birincil) Bagla(d, () => { Titresim.Cal(Hap.Orta, .6f); a(); }, MenuSes.Tur.Bas);
             return d;
         }
@@ -48,7 +59,7 @@ namespace PadelSmash.Game
         VisualElement Ikincil(string t, Action a)
         {
             var d = new VisualElement(); d.AddToClassList("pk-dugme"); d.AddToClassList("pk-dugme--ikincil");
-            var l = Yazi(t, 16, "pk-kalin", "pk-orta"); l.style.flexShrink = 1; d.Add(l);
+            var l = Yazi(t, 17, "pk-kalin", "pk-orta"); l.style.flexShrink = 1; d.Add(l);
             Bagla(d, () => { Titresim.Cal(Hap.Hafif, .35f); a(); });
             return d;
         }
@@ -66,7 +77,7 @@ namespace PadelSmash.Game
         VisualElement Puan(float boy)
         {
             float b = Mathf.Round(boy * .72f * K); var kap = Sabit(null, null); kap.style.width = Mathf.Round(boy * K); kap.style.height = Mathf.Round(boy * K);
-            kap.style.justifyContent = Justify.Center; kap.style.alignItems = Align.Center; kap.style.flexShrink = 0; kap.style.marginRight = 5;
+            kap.style.justifyContent = Justify.Center; kap.style.alignItems = Align.Center; kap.style.flexShrink = 0; kap.style.marginRight = 4;
             var p = Sabit("pk-puan", kap); p.style.width = b; p.style.height = b;
             var ic = Sabit("pk-puan-ic", p); float c = Mathf.Max(2, Mathf.Round(b * .38f)); ic.style.width = c; ic.style.height = c;
             return kap;
@@ -237,13 +248,15 @@ namespace PadelSmash.Game
                     break;
                 }
                 if (te.ClassListContains("pk-tek")) return;
+                bool serit = false;   // yatay şeritte kenarda yarım görünen kart bilerek öyledir (kaydığını söyler), taşma sayılmaz
+                for (VisualElement e = te.parent; e != null; e = e.parent) { var hs = e as ScrollView; if (hs != null && hs.mode == ScrollViewMode.Horizontal) { serit = true; break; } }
                 bool tek = te.resolvedStyle.whiteSpace == WhiteSpace.NoWrap;
                 var o = tek ? te.MeasureTextSize(m, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined)
                             : te.MeasureTextSize(m, cr.width, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined);
                 string neden = null;
                 if (tek && o.x > cr.width + 1.5f) neden = "kesik genislik " + o.x.ToString("F0") + ">" + cr.width.ToString("F0");
                 else if (o.y > cr.height + 1.5f) neden = "kesik yukseklik " + o.y.ToString("F0") + ">" + cr.height.ToString("F0");
-                else if (wb.xMin < -1 || wb.xMax > pw + 1) neden = "tasma x " + wb.xMin.ToString("F0") + ".." + wb.xMax.ToString("F0") + " / " + pw.ToString("F0");
+                else if (!serit && (wb.xMin < -1 || wb.xMax > pw + 1)) neden = "tasma x " + wb.xMin.ToString("F0") + ".." + wb.xMax.ToString("F0") + " / " + pw.ToString("F0");
                 if (neden == null) return;
                 n++; if (log != null && n <= 12) log.AppendLine("yazi_tasma " + kare + " " + neden + " \"" + m.Replace("\n", " ") + "\"");
             });

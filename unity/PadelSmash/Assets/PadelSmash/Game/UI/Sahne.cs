@@ -152,20 +152,23 @@ namespace PadelSmash.Game
             float a = 2 * vU - 1, b = 2 * vA - 1; if (a - b < .2f) b = a - .2f;
             float yr = yaw * Mathf.Deg2Rad, er = egim * Mathf.Deg2Rad;
             Vector3 B = new Vector3(Mathf.Sin(yr) * Mathf.Cos(er), Mathf.Sin(er), Mathf.Cos(yr) * Mathf.Cos(er));   // hedeften kameraya
-            // ilk tahmin (küçük eğim yaklaşımı), sonra gerçek izdüşümle dört düzeltme
-            float d = (hU - hA) / (t * (a - b)), hT = hU - a * d * t;
-            float dMax = B.z > .05f ? (FILE_PAY - P.z) / B.z : 14f;   // kamera fileye 1 m'den yaklaşmaz (dünya z = kort y)
-            Quaternion rot = Quaternion.LookRotation(-B, Vector3.up), ters = Quaternion.Inverse(rot);
-            for (int i = 0; i < 4; i++)
+            // ilk tahmin (küçük eğim yaklaşımı), sonra gerçek izdüşümle düzeltme
+            float d = (hU - hA) / (t * (a - b)), hT = 0;
+            float dL = Mathf.Min(14f, B.z > .05f ? (FILE_PAY - P.z) / B.z : 14f);   // kamera fileye 1 m'den yaklaşmaz (dünya z = kort y)
+            Quaternion rot = Quaternion.LookRotation(-B, Vector3.up), ters = Quaternion.Inverse(rot); bool sinir = false;
+            for (int i = 0; i < 6; i++)
             {
-                d = Mathf.Clamp(d, 2.2f, Mathf.Min(14f, dMax));
+                d = Mathf.Clamp(d, 2.2f, dL); if (i == 0) hT = hU - a * d * t;
                 Vector3 T = P + Vector3.up * hT, C = T + B * d;
-                float pu = Izd(P + Vector3.up * hU, C, ters, t), pa = Izd(P + Vector3.up * hA, C, ters, t);
-                if (pu - pa > .01f) d *= (pu - pa) / (vU - vA);
+                float pu = Izd(P + Vector3.up * hU, C, ters, t), pa = Izd(P + Vector3.up * hA, C, ters, t), oran = (pu - pa) / (vU - vA);
+                // Bant dar (kısa telefon, büyük yazı) ve kamera sınırda: karakter banda sığmaz, düzeltme sürerse bakış noktası her
+                // adımda yükselir ve kamera kortun 50 m üstüne kaçardı (2026-12-26, menünün arkası bomboş kalıyordu).
+                if (d >= dL && oran >= 1) { sinir = true; break; }
+                if (oran > .05f) d *= oran;
                 hT += ((pu + pa) - (vU + vA)) * d * t;
             }
-            if (d > dMax) { d = Mathf.Max(2.2f, dMax); hT = hU - a * d * t; }   // sınır: baş bantta kalır, ayaklar panelin arkasına iner
-            d = Mathf.Clamp(d, 2.2f, 14f);
+            d = Mathf.Clamp(d, 2.2f, dL);
+            if (sinir) for (int i = 0; i < 3; i++) hT += (Izd(P + Vector3.up * hU, P + Vector3.up * hT + B * d, ters, t) - vU) * 2 * d * t;   // baş bantta kalır, ayaklar kartların arkasına iner
             Vector3 hedef = P + Vector3.up * hT, kam = hedef + B * d;
             kamera.MenuPoz(kam, hedef, fov, aninda, MenuKok.HareketAzalt);
             // Gövde kameraya ile file arasına döner (yanlamanın %40'ı): yüz ve raket yüzü birlikte görünür, poz donuk "vesikalık" olmaz.

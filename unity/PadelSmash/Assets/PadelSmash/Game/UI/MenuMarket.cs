@@ -25,14 +25,16 @@ namespace PadelSmash.Game
             var sh = Y("pk-sheet", s); sh.AddToClassList("pk-sutun"); altBlok[3] = sh;
             if (setSec < 0 || setSec >= Ilerleme.SETLER.Length) setSec = VarsayilanSet(il);
 
+            // Kısa telefonda (SE) sayfa kısalır ki denenen set oyuncunun üstünde görünsün: kart 136, tek tek fiyat başlık satırında.
+            bool sikisik = kisaEkran && F <= 1.15f; int tek = il.SetTekTek(setSec); bool tekYaz = !il.SetSahip(setSec) && tek > il.SetFiyat(setSec);
             var bas = Satir(sh); bas.Add(Yazi("Setler", 17, "pk-kalin")); Sabit("pk-esnek", bas);
-            bas.Add(Yazi("Set olarak %" + Ilerleme.SET_INDIRIM + " indirimli", 13, "pk-soluk", "pk-sag"));
+            var ind = Yazi(sikisik && tekYaz ? "%" + Ilerleme.SET_INDIRIM + " indirimli, tek tek " + Bin(tek) : "Set olarak %" + Ilerleme.SET_INDIRIM + " indirimli", 13, "pk-soluk", "pk-sag"); ind.style.flexShrink = 1; ind.style.marginLeft = 8; bas.Add(ind);
 
             if (marketSv != null) marketOfset = marketSv.scrollOffset.x;
             var sv = new ScrollView(ScrollViewMode.Horizontal); sv.AddToClassList("pk-karusel");
             sv.horizontalScrollerVisibility = ScrollerVisibility.Hidden; sv.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             sv.contentContainer.AddToClassList("pk-karusel-ic"); sh.Add(sv); marketSv = sv;
-            float kartH = Mathf.Round(150 * Mathf.Max(1f, K)); sv.style.height = kartH + 4; sv.style.flexShrink = 0; sv.style.marginTop = 6;
+            float kartH = sikisik ? 136 : Mathf.Round(70 + 84 * F); sv.style.height = kartH; sv.style.flexShrink = 0; sv.style.marginTop = 8;
             VisualElement secKart = null;
             for (int k = 0; k < Ilerleme.SETLER.Length; k++)
             {
@@ -48,26 +50,20 @@ namespace PadelSmash.Game
                 }
                 c.Add(NadirCip(nadir));
                 Sabit("pk-esnek", c);
-                var du = Satir(c); du.style.marginTop = 6;
-                if (il.SetSahip(k)) { var o = Onay(10, false); o.style.marginRight = 6; o.style.marginTop = -3; du.Add(o); du.Add(Yazi(il.SetGiyili(k) ? "Üstünde" : "Sende", 13, "pk-kalin")); }
-                else if (il.seviye < Ilerleme.SetKilit(k)) { var kl = Kilit(11); kl.style.marginRight = 5; du.Add(kl); du.Add(Yazi("Sv " + Ilerleme.SetKilit(k), 13, "pk-soluk")); }
-                else { du.Add(Jeton(13)); var f = Yazi(Bin(il.SetFiyat(k)), 14, "pk-rakam"); f.style.marginLeft = 4; du.Add(f); var tt = Yazi(parca + " parça", 12, "pk-soluk"); tt.style.marginLeft = 8; du.Add(tt); }
+                var du = Satir(c); du.style.marginTop = 8;
+                if (il.SetSahip(k)) { var o = Onay(10, false); o.style.marginRight = 8; o.style.marginTop = -3; du.Add(o); du.Add(Yazi(il.SetGiyili(k) ? "Üstünde" : "Sende", 13, "pk-kalin")); }
+                else if (il.seviye < Ilerleme.SetKilit(k)) { var kl = Kilit(11); kl.style.marginRight = 4; du.Add(kl); du.Add(Yazi("Sv " + Ilerleme.SetKilit(k), 13, "pk-soluk")); }
+                else { du.Add(Jeton(13)); var f = Yazi(Bin(il.SetFiyat(k)), 15, "pk-rakam"); f.style.marginLeft = 4; du.Add(f); var tt = Yazi(parca + " parça", 13, "pk-soluk"); tt.style.marginLeft = 8; du.Add(tt); }
                 Bagla(c, () => SetSec(n));
             }
-            if (secKart != null)
-            {
-                var hedef = secKart; float ofs = marketOfset; EventCallback<GeometryChangedEvent> cb = null;
-                cb = ev => { hedef.UnregisterCallback(cb); if (sv.panel == null) return; sv.scrollOffset = new Vector2(ofs, 0); sv.ScrollTo(hedef); };
-                hedef.RegisterCallback(cb);
-            }
+            SeritYeri(sv, secKart, marketOfset);
 
             // seçili setin satırı: açıklama + "Deneme" etiketi (sahip değilse) + tek tek fiyatı (indirim neye göre, açık)
             var st = Ilerleme.SETLER[setSec]; bool sahip = il.SetSahip(setSec), giyili = il.SetGiyili(setSec);
             var bilgi = Sabit("pk-bilgi", sh);
-            var ba = Yazi(st.aciklama, 14); ba.style.flexShrink = 1; ba.style.whiteSpace = WhiteSpace.Normal; bilgi.Add(ba);
-            if (!giyili) { var et = Sabit("pk-etiket", bilgi); et.Add(Yazi("Deneme", 12, "pk-kalin", "pk-orta")); }
-            int tek = il.SetTekTek(setSec);
-            if (!sahip && tek > il.SetFiyat(setSec)) { var tl = Yazi("Tek tek " + Bin(tek) + " jeton", 12, "pk-soluk"); tl.style.marginTop = 2; sh.Add(tl); }
+            var ba = Yazi(st.aciklama, Ara); ba.style.flexShrink = 1; ba.style.whiteSpace = WhiteSpace.Normal; bilgi.Add(ba);
+            if (!giyili) { var et = Sabit("pk-etiket", bilgi); et.Add(Yazi("Deneme", 13, "pk-kalin", "pk-orta")); }
+            if (tekYaz && !sikisik) { var tl = Yazi("Tek tek " + Bin(tek) + " jeton", Ara, "pk-soluk"); tl.style.marginTop = 4; tl.style.marginBottom = 8; sh.Add(tl); }
 
             if (giyili) sh.Add(Dugme("Üstünde", null, false, -1, "onay"));
             else if (sahip) sh.Add(Dugme("Seti giy", () => SetGiy(), true));
@@ -76,18 +72,19 @@ namespace PadelSmash.Game
             else sh.Add(Dugme("Seti al, " + Bin(il.SetFiyat(setSec)), () => SetAl(), true, 0));
 
             // jeton nereden gelir: tek satır, dokununca Bugün katmanı (görev ve hediye orada)
-            var jr = Y("pk-online", sh); jr.name = "Jeton kazan"; jr.style.marginTop = 10;
+            var jr = Y("pk-online", sh); jr.name = "Jeton kazan"; jr.style.marginTop = 12; if (sikisik) jr.style.minHeight = 44;
             var jc = Sabit("pk-esnek", jr);
             jc.Add(Yazi("Jeton kazan", 15, "pk-kalin"));
-            var jl = Yazi("Maç, günlük hediye, görevler ve seviye ödülü", 12, "pk-soluk"); jl.style.whiteSpace = WhiteSpace.Normal; jc.Add(jl);
+            var jl = Yazi("Maç, günlük hediye, görevler ve seviye ödülü", Ara, "pk-soluk"); jl.style.whiteSpace = WhiteSpace.Normal; if (!sikisik) jc.Add(jl);
             var ok = OkSekil(true); ok.style.marginLeft = 8; jr.Add(ok);
             Bagla(jr, () => { Titresim.Cal(Hap.Hafif, .3f); KatmanTurAc(1, true); });
+            BlokBitir(sh);
         }
 
         // Nadirlik çipi: 1–3 küçük eşkenar dörtgen + ad (yalnız renk değil); Efsane altın, Nadir buz mavisi çerçeve.
         VisualElement NadirCip(int n)
         {
-            var c = Sabit("pk-nadir", null); c.AddToClassList("pk-nadir--" + n); c.style.marginTop = 2;
+            var c = Sabit("pk-nadir", null); c.AddToClassList("pk-nadir--" + n); c.style.marginTop = 4;
             for (int i = 0; i < Mathf.Max(1, n); i++)
             {
                 var d = Sabit(null, c); d.style.width = 6; d.style.height = 6; d.style.rotate = new Rotate(45); d.style.marginRight = 4;

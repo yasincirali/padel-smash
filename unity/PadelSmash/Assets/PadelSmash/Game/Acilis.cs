@@ -44,7 +44,7 @@ namespace PadelSmash.Game
 
         void Kur()
         {
-            azalt = PlayerPrefs.GetInt("padel_hareket_azalt", 0) == 1;
+            azalt = Ayar.HareketAzalt;
             // Lamba başına karanlık örtü: komşu lambalarla normalleştirilmiş Gauss ağırlığı. Dördü birden çizilince kort
             // loş, biri kalkınca o lambanın bölgesi aydınlanır. 43x93 yeter, çift doğrusal büyütme geçişi yumuşatır.
             const int W = 43, H = 93; var px = new Color32[W * H]; var w = new float[4];

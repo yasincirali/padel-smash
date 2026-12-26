@@ -14,10 +14,8 @@
 // Resources/ui/padel_tema.tss (unity-theme://default'u içe aktarır: yazı tipi ondan gelir; tema da yoksa yerleşik LegacyRuntime
 // yazı tipine düşülür), biçim Resources/ui/padel_menu.uss benzersiz adla. Birdie tuzağı: .uss ile aynı Resources adlı .uxml olursa
 // Load<StyleSheet> boş alt varlığı döndürür; bu yüzden UXML yok, ağaç kodda, sayfa adıyla doğrulanır ve kural sayısı günlüğe yazılır.
-// Ölçek: ScaleWithScreenSize, referans genişlik 350 (Birdie 375). 320 pt telefonda 1 birim 0,91 pt olur, 48 birimlik dokunma
-// alanı 44 pt'ye denk gelir; 375+ pt telefonlarda birim ≥ 1,07 pt. Yazı boyları ayrıca K ile (panel yüksekliğinden, tek
-// çarpan) küçülür ki kısa ekranda (SE, 320x568) dev rakamlar sayfayı taşırmasın. Tablette (oran > .6) yüksekliğe göre ölçeklenir
-// ve içerik 480 birimlik ortalı sütunda kalır (.pk-sutun; Birdie Duyarli sütunu).
+// Ölçek (2026-12-26): 1 birim = 1 pt, her ekranda (OlcekKur). Yazı telefonun yazı boyuyla büyür (F, en çok ×2); büyük yazıda
+// sayfanın alt bloğu kayar, birincil düğme yerinde kalır (BlokBitir). İçerik 560 birimlik ortalı sütunda kalır (.pk-sutun).
 // Performans: ağaç yalnız veri değişince (dokunuş, maç sonu, ekran boyu) yeniden kurulur; Update'te ayırma yok (sahne bandı
 // worldBound okur, maç sonu sayacı önbellekli dize kullanır). Maçta kök display:none (çizim ve dokunma yok).
 using UnityEngine;
@@ -35,7 +33,7 @@ namespace PadelSmash.Game
         static readonly string[] SEKME_AD = { "Oyna", "Karakter", "Yetenekler", "Market" };   // 2026-12-13 Market sona (sayfa sırası ekran turunda sabit)
         readonly VisualElement[] sayfa = new VisualElement[SAYFA_N], sekme = new VisualElement[SAYFA_N], altBlok = new VisualElement[SAYFA_N];
         readonly Label[] sekmeYazi = new Label[SAYFA_N];
-        int aktif; bool kirli = true; float K = 1; bool kariyerAcik;
+        int aktif; bool kirli = true; float F = 1, K = 1; bool kisaEkran, kariyerAcik;
         GameRoot.EkranDurum sonDurum = (GameRoot.EkranDurum)(-1); bool sonGorunur = true, sonAzalt;
         Rect sonSafe; float sonPw = -1, sonPh = -1, safeUst, safeAlt, safeSol, safeSag;
 
@@ -54,14 +52,20 @@ namespace PadelSmash.Game
         PanelSettings Panel()
         {
             var p = Resources.Load<PanelSettings>("ui/padel_panel"); if (p == null) { p = ScriptableObject.CreateInstance<PanelSettings>(); p.name = "padel_panel_calisma"; }
-            p.scaleMode = PanelScaleMode.ScaleWithScreenSize; p.referenceResolution = new Vector2Int(350, 760);
-            // dikey telefonda genişliğe göre; geniş ekranda (iPad, oran > .6) yüksekliğe göre (yoksa yazılar dev olur)
-            p.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight; p.match = Screen.height > 0 && (float)Screen.width / Screen.height > .6f ? 1 : 0;
+            OlcekKur(p);
             p.sortingOrder = 10;
             if (p.themeStyleSheet == null) { var tema = Resources.Load<ThemeStyleSheet>("ui/padel_tema"); if (tema != null) p.themeStyleSheet = tema; }
             temaYok = p.themeStyleSheet == null;
             if (temaYok) Debug.LogError("Padel menü: Resources/ui/padel_tema.tss yok; yerleşik yazı tipine düşülüyor");
             return p;
+        }
+
+        // 1 birim = 1 pt, her ekranda (şartname 2026-12-26): referans genişlik ekranın pt genişliği. Eskiden 350 birim ekrana
+        // geriliyordu; aynı düğme SE'de 44, büyük telefonda 60 pt oluyor, tablette yazılar iki katına çıkıyordu.
+        static void OlcekKur(PanelSettings p)
+        {
+            p.scaleMode = PanelScaleMode.ScaleWithScreenSize; p.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight; p.match = 0;
+            int g = Mathf.Max(240, Mathf.RoundToInt(Ayar.EkranPt())); p.referenceResolution = new Vector2Int(g, Mathf.RoundToInt(g * 2.1f));
         }
 
         void Iskelet()
@@ -91,7 +95,7 @@ namespace PadelSmash.Game
                 int n = i; var s = Y("pk-sekme", sic); sekme[i] = s; s.name = "sekme_" + SEKME_AD[i];
                 var hap = Sabit("pk-sekme-hap", s);
                 hap.Add(i == 0 ? Ucgen(16) : i == 1 ? Kisi(17) : i == 2 ? Cubuklar(16) : Canta(16));
-                sekmeYazi[i] = Yazi(SEKME_AD[i], 12, "pk-orta"); s.Add(sekmeYazi[i]);
+                sekmeYazi[i] = Yazi(SEKME_AD[i], 13, "pk-orta"); s.Add(sekmeYazi[i]);
                 Bagla(s, () => SayfaAc(n, true));
             }
             sonucKatman = Sabit("pk-sonuc", kok); sonucKatman.style.display = DisplayStyle.None;
@@ -132,7 +136,7 @@ namespace PadelSmash.Game
                 sonGorunur = gor; kok.style.display = gor ? DisplayStyle.Flex : DisplayStyle.None;
                 if (gor) { kirli = true; sahneAninda = true; bool az = HareketAzalt; if (az != sonAzalt) { sonAzalt = az; kok.EnableInClassList("az-hareket", az); } }
             }
-            DurakGuncelle();
+            DurakGuncelle(); ErisimGuncelle();
             if (!gor) { parmak = -2; return; }
             if (d != sonDurum)
             {
@@ -156,8 +160,16 @@ namespace PadelSmash.Game
             }
         }
 
-        // Hareketi azalt: ps_hareket_azalt (menü) ya da açılış/kameranın kullandığı padel_hareket_azalt. Yalnız okunur.
-        public static bool HareketAzalt { get { return PlayerPrefs.GetInt("ps_hareket_azalt", 0) == 1 || PlayerPrefs.GetInt("padel_hareket_azalt", 0) == 1; } }
+        // Hareketi azalt: oyunun ayarı ya da telefonunki (Ayar.cs).
+        public static bool HareketAzalt { get { return Ayar.HareketAzalt; } }
+
+        // Ayar ya da telefonun yazı boyu değişti (GameRoot.AyarDegisti, uygulamaya dönüş).
+        public void AyarYenile()
+        {
+            if (!kuruldu) return;
+            bool az = HareketAzalt; if (az != sonAzalt) { sonAzalt = az; kok.EnableInClassList("az-hareket", az); }
+            sonPw = -1; kirli = true; durPw = -1;
+        }
 
         // Güvenli alan (Screen.safeArea, alt-sol kökenli) panel birimine: s = panel genişliği / ekran genişliği. Sahne kenara kadar
         // görünür; içerik güvenli alanın içinde. Alt gezinme çubuğunun camı ekranın altına kadar iner, içeriği ev çubuğunun üstünde
@@ -174,15 +186,17 @@ namespace PadelSmash.Game
             safeUst = Mathf.Max(0, Screen.height - sa.yMax) * s; safeAlt = Mathf.Max(0, sa.yMin) * s;
             safeSol = Mathf.Max(0, sa.xMin) * s; safeSag = Mathf.Max(0, Screen.width - sa.xMax) * s;
             govde.style.top = safeUst; govde.style.bottom = 0; govde.style.left = safeSol; govde.style.right = safeSag;
-            sekmeCubugu.style.paddingBottom = Mathf.Max(6f, safeAlt);
+            sekmeCubugu.style.paddingBottom = Mathf.Max(8f, safeAlt);
             kariyerKatman.style.paddingTop = safeUst; kariyerKatman.style.paddingBottom = safeAlt;
             kariyerKatman.style.paddingLeft = safeSol; kariyerKatman.style.paddingRight = safeSag;
             sonucKatman.style.paddingTop = safeUst; sonucKatman.style.paddingLeft = safeSol; sonucKatman.style.paddingRight = safeSag;
             if (boyut)
-            {   // tek ölçek çarpanı: güvenli alan içi yükseklik 740 birimde 1; kısa ekranda (≈600) .82'ye kadar iner, tablette 1,15'te durur
+            {   // yazı telefonun boyuyla (F), glifler onunla ama en çok ×1,5 (K). Kısa ekranda (SE) yalnız dev rakam küçülür.
                 float ic = ph - (Screen.height - sa.height) * s;
-                K = Mathf.Clamp(ic / 740f, .82f, 1.15f);
-                var p = doc.panelSettings; if (p != null) p.match = (float)Screen.width / Screen.height > .6f ? 1 : 0;
+                F = Ayar.YaziOlcek; K = Mathf.Min(F, 1.5f); kisaEkran = ic < 640;
+                var p = doc.panelSettings; if (p != null) OlcekKur(p);
+                // kenar 16; 600 pt'den geniş ekranda 24, 840'tan genişte 32
+                var r = doc.rootVisualElement; r.EnableInClassList("pk-en-dar", pw < 360); r.EnableInClassList("pk-en-orta", pw >= 600 && pw < 840); r.EnableInClassList("pk-en-genis", pw >= 840); r.EnableInClassList("pk-buyuk-yazi", F > 1.15f);
                 sahneAninda = true;
             }
             kirli = true;
@@ -296,6 +310,7 @@ namespace PadelSmash.Game
         bool Engelde(Vector2 p, float s)
         {
             var hs = aktif == 1 ? karuselSv : aktif == 3 ? marketSv : null;   // 2026-12-13: Market set şeridi de
+            if (aktif == 1 && raySv != null && raySv.panel != null) { var rb = raySv.worldBound; if (rb.Contains(new Vector2(p.x * s, (Screen.height - p.y) * s))) return true; }
             if (hs == null || hs.panel == null) return false;
             var b = hs.worldBound; float x = p.x * s, y = (Screen.height - p.y) * s;
             return b.Contains(new Vector2(x, y));

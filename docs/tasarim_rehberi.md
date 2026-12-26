@@ -31,13 +31,15 @@ Bir kuraldan bilerek sapılırsa nedeni kodda karar yorumu olarak ve PR'ın "HIG
 - **G8 [kesin]** Farklı zeminli kortlar: Gece mavi (varsayılan), Yeşil kulüp, Toprak rengi, Sahil, Salon. Yeni tema `Tema.cs`'e tek satır + G5, G7, G9 ölçümü.
 - **G9 [öneri]** Kort çizgisi zeminden ≥ 4:1 ayrışır (bugün en düşük Sahil 4,2:1).
 - **G10 [öneri]** Atmosfer: tek yönlü ışık, sert gölge. Projektör halesi yalnız Gece mavi ve Salon'da; gündüz temalarında yok. Salon'daki mor reklam şeridi (`#7f5cff`) neon kuralına aykırı, panel rengine çekilir.
-- **G11 [öneri]** Tipografi: tek aile (şimdilik Unity yerleşik yazı tipi), iki ağırlık (normal, kalın). Rakam kahramandır: kalın, sabit genişlikli, sıkı aralık (−2 px). Boy ölçeği 84 / 40 / 26 / 17 / 13 birim; en küçük 11 pt.
+- **G11 [öneri]** Tipografi: tek aile (şimdilik Unity yerleşik yazı tipi), iki ağırlık (normal, kalın). Rakam kahramandır: kalın, sabit genişlikli, sıkı aralık (−2 px). Boy ölçeği (26 Ara 2026, tasarım şartnamesi) yedi rol: 34 / 28 / 22 / 17 / 15 / 13 / 11 pt. Tek istisna skor tabelası rakamı ve "Kazandın": 56 (kısa telefonda 34). Ölçüm: `tool/tasarim_kontrol.py`.
 - **G12 [kesin]** Yazı ve animasyon kodda yaşar; görsele pişirilmiş yazı yok. Logo yalnız işarettir, oyunun adı kodda yazılır.
 - **G13 [öneri]** Simgeler kodda çizilir (jeton halkası, ok, seviye kutucuğu); çizgi 1,5, vurgu 3; emoji ve yazı tipi glifi yok.
-- **G14 [öneri]** Şekil dili: köşe 2 (çizgi), 8 (satır), 10 (düğme), 12 (panel); kalın düz çizgi skor tabelasından gelir. Gölge, parıltı, cam bulanıklığı yok.
+- **G14 [öneri]** Şekil dili (26 Ara 2026): köşe öğenin türüne bağlı: 8 etiket, 12 düğme ve satır, 16 kart, 24 alt sayfa; hap ve daire yarı boy; kalın düz çizgi skor tabelasından gelir. Gölge, parıltı, cam bulanıklığı yok.
 - **G15 [kesin]** Karakter anatomik oranlıdır; raket her zaman sağ elde ve her zaman padel raketidir (delikli dolu yüz, köprü üçgeni, bilek kordonu). Her önizlemede padel raketi görünür.
 - **G16 [öneri]** Raket şekli (yuvarlak, damla, elmas) şimdilik yalnız görünüştür; ileride değer taşırsa etkisi zamanlamanın yarısını geçmez ve gerçek parayla satılmaz.
 - **G17 [öneri]** Yapay görüntü yalnız dekor içindir (açılış, mağaza arka planı, uzak çevre). Arayüz, yazı, karakter, top, kort çizgisi ve simge asla üretilmez (açık karar A6).
+
+- **G18 [öneri]** Aralık tek ölçek: 4, 8, 12, 16, 24, 32, 48. Kenar 16; 600 pt'den geniş ekranda 24, 840'tan genişte 32. 1 panel birimi = 1 pt. Ölçüm: `tool/tasarim_kontrol.py`.
 
 ## H. Hareket ve his
 
@@ -52,7 +54,7 @@ Bir kuraldan bilerek sapılırsa nedeni kodda karar yorumu olarak ve PR'ın "HIG
 - **H9 [kesin]** Zemin ve top hissi kritik: yere değince toz + iz (renk temadan), cama değince dalga, tele değince parıltı; her temasın sesi ayrı.
 - **H10 [öneri]** Geri bildirim sırası: 1 top ve temas, 2 kendi vuruşun, 3 sayının sonucu, 4 ödül. Kortta aynı anda en çok 2 yüzen yazı.
 - **H11 [öneri]** Titreşim temas başına bir çağrı (karede en güçlüsü); rakip vuruşunda yalnız smaçta hafif tık.
-- **H12 [kesin]** Hareketi azalt: duraklama, sarsıntı, genişleyen halka ve ışın yok, menü geçişi anında; ses ve titreşim aynen kalır.
+- **H12 [kesin]** Hareketi azalt (oyunun ayarı ya da telefonunki, `Ayar.cs`): duraklama, sarsıntı, genişleyen halka ve ışın yok, menü geçişi anında; ses ve titreşim aynen kalır.
 - **H13 [öneri]** Menü hareketi 150–300 ms ease-out (sayfa kayması 240 ms); her dokunuşa 100 ms içinde görünür tepki + ses + titreşim.
 
 ## A. Arayüz
@@ -65,7 +67,7 @@ Bir kuraldan bilerek sapılırsa nedeni kodda karar yorumu olarak ve PR'ın "HIG
 - **A6 [kesin]** Durum yazıyla: Giyili, Sende, fiyat, "Sv 5'te açılır", "Eksik 120 jeton", "Tavan". Kilitte neden ve ne zaman birlikte.
 - **A7 [kesin]** Yazı asla üst üste binmez: 320×568'den 430×932'ye, TR + EN, ×1 + ×2 yazı boyunda. Etiket daralmaz, değer daralır. Ölçüm: ekran turu `yazi_tasma` + `yazi_cakisma` toplam 0.
 - **A8 [öneri]** Türkçe metin: cümle düzeni, büyük harfli başlık yok, düğme fiil ("Oyna", "Giy", "Yükselt"), ek ünlü uyumu koddan (`BulunmaEki`), binlik ayırıcı nokta.
-- **A9 [öneri]** Boş durum tek cümle + tek eylem; "yakında" öğeleri basılamaz ve kesik çizgili kenarla ayrılır.
+- **A9 [öneri]** Boş durum tek cümle + tek eylem. "Yakında" öğesi ekrana konmaz (26 Ara 2026: yapılamayan iş yer tutmaz).
 - **A10 [öneri]** Skor şeridi ve HUD menülerle UI Toolkit'e taşınır (VoiceOver etiketi için).
 
 ## İ. İşlev ve oyun döngüsü
@@ -83,12 +85,12 @@ Bir kuraldan bilerek sapılırsa nedeni kodda karar yorumu olarak ve PR'ın "HIG
 
 ## E. HIG ve erişilebilirlik
 
-- **E1 [kesin]** Dokunma alanı ≥ 44 pt (menüde 48 birim), komşu alanlar arası ≥ 6 pt.
-- **E2 [kesin]** Yazı ölçeklenir (×2'de taşma yok), en küçük 11 pt.
+- **E1 [kesin]** Dokunma alanı ≥ 44 pt (menüde 44 birim, 1 birim = 1 pt; birincil düğme 52), komşu alanlar arası ≥ 6 pt.
+- **E2 [kesin]** Yazı ölçeklenir (×2'de taşma yok), en küçük 11 pt. Telefonun yazı boyu izlenir (`Ayar.YaziOlcek`); büyük yazıda sayfa kayar, birincil düğme yerinde kalır.
 - **E3 [kesin]** Kontrast: gövde yazısı ≥ 4,5:1, büyük kalın ≥ 3:1, simge ve çerçeve ≥ 3:1.
 - **E4 [kesin]** Anlam yalnız renkle verilmez (seçili: kalın + çizgi; takım: konum + ad; vuruş türü: ses + şekil + renk).
 - **E5 [kesin]** Güvenli alan; menüde kenardan 24 pt içeride başlamayan kaydırma sistem geri hareketine bırakılır.
-- **E6 [öneri]** Erişim etiketi her basılabilir öğede; ses düzeyi, titreşim ve hareket yoğunluğu ayarlarda.
+- **E6 [öneri]** Erişim etiketi her basılabilir öğede (`MenuErisim.cs`, VoiceOver ve TalkBack); ses düzeyi, titreşim ve hareketi azalt Ayarlar'da (`MenuAyar.cs`).
 - **E7 [öneri]** İzin ve mağaza puanı isteği oyuncu birkaç maç oynadıktan sonra, bağlamında.
 
 ## P. Performans ve üretim
