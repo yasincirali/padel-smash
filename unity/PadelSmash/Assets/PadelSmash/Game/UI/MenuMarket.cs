@@ -62,7 +62,7 @@ namespace PadelSmash.Game
             var ba = Yazi(st.aciklama, 15); ba.style.flexShrink = 1; ba.style.whiteSpace = WhiteSpace.Normal; bilgi.Add(ba);
             if (!giyili) { var et = Sabit("pk-etiket", bilgi); et.Add(Yazi("Deneme", 13, "pk-kalin", "pk-orta")); }
             int tek = il.SetTekTek(setSec);
-            if (!sahip && tek > il.SetFiyat(setSec)) { var tl = Yazi("Tek tek " + Bin(tek) + " jeton", 13, "pk-soluk"); tl.style.marginTop = 4; tl.style.marginBottom = 8; sh.Add(tl); }
+            if (!sahip && tek > il.SetFiyat(setSec)) { var tl = Yazi("Tek tek " + Bin(tek) + " jeton", Ara, "pk-soluk"); tl.style.marginTop = 4; tl.style.marginBottom = 8; sh.Add(tl); }
 
             if (giyili) sh.Add(Dugme("Üstünde", null, false, -1, "onay"));
             else if (sahip) sh.Add(Dugme("Seti giy", () => SetGiy(), true));
@@ -74,7 +74,7 @@ namespace PadelSmash.Game
             var jr = Y("pk-online", sh); jr.name = "Jeton kazan"; jr.style.marginTop = 12;
             var jc = Sabit("pk-esnek", jr);
             jc.Add(Yazi("Jeton kazan", 15, "pk-kalin"));
-            var jl = Yazi("Maç, günlük hediye, görevler ve seviye ödülü", 13, "pk-soluk"); jl.style.whiteSpace = WhiteSpace.Normal; jc.Add(jl);
+            var jl = Yazi("Maç, günlük hediye, görevler ve seviye ödülü", Ara, "pk-soluk"); jl.style.whiteSpace = WhiteSpace.Normal; jc.Add(jl);
             var ok = OkSekil(true); ok.style.marginLeft = 8; jr.Add(ok);
             Bagla(jr, () => { Titresim.Cal(Hap.Hafif, .3f); KatmanTurAc(1, true); });
             BlokBitir(sh);

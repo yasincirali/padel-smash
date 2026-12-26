@@ -46,7 +46,7 @@ namespace PadelSmash.Game
             kart.style.paddingTop = 8; kart.style.paddingBottom = 8;
             var sol = Sabit("pk-esnek", kart);
             sol.Add(Yazi("Vuruşlar", 17, "pk-kalin"));
-            var l = Yazi(yarim ? "Altı hareket" : "Altı hareket ve mükemmel vuruş", 13, "pk-soluk"); l.style.flexShrink = 1; sol.Add(l);
+            var l = Yazi(yarim ? "Altı hareket" : "Altı hareket ve mükemmel vuruş", Ara, "pk-soluk"); l.style.flexShrink = 1; sol.Add(l);
             var renk = Satir(kart); renk.style.flexShrink = 0; if (yarim) renk.style.display = DisplayStyle.None;
             for (int i = 0; i < REH_JEST.Length; i++) { var n = JestNokta(REH_JEST[i], 9); n.style.marginLeft = 4; renk.Add(n); }
             var ok = OkSekil(true); ok.style.marginLeft = 12; ok.style.marginRight = 8; kart.Add(ok);

@@ -22,13 +22,14 @@ namespace PadelSmash.Game
             bool hediye = g.HediyeHazir(gun); int hazir = g.HazirGorevSayisi + (hediye ? 1 : 0);
             var kart = Y("pk-cam", alt); kart.AddToClassList("pk-kart"); if (yarim) { kart.AddToClassList("pk-kart--yarim"); kart.style.marginRight = 12; } kart.name = "Bugün";
             var sol = Sabit("pk-esnek", kart);
-            sol.Add(Yazi("Bugün", 13, "pk-soluk"));
-            sol.Add(Yazi("Görevler " + bitti + "\u00a0/\u00a0" + Gunluk.GOREV_N, 17, "pk-kalin"));
-            if (hazir > 0)
+            if (yarim) { sol.Add(Yazi("Bugün", 17, "pk-kalin")); sol.Add(Yazi("Görev " + bitti + " / " + Gunluk.GOREV_N, 13, "pk-soluk")); }
+            else { sol.Add(Yazi("Bugün", 13, "pk-soluk")); sol.Add(Yazi("Görevler " + bitti + "\u00a0/\u00a0" + Gunluk.GOREV_N, 17, "pk-kalin")); }
+            if (yarim) { if (hazir > 0) sol.Add(Yazi(hazir + " ödül hazır", 13, "pk-kalin")); }
+            else if (hazir > 0)
             {
-                var r = Satir(sol); r.style.marginTop = 4; r.Add(Jeton(14)); var l = Yazi(hediye && g.HazirGorevSayisi == 0 ? "Günlük hediye hazır" : hazir + " ödül alınmayı bekliyor", 13, "pk-kalin"); l.style.marginLeft = 8; l.style.flexShrink = 1; r.Add(l);
+                var r = Satir(sol); r.style.marginTop = 4; r.Add(Jeton(14)); var l = Yazi(hediye && g.HazirGorevSayisi == 0 ? "Günlük hediye hazır" : hazir + " ödül alınmayı bekliyor", Ara, "pk-kalin"); l.style.marginLeft = 8; l.style.flexShrink = 1; r.Add(l);
             }
-            else { var l = Yazi("Yarın yeni görevler", 13, "pk-soluk"); l.style.marginTop = 4; sol.Add(l); }
+            else { var l = Yazi("Yarın yeni görevler", Ara, "pk-soluk"); l.style.marginTop = 4; sol.Add(l); }
             if (!yarim)
             {
                 var sag = Sabit(null, kart); sag.style.alignItems = Align.Center; sag.style.marginLeft = 8; sag.style.flexShrink = 0;
@@ -150,7 +151,7 @@ namespace PadelSmash.Game
                 {
                     var e = Ilerleme.Acilan(k, a);
                     var er = Satir(gv); er.style.marginTop = 4;
-                    var l = Yazi((gecti ? "Açıldı: " : "Açılır: ") + e.ad + " (" + Ilerleme.SlotAd(e.slot).ToLowerInvariant() + ")", 13, gecti ? "pk-soluk" : null); l.style.flexShrink = 1; l.style.whiteSpace = WhiteSpace.Normal; er.Add(l);
+                    var l = Yazi((gecti ? "Açıldı: " : "Açılır: ") + e.ad + " (" + Ilerleme.SlotAd(e.slot).ToLowerInvariant() + ")", Ara, gecti ? "pk-soluk" : null); l.style.flexShrink = 1; l.style.whiteSpace = WhiteSpace.Normal; er.Add(l);
                 }
                 if (sonraki)
                 {

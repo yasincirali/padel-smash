@@ -22,6 +22,8 @@ namespace PadelSmash.Game
         // Yedi rol: 34, 28, 22, 17, 15, 13, 11 (şartname 2026-12-26); 1 birim = 1 pt. Telefonun yazı boyuyla büyür (en çok ×2); büyük
         // başlıklar daha az büyür (22: ×1,5; 28 ve üstü: ×1,3), yoksa tek sözcük satıra sığmaz.
         float Boy(float px) { return Mathf.Max(11f, Mathf.Round(px * Mathf.Min(F, px >= 28 ? 1.3f : px >= 22 ? 1.5f : 2f))); }
+        // Kart ve sayfa açıklaması 15; kısa telefonda (SE) 13, yoksa karaktere yer kalmaz.
+        float Ara { get { return kisaEkran ? 13 : 15; } }
         // Üst şerit ve alt sekmeler sabit çubuktur: yazı ×1,2'de durur ki tek satırda kalsın.
         Label CubukYazi(string t, float px, string cls) { var l = Yazi(t, px, cls); l.style.fontSize = Mathf.Round(px * Mathf.Min(F, 1.2f)); return l; }
         // Skor tabelası rakamı ve "Kazandın" (rehber A1, dev rakam: yedi rolün bilinçli istisnası); kısa telefonda 34.

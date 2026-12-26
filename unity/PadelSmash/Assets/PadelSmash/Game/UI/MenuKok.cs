@@ -95,7 +95,7 @@ namespace PadelSmash.Game
                 int n = i; var s = Y("pk-sekme", sic); sekme[i] = s; s.name = "sekme_" + SEKME_AD[i];
                 var hap = Sabit("pk-sekme-hap", s);
                 hap.Add(i == 0 ? Ucgen(16) : i == 1 ? Kisi(17) : i == 2 ? Cubuklar(16) : Canta(16));
-                sekmeYazi[i] = Yazi(SEKME_AD[i], 11, "pk-orta"); s.Add(sekmeYazi[i]);
+                sekmeYazi[i] = Yazi(SEKME_AD[i], 13, "pk-orta"); s.Add(sekmeYazi[i]);
                 Bagla(s, () => SayfaAc(n, true));
             }
             sonucKatman = Sabit("pk-sonuc", kok); sonucKatman.style.display = DisplayStyle.None;

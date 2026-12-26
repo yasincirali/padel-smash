@@ -35,7 +35,7 @@ namespace PadelSmash.Game
             UstKur(il); OynaKur(il); KarakterKur(il); YetenekKur(il); MarketKur(il);
             if (kariyerAcik) KariyerKur(il);
             if (root.Durum == GameRoot.EkranDurum.Sonuc) SonucKur(il);
-            for (int i = 0; i < SAYFA_N; i++) sekmeYazi[i].style.fontSize = Mathf.Round(11 * Mathf.Min(F, 1.3f));   // dört sekme ×1,3'ten büyükte sığmaz
+            for (int i = 0; i < SAYFA_N; i++) sekmeYazi[i].style.fontSize = Mathf.Round(sonPw < 360 ? 11 * Mathf.Min(F, 1.2f) : 13 * Mathf.Min(F, 1.1f));   // dört sekme yan yana sığsın
         }
 
         // ---------------- Üst şerit ----------------
@@ -81,15 +81,18 @@ namespace PadelSmash.Game
             sol.Add(Yazi("Kariyer, basamak " + (b + 1) + " / " + n, 13, "pk-soluk"));
             sol.Add(Yazi(Ilerleme.BasamakAd(b), 22, "pk-kalin"));
             Bosluk(sol, 4);
+            bool buyuk = F > 1.15f, sikisik = kisaEkran && !buyuk;   // sıkışık: kısa telefonda galibiyet ve rakip tek satır, kort yazısı haritada
+            string gal = son ? Bin(il.BasamakIlerleme) + " galibiyet" : Mathf.Min(il.BasamakIlerleme, hedef) + " / " + hedef + " galibiyet";
             var r1 = Satir(sol); r1.Add(Sabit("pk-nokta", null)); r1[0].AddToClassList("pk-nokta--rakip");
-            var rl = Yazi("Sıradaki rakipler: " + Zorluk(Ilerleme.BasamakRakip(b)), 13); rl.style.flexShrink = 1; r1.Add(rl);
-            var r2 = Satir(sol); r2.style.marginTop = 4; r2.Add(KortCip(Ilerleme.BasamakKort(b)));
-            var kl = Yazi("Kort: " + Tema.Ad(Ilerleme.BasamakKort(b)), 13); kl.style.flexShrink = 1; r2.Add(kl);
+            var rl = Yazi((sikisik ? "Rakipler: " : "Sıradaki rakipler: ") + Zorluk(Ilerleme.BasamakRakip(b)), Ara); rl.style.flexShrink = 1; r1.Add(rl);
+            if (sikisik) { var gl = Yazi(gal, 13, "pk-kalin"); gl.style.marginRight = 12; r1.Insert(0, gl); }
+            var r2 = Satir(sol); r2.style.marginTop = 4; if (sikisik) r2.style.display = DisplayStyle.None; r2.Add(KortCip(Ilerleme.BasamakKort(b)));
+            var kl = Yazi("Kort: " + Tema.Ad(Ilerleme.BasamakKort(b)), Ara); kl.style.flexShrink = 1; r2.Add(kl);
             // galibiyet serisi (2026-12-13, arcade): 2 ve üstünde kartta bir satır; seri kaybedilen maçta sıfırlanır (Core Ilerleme).
-            if (il.galSeri >= 2) { var gs = Yazi(il.galSeri + " maçtır kazanıyorsun", 13, "pk-kalin"); gs.style.marginTop = 4; gs.style.flexShrink = 1; sol.Add(gs); }
-            bool buyuk = F > 1.15f;   // büyük yazıda sağ sütun ada yer bırakmaz: galibiyet sol sütunda bir satır olur
-            if (buyuk) sol.Add(Yazi(son ? Bin(il.BasamakIlerleme) + " galibiyet" : Mathf.Min(il.BasamakIlerleme, hedef) + " / " + hedef + " galibiyet", 15, "pk-kalin"));
-            var sag = Sabit(null, kart); sag.style.alignItems = Align.Center; sag.style.marginLeft = 8; sag.style.flexShrink = 0; if (buyuk) sag.style.display = DisplayStyle.None;
+            if (il.galSeri >= 2) { var gs = Yazi(il.galSeri + " maçtır kazanıyorsun", Ara, "pk-kalin"); gs.style.marginTop = 4; gs.style.flexShrink = 1; sol.Add(gs); }
+            // büyük yazıda ve kısa telefonda sağ sütun ada yer bırakmaz: galibiyet sol sütunda okunur
+            if (buyuk) sol.Add(Yazi(gal, 15, "pk-kalin"));
+            var sag = Sabit(null, kart); sag.style.alignItems = Align.Center; sag.style.marginLeft = 8; sag.style.flexShrink = 0; if (buyuk || sikisik) sag.style.display = DisplayStyle.None;
             if (son) { sag.Add(Yazi(Bin(il.BasamakIlerleme), 34, "pk-rakam", "pk-orta")); sag.Add(Yazi("galibiyet", 13, "pk-soluk", "pk-orta")); }
             else { sag.Add(Yazi(Mathf.Min(il.BasamakIlerleme, hedef) + "/" + hedef, 34, "pk-rakam", "pk-orta")); sag.Add(Yazi("galibiyet", 13, "pk-soluk", "pk-orta")); }
             var ok = OkSekil(true); ok.style.marginLeft = 12; ok.style.marginRight = 8; kart.Add(ok);
@@ -261,8 +264,8 @@ namespace PadelSmash.Game
             var pp = Pipler(sv, Ilerleme.SEVIYE_MAX); pp.style.marginTop = 8; sag.Add(pp);
 
             var ac = Yazi(Ilerleme.YetenekAciklama(y), 15, "pk-soluk"); ac.style.marginTop = 8; sh.Add(ac);
-            if (sv < Ilerleme.SEVIYE_MAX) { var nx = Yazi("Sonraki seviye: " + Etki(y, Ilerleme.BonusOran(y) * sv), 13); nx.style.marginTop = 4; sh.Add(nx); }
-            var not = Yazi("Bonus en çok " + Yuzde(Ilerleme.BonusOran(y) * (Ilerleme.SEVIYE_MAX - 1)) + "; zamanlama hep önce gelir.", 13, "pk-soluk"); not.style.marginTop = 4; not.style.marginBottom = 12; sh.Add(not);
+            if (sv < Ilerleme.SEVIYE_MAX) { var nx = Yazi("Sonraki seviye: " + Etki(y, Ilerleme.BonusOran(y) * sv), Ara); nx.style.marginTop = 4; sh.Add(nx); }
+            var not = Yazi("Bonus en çok " + Yuzde(Ilerleme.BonusOran(y) * (Ilerleme.SEVIYE_MAX - 1)) + "; zamanlama hep önce gelir.", Ara, "pk-soluk"); not.style.marginTop = 4; not.style.marginBottom = 12; sh.Add(not);
 
             if (bedel < 0) sh.Add(Dugme("Tavan", null, false, -1, "onay"));
             else if (il.yetenekPuan < bedel) sh.Add(Dugme("Eksik " + (bedel - il.yetenekPuan) + " puan", null, false));
@@ -330,9 +333,9 @@ namespace PadelSmash.Game
                 if (simdi) { Sabit("pk-esnek", ub); var et = Sabit("pk-etiket", ub); et.Add(Yazi("Buradasın", 13, "pk-kalin", "pk-orta")); }
                 var kr = Satir(g); kr.style.marginTop = 4; int kort = Ilerleme.BasamakKort(i);
                 kr.Add(KortCip(kort));
-                var kl = Yazi("Kort: " + Tema.Ad(kort) + ", rakipler " + Zorluk(Ilerleme.BasamakRakip(i)), 13, "pk-soluk"); kl.style.flexShrink = 1; kr.Add(kl);
+                var kl = Yazi("Kort: " + Tema.Ad(kort) + ", rakipler " + Zorluk(Ilerleme.BasamakRakip(i)), Ara, "pk-soluk"); kl.style.flexShrink = 1; kr.Add(kl);
                 int h = Ilerleme.BasamakGalibiyet(i);
-                if (gecti) { var l = Yazi("Geçildi", 13); l.style.marginTop = 4; g.Add(l); }
+                if (gecti) { var l = Yazi("Geçildi", Ara); l.style.marginTop = 4; g.Add(l); }
                 else if (simdi)
                 {
                     var pr = Satir(g); pr.style.marginTop = 8;
@@ -344,7 +347,7 @@ namespace PadelSmash.Game
                     // kilitte neden ve ne zaman birlikte (rehber A6). "Kilitli" yazılmaz: düğümdeki kilit söylüyor; galibiyet sayısı
                     // şimdiki basamağın satırında (2026-12-26, beş kez alt alta aynı uzun cümle okunuyordu).
                     var kl2 = Satir(g); kl2.style.marginTop = 4;
-                    var l = Yazi(Ilerleme.BasamakAd(i - 1) + " bitince açılır", 13, "pk-soluk"); l.style.flexShrink = 1; kl2.Add(l);
+                    var l = Yazi(Ilerleme.BasamakAd(i - 1) + " bitince açılır", Ara, "pk-soluk"); l.style.flexShrink = 1; kl2.Add(l);
                 }
             }
             if (simdiSatir != null)
@@ -384,7 +387,7 @@ namespace PadelSmash.Game
             for (int i = 0; i < 3; i++) { sayacGosterilen[i] = az ? sayacHedef[i] : 0; sayacYazi[i].text = Arti(sayacGosterilen[i]); }
             sayacT = 0; sayacAcik = !az;
             OzetKur(ic, o);
-            if (o.gununIlki) { var g = Yazi("Günün ilk galibiyeti: +" + Ilerleme.PUAN_GUNUN_ILKI + " puan dahil", 13, "pk-soluk"); g.style.marginTop = 8; ic.Add(g); }
+            if (o.gununIlki) { var g = Yazi("Günün ilk galibiyeti: +" + Ilerleme.PUAN_GUNUN_ILKI + " puan dahil", Ara, "pk-soluk"); g.style.marginTop = 8; ic.Add(g); }
             // tur 3: seviye ödülü ve biten görevler (jeton sayacının dışında, kendi satırında; görev ödülü Bugün'de elle alınır)
             if (o.seviyeJeton > 0) { var r = Satir(ic); r.style.marginTop = 8; r.Add(Jeton(14)); var l = Yazi("Seviye ödülü: +" + o.seviyeJeton + " jeton", 15, "pk-kalin"); l.style.marginLeft = 8; r.Add(l); }
             if (o.gorevBitti > 0) { var r = Satir(ic); r.style.marginTop = 4; var on = Onay(13, false); on.style.marginRight = 8; on.style.marginTop = -3; r.Add(on); var l = Yazi(o.gorevBitti + " görev tamamlandı. Ödülü Oyna sayfasındaki Bugün kartında.", 13); l.style.flexShrink = 1; l.style.whiteSpace = WhiteSpace.Normal; r.Add(l); }
