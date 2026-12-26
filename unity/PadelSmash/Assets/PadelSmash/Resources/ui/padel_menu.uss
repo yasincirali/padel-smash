@@ -81,7 +81,7 @@
 .pk-sekme--secili:active .pk-sekme-hap { background-color: #c3dd2c; }
 
 /* ---- Oyna: kariyer kartı ve çevrim içi satırı ---- */
-.pk-kart { flex-direction: row; align-items: center; padding-left: 16px; padding-right: 8px; padding-top: 12px; padding-bottom: 12px; margin-bottom: 12px; transition-property: scale, background-color; transition-duration: 0.08s; }
+.pk-kart { flex-direction: row; align-items: center; padding-left: 16px; padding-right: 8px; padding-top: 12px; padding-bottom: 12px; margin-bottom: 16px; transition-property: scale, background-color; transition-duration: 0.08s; }
 .pk-kart--yarim { flex-grow: 1; flex-shrink: 1; flex-basis: 0; }
 .pk-sabit { flex-shrink: 0; }
 .pk-kart:active { background-color: rgba(20, 63, 133, 0.88); scale: 0.98 0.98; }
@@ -128,7 +128,7 @@
 .pk-karusel { flex-shrink: 0; margin-left: -16px; margin-right: -16px; }
 .pk-karusel-ic { flex-direction: row; padding-left: 16px; padding-right: 8px; }
 /* eşya kartı: kontur kalınlığı seçili ve değilken aynı (yerleşim kaymaz, Birdie §8.2.3), yalnız renk değişir */
-.pk-esya { width: 104px; min-height: 112px; margin-left: 0; margin-right: 8px; border-radius: 12px; border-width: 2px; border-color: rgba(244, 241, 234, 0.16); background-color: rgba(244, 241, 234, 0.06); align-items: center; padding-top: 8px; padding-bottom: 8px; padding-left: 8px; padding-right: 8px; transition-property: scale; transition-duration: 0.08s; }
+.pk-esya { width: 104px; min-height: 112px; margin-left: 0; margin-right: 12px; border-radius: 12px; border-width: 2px; border-color: rgba(244, 241, 234, 0.16); background-color: rgba(244, 241, 234, 0.06); align-items: center; padding-top: 8px; padding-bottom: 8px; padding-left: 8px; padding-right: 8px; transition-property: scale; transition-duration: 0.08s; }
 .pk-esya:active { scale: 0.97 0.97; }
 .pk-esya--secili { border-color: #d7f23c; background-color: rgba(26, 95, 196, 0.35); }
 .pk-ornek { overflow: hidden; width: 34px; height: 34px; border-radius: 17px; border-width: 1.5px; border-color: #f4f1ea; margin-bottom: 8px; justify-content: center; align-items: center; }
@@ -208,7 +208,7 @@
 .pk-canta-govde { background-color: #f4f1ea; border-radius: 3px; }
 .pk-sekme--secili .pk-canta-sap { border-color: #0b1630; }
 .pk-sekme--secili .pk-canta-govde { background-color: #0b1630; }
-.pk-set { width: 168px; margin-right: 8px; padding: 12px; border-radius: 16px; border-width: 1px; border-color: rgba(244, 241, 234, 0.22); background-color: rgba(26, 95, 196, 0.30); transition-property: scale, background-color; transition-duration: 0.08s; }
+.pk-set { width: 168px; margin-right: 12px; padding: 12px; border-radius: 16px; border-width: 1px; border-color: rgba(244, 241, 234, 0.22); background-color: rgba(26, 95, 196, 0.30); transition-property: scale, background-color; transition-duration: 0.08s; }
 .pk-set--secili { border-width: 2px; border-color: #d7f23c; background-color: rgba(26, 95, 196, 0.6); }
 .pk-set:active { scale: 0.97 0.97; }
 .pk-set-renkler { flex-direction: row; margin-top: 8px; margin-bottom: 8px; }

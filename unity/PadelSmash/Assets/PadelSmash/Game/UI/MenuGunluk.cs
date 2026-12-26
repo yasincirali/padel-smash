@@ -20,7 +20,7 @@ namespace PadelSmash.Game
             var g = root.Gunluk; int gun = root.Gun; int bitti = 0;
             for (int i = 0; i < Gunluk.GOREV_N; i++) if (g.Tamam(i)) bitti++;
             bool hediye = g.HediyeHazir(gun); int hazir = g.HazirGorevSayisi + (hediye ? 1 : 0);
-            var kart = Y("pk-cam", alt); kart.AddToClassList("pk-kart"); if (yarim) { kart.AddToClassList("pk-kart--yarim"); kart.style.marginRight = 8; } kart.name = "Bugün";
+            var kart = Y("pk-cam", alt); kart.AddToClassList("pk-kart"); if (yarim) { kart.AddToClassList("pk-kart--yarim"); kart.style.marginRight = 12; } kart.name = "Bugün";
             var sol = Sabit("pk-esnek", kart);
             sol.Add(Yazi("Bugün", 13, "pk-soluk"));
             sol.Add(Yazi("Görevler " + bitti + "\u00a0/\u00a0" + Gunluk.GOREV_N, 17, "pk-kalin"));
