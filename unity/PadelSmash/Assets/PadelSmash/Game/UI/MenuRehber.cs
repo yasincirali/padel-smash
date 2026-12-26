@@ -40,14 +40,14 @@ namespace PadelSmash.Game
         }
 
         // Oyna sayfasındaki giriş kartı (Bugün kartının altında).
-        void RehberKart(VisualElement alt)
+        void RehberKart(VisualElement alt, bool yarim = false)
         {
-            var kart = Y("pk-cam", alt); kart.AddToClassList("pk-kart"); kart.name = "Vuruşlar";
+            var kart = Y("pk-cam", alt); kart.AddToClassList("pk-kart"); if (yarim) kart.AddToClassList("pk-kart--yarim"); kart.name = "Vuruşlar";
             kart.style.paddingTop = 8; kart.style.paddingBottom = 8;
             var sol = Sabit("pk-esnek", kart);
             sol.Add(Yazi("Vuruşlar", 17, "pk-kalin"));
-            var l = Yazi("Altı hareket ve mükemmel vuruş", 13, "pk-soluk"); l.style.flexShrink = 1; sol.Add(l);
-            var renk = Satir(kart); renk.style.flexShrink = 0;
+            var l = Yazi(yarim ? "Altı hareket" : "Altı hareket ve mükemmel vuruş", 13, "pk-soluk"); l.style.flexShrink = 1; sol.Add(l);
+            var renk = Satir(kart); renk.style.flexShrink = 0; if (yarim) renk.style.display = DisplayStyle.None;
             for (int i = 0; i < REH_JEST.Length; i++) { var n = JestNokta(REH_JEST[i], 9); n.style.marginLeft = 4; renk.Add(n); }
             var ok = OkSekil(true); ok.style.marginLeft = 12; ok.style.marginRight = 8; kart.Add(ok);
             Bagla(kart, () => { Titresim.Cal(Hap.Hafif, .3f); KatmanTurAc(3, true); });
@@ -64,7 +64,7 @@ namespace PadelSmash.Game
         {
             // 1. Altı hareket
             ic.Add(Yazi("Tek parmak, altı hareket", 17, "pk-kalin"));
-            var not = Yazi("Her hareket bulunduğun yere göre başka bir vuruş olur. Maçta parmağının izi hareketin renginde çizilir, vuruşun adı oyuncunun üstünde yazar.", 13, "pk-soluk");
+            var not = Yazi("Her hareket bulunduğun yere göre başka bir vuruş olur. Maçta parmağının izi hareketin renginde çizilir, vuruşun adı oyuncunun üstünde yazar.", 15, "pk-soluk");
             not.style.whiteSpace = WhiteSpace.Normal; not.style.marginTop = 4; ic.Add(not);
             for (int i = 0; i < REH_JEST.Length; i++)
             {
@@ -79,7 +79,7 @@ namespace PadelSmash.Game
             // 2. Bölge tablosu (Core'dan)
             Bosluk(ic, 16);
             ic.Add(Yazi("Nerede, hangi vuruş", 17, "pk-kalin"));
-            var tn = Yazi("Top nerede vurulursa tablo o sütundan okunur. Baş üstü: omuz yüksekliğinin üstündeki top.", 13, "pk-soluk");
+            var tn = Yazi("Top nerede vurulursa tablo o sütundan okunur. Baş üstü: omuz yüksekliğinin üstündeki top.", 15, "pk-soluk");
             tn.style.whiteSpace = WhiteSpace.Normal; tn.style.marginTop = 4; ic.Add(tn);
             var tablo = Y("pk-cam", ic); tablo.pickingMode = PickingMode.Ignore; tablo.style.marginTop = 8; tablo.style.paddingTop = 8; tablo.style.paddingBottom = 8;
             var bas = Satir(tablo); bas.style.paddingLeft = 12; bas.style.paddingRight = 8; bas.style.minHeight = 30;
@@ -100,7 +100,7 @@ namespace PadelSmash.Game
             }
             bool k1; var globo = Mac.TabloTuru(Jest.Dokunus, Mac.VurusBolge.Dip, false, true, out k1);
             bool k2; var cam = Mac.TabloTuru(Jest.Hizli, Mac.VurusBolge.BasUstu, true, false, out k2);
-            var en = Yazi("Rakipler filedeyken dipten dokunuş " + GameRoot.VurusAdi(globo, k1) + " olur. Camdan dönen yüksek topa hızlı fiske " + GameRoot.VurusAdi(cam, k2) + " olur.", 13, "pk-soluk");
+            var en = Yazi("Rakipler filedeyken dipten dokunuş " + GameRoot.VurusAdi(globo, k1) + " olur. Camdan dönen yüksek topa hızlı fiske " + GameRoot.VurusAdi(cam, k2) + " olur.", 15, "pk-soluk");
             en.style.whiteSpace = WhiteSpace.Normal; en.style.marginTop = 8; ic.Add(en);
 
             // 3. Mükemmel vuruş

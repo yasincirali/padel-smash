@@ -26,7 +26,7 @@ namespace PadelSmash.Game
             if (setSec < 0 || setSec >= Ilerleme.SETLER.Length) setSec = VarsayilanSet(il);
 
             var bas = Satir(sh); bas.Add(Yazi("Setler", 17, "pk-kalin")); Sabit("pk-esnek", bas);
-            bas.Add(Yazi("Set olarak %" + Ilerleme.SET_INDIRIM + " indirimli", 13, "pk-soluk", "pk-sag"));
+            var ind = Yazi("Set olarak %" + Ilerleme.SET_INDIRIM + " indirimli", 13, "pk-soluk", "pk-sag"); ind.style.flexShrink = 1; ind.style.marginLeft = 8; bas.Add(ind);
 
             if (marketSv != null) marketOfset = marketSv.scrollOffset.x;
             var sv = new ScrollView(ScrollViewMode.Horizontal); sv.AddToClassList("pk-karusel");
@@ -62,7 +62,7 @@ namespace PadelSmash.Game
             var ba = Yazi(st.aciklama, 15); ba.style.flexShrink = 1; ba.style.whiteSpace = WhiteSpace.Normal; bilgi.Add(ba);
             if (!giyili) { var et = Sabit("pk-etiket", bilgi); et.Add(Yazi("Deneme", 13, "pk-kalin", "pk-orta")); }
             int tek = il.SetTekTek(setSec);
-            if (!sahip && tek > il.SetFiyat(setSec)) { var tl = Yazi("Tek tek " + Bin(tek) + " jeton", 13, "pk-soluk"); tl.style.marginTop = 4; sh.Add(tl); }
+            if (!sahip && tek > il.SetFiyat(setSec)) { var tl = Yazi("Tek tek " + Bin(tek) + " jeton", 13, "pk-soluk"); tl.style.marginTop = 4; tl.style.marginBottom = 8; sh.Add(tl); }
 
             if (giyili) sh.Add(Dugme("Üstünde", null, false, -1, "onay"));
             else if (sahip) sh.Add(Dugme("Seti giy", () => SetGiy(), true));

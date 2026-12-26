@@ -15,12 +15,12 @@ namespace PadelSmash.Game
         int katman;   // açık katmanın türü (kariyerAcik true iken): 0 Kariyer, 1 Bugün, 2 Seviye yolu, 3 Vuruşlar (MenuRehber.cs), 4 Ayarlar (MenuAyar.cs)
 
         // Oyna sayfasındaki "Bugün" kartı: görev durumu + hediye/ödül hazır işareti; dokununca Bugün katmanı.
-        void BugunKart(VisualElement alt)
+        void BugunKart(VisualElement alt, bool yarim = false)
         {
             var g = root.Gunluk; int gun = root.Gun; int bitti = 0;
             for (int i = 0; i < Gunluk.GOREV_N; i++) if (g.Tamam(i)) bitti++;
             bool hediye = g.HediyeHazir(gun); int hazir = g.HazirGorevSayisi + (hediye ? 1 : 0);
-            var kart = Y("pk-cam", alt); kart.AddToClassList("pk-kart"); kart.name = "Bugün";
+            var kart = Y("pk-cam", alt); kart.AddToClassList("pk-kart"); if (yarim) { kart.AddToClassList("pk-kart--yarim"); kart.style.marginRight = 8; } kart.name = "Bugün";
             var sol = Sabit("pk-esnek", kart);
             sol.Add(Yazi("Bugün", 13, "pk-soluk"));
             sol.Add(Yazi("Görevler " + bitti + " / " + Gunluk.GOREV_N, 17, "pk-kalin"));
@@ -29,8 +29,11 @@ namespace PadelSmash.Game
                 var r = Satir(sol); r.style.marginTop = 4; r.Add(Jeton(14)); var l = Yazi(hediye && g.HazirGorevSayisi == 0 ? "Günlük hediye hazır" : hazir + " ödül alınmayı bekliyor", 13, "pk-kalin"); l.style.marginLeft = 8; l.style.flexShrink = 1; r.Add(l);
             }
             else { var l = Yazi("Yarın yeni görevler", 13, "pk-soluk"); l.style.marginTop = 4; sol.Add(l); }
-            var sag = Sabit(null, kart); sag.style.alignItems = Align.Center; sag.style.marginLeft = 8; sag.style.flexShrink = 0;
-            sag.Add(Pipler(bitti, Gunluk.GOREV_N));
+            if (!yarim)
+            {
+                var sag = Sabit(null, kart); sag.style.alignItems = Align.Center; sag.style.marginLeft = 8; sag.style.flexShrink = 0;
+                sag.Add(Pipler(bitti, Gunluk.GOREV_N));
+            }
             var ok = OkSekil(true); ok.style.marginLeft = 12; ok.style.marginRight = 8; kart.Add(ok);
             Bagla(kart, () => { Titresim.Cal(Hap.Hafif, .3f); KatmanTurAc(1, true); });
         }
@@ -81,7 +84,7 @@ namespace PadelSmash.Game
             var not = Yazi("Her gün bir hediye. Gün kaçırırsan kaldığın yerden devam eder.", 15, "pk-soluk"); not.style.marginTop = 4; not.style.whiteSpace = WhiteSpace.Normal; ic.Add(not);
             bool hazir = g.HediyeHazir(gun); int sira = g.SiradakiHediye;   // alınan bugünse sıra bir ilerlemiş durumda
             int bugunAlinan = hazir ? -1 : (sira + Gunluk.HEDIYE.Length - 1) % Gunluk.HEDIYE.Length;
-            var serit = Satir(ic); serit.AddToClassList("pk-hediye-serit"); serit.style.marginTop = 8; serit.style.justifyContent = Justify.SpaceBetween;
+            var serit = Satir(ic); serit.AddToClassList("pk-hediye-serit"); serit.style.marginTop = 8; serit.style.justifyContent = F > 1.15f ? Justify.FlexStart : Justify.SpaceBetween;
             for (int i = 0; i < Gunluk.HEDIYE.Length; i++)
             {
                 bool alindi = hazir ? i < sira : i <= bugunAlinan, siradaki = hazir && i == sira;

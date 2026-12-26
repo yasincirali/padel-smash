@@ -49,12 +49,12 @@ namespace PadelSmash.Game
             var sv = Y("pk-hap", ic); sv.AddToClassList("pk-hap--seviye"); sv.name = "Seviye yolu";
             Bagla(sv, () => { Titresim.Cal(Hap.Hafif, .3f); KatmanTurAc(2, true); });
             var svk = Sabit(null, sv);
-            svk.Add(Yazi("Sv " + il.seviye, 17, "pk-rakam"));
-            var iz = Sabit("pk-xp-iz", svk); iz.style.width = Mathf.Round(48 * K);
+            svk.Add(CubukYazi("Sv " + il.seviye, 17, "pk-rakam"));
+            var iz = Sabit("pk-xp-iz", svk); iz.style.width = 48;
             var dolu = Sabit("pk-xp-dolu", iz); XpOlcek(dolu, il.xp / (float)Mathf.Max(1, il.XpHedef));
             Sabit("pk-esnek", ic);
-            var jh = Sabit("pk-hap", ic); jh.style.marginLeft = 8; jh.Add(Jeton(16)); jh.Add(Yazi(Bin(il.jeton), 15, "pk-rakam"));
-            var ph = Sabit("pk-hap", ic); ph.style.marginLeft = 8; ph.Add(Puan(16)); ph.Add(Yazi(Bin(il.yetenekPuan), 15, "pk-rakam"));
+            var jh = Sabit("pk-hap", ic); jh.style.marginLeft = 8; jh.Add(Jeton(16)); jh.Add(CubukYazi(Bin(il.jeton), 15, "pk-rakam"));
+            var ph = Sabit("pk-hap", ic); ph.style.marginLeft = 8; ph.Add(Puan(16)); ph.Add(CubukYazi(Bin(il.yetenekPuan), 15, "pk-rakam"));
             ic.Add(AyarDugme());   // 2026-12-26: ses, titreşim, hareketi azalt (MenuAyar.cs)
         }
         static void XpOlcek(VisualElement dolu, float f)
@@ -87,14 +87,17 @@ namespace PadelSmash.Game
             var kl = Yazi("Kort: " + Tema.Ad(Ilerleme.BasamakKort(b)), 13); kl.style.flexShrink = 1; r2.Add(kl);
             // galibiyet serisi (2026-12-13, arcade): 2 ve üstünde kartta bir satır; seri kaybedilen maçta sıfırlanır (Core Ilerleme).
             if (il.galSeri >= 2) { var gs = Yazi(il.galSeri + " maçtır kazanıyorsun", 13, "pk-kalin"); gs.style.marginTop = 4; gs.style.flexShrink = 1; sol.Add(gs); }
-            var sag = Sabit(null, kart); sag.style.alignItems = Align.Center; sag.style.marginLeft = 8; sag.style.flexShrink = 0;
+            bool buyuk = F > 1.15f;   // büyük yazıda sağ sütun ada yer bırakmaz: galibiyet sol sütunda bir satır olur
+            if (buyuk) sol.Add(Yazi(son ? Bin(il.BasamakIlerleme) + " galibiyet" : Mathf.Min(il.BasamakIlerleme, hedef) + " / " + hedef + " galibiyet", 15, "pk-kalin"));
+            var sag = Sabit(null, kart); sag.style.alignItems = Align.Center; sag.style.marginLeft = 8; sag.style.flexShrink = 0; if (buyuk) sag.style.display = DisplayStyle.None;
             if (son) { sag.Add(Yazi(Bin(il.BasamakIlerleme), 34, "pk-rakam", "pk-orta")); sag.Add(Yazi("galibiyet", 13, "pk-soluk", "pk-orta")); }
             else { sag.Add(Yazi(Mathf.Min(il.BasamakIlerleme, hedef) + "/" + hedef, 34, "pk-rakam", "pk-orta")); sag.Add(Yazi("galibiyet", 13, "pk-soluk", "pk-orta")); }
             var ok = OkSekil(true); ok.style.marginLeft = 12; ok.style.marginRight = 8; kart.Add(ok);
             Bagla(kart, () => { Titresim.Cal(Hap.Hafif, .3f); KariyerAc(true); });
 
-            BugunKart(alt);
-            RehberKart(alt);   // 2026-12-13: vuruş rehberi (MenuRehber.cs)
+            // kısa telefonda (SE) iki kart yan yana: alt alta dururken karaktere yer kalmıyordu
+            if (kisaEkran && !buyuk) { var ikili = Satir(alt); ikili.style.alignItems = Align.Stretch; BugunKart(ikili, true); RehberKart(ikili, true); }
+            else { BugunKart(alt); RehberKart(alt); }   // 2026-12-13: vuruş rehberi (MenuRehber.cs)
             // 2026-12-13 (arcade, menü): "Oyna" yavaşça nefes alır (%3,5 büyüyüp küçülür, 0,95 sn): sayfanın tek birincil eylemi
             // gözü çeker. Kap ölçeklenir, düğmenin kendi basış ölçeği aynen kalır. Hareketi azaltta zamanlayıcı kurulmaz, USS de sıfırlar.
             var nabiz = Sabit("pk-nabiz", alt); nabiz.AddToClassList("pk-sabit"); nabiz.Add(Dugme("Oyna", () => root.Oyna(), true));
@@ -109,6 +112,7 @@ namespace PadelSmash.Game
             var sv = new ScrollView(ScrollViewMode.Vertical); sv.style.flexShrink = 1;
             sv.verticalScrollerVisibility = ScrollerVisibility.Hidden; sv.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             for (int i = 0; i < blok.childCount;) { var c = blok[i]; if (c.ClassListContains("pk-sabit")) i++; else sv.Add(c); }
+            foreach (var c in blok.Children()) if (c != sv) c.style.marginTop = 12;
             blok.Insert(0, sv); blok.style.maxHeight = Length.Percent(84); blok.style.flexShrink = 1;
         }
         // Yatay şerit yeniden kurulunca eski yerinde açılır, seçili öğe görünür alana gelir.
@@ -256,7 +260,7 @@ namespace PadelSmash.Game
             sag.Add(Yazi(sv > 1 ? Etki(y, il.Bonus(y)) : "Henüz bonus yok", 15, "pk-kalin"));
             var pp = Pipler(sv, Ilerleme.SEVIYE_MAX); pp.style.marginTop = 8; sag.Add(pp);
 
-            sh.Add(Yazi(Ilerleme.YetenekAciklama(y), 15, "pk-soluk"));
+            var ac = Yazi(Ilerleme.YetenekAciklama(y), 15, "pk-soluk"); ac.style.marginTop = 8; sh.Add(ac);
             if (sv < Ilerleme.SEVIYE_MAX) { var nx = Yazi("Sonraki seviye: " + Etki(y, Ilerleme.BonusOran(y) * sv), 13); nx.style.marginTop = 4; sh.Add(nx); }
             var not = Yazi("Bonus en çok " + Yuzde(Ilerleme.BonusOran(y) * (Ilerleme.SEVIYE_MAX - 1)) + "; zamanlama hep önce gelir.", 13, "pk-soluk"); not.style.marginTop = 4; not.style.marginBottom = 12; sh.Add(not);
 
