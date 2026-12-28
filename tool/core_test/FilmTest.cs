@@ -49,7 +49,7 @@ namespace PadelSmash.Test
                 var pl = i < 2 ? FilmPlan.Cift : FilmPlan.Tanit; int f = MacFilm.Yari(pl);
                 var s = MacFilm.Sporcu(pl, i < 2 ? MacFilm.TOKUS_AN : MacFilm.TANIT_TOKUS, i % 2 == 0, 0, -7 * f, false); float x, y, z; MacFilm.Tokus(pl, i % 2 == 0, 0, -7 * f, out x, out y, out z);
                 double a = s.yon * Math.PI / 180 + (f < 0 ? Math.PI : 0), ox = s.x + .2 * Math.Cos(a), oz = s.z - .2 * Math.Sin(a), d = Math.Sqrt((x - ox) * (x - ox) + (y - 1.33) * (y - 1.33) + (z - oz) * (z - oz));
-                h += T.Dogru(s.tokus > .95f && d < 1.09 && d > .55, "tokuş erimi " + i + ": " + d.ToString("0.00") + " m"); h += T.Dogru(y - .17f > 2.1f, "raket başların üstünde");
+                h += T.Dogru(s.tokus > .95f && d < 1.05 && d > .6, "tokuş erimi " + i + ": " + d.ToString("0.00") + " m"); h += T.Dogru(y + .17f < 1.6f, "raketler yüzlerin altında");
             }
             // Yükseliş: arka camın (z −10, tel dahil 4 m) içinden geçmez, geri dönmez, iki uçta durur. Bitiş: telefon ve tablet taban pozu.
             foreach (var (by, bz) in new[] { (15.5f, -16f), (18.5f, -19f), (11f, -12f) })
