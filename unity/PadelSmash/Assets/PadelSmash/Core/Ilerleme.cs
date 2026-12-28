@@ -18,7 +18,8 @@ namespace PadelSmash.Core
     public struct Esya { public Slot slot; public int id; public string ad; public int fiyat; public int kilitSeviye; public string renk; public string anahtar; }
 
     public struct MacOdul { public bool kazandi; public int xp, jeton, yetenekPuan, seviyeJeton, yeniSeviye, gorevBitti; public bool gununIlki, seviyeAtladi, basamakAtladi; public int galibiyetSerisi; public bool rekorRalli, rekorTamOrta, rekorSeri, rekorGalibiyet;
-        public int ozVurus, ozKazanan, ozTamOrta, ozRalli, ozSeri, ozBandeja, ozVibora, ozSmac; }   // maç özeti (GameRoot doldurur)
+        public int ozVurus, ozKazanan, ozTamOrta, ozRalli, ozSeri, ozBandeja, ozVibora, ozSmac;
+        public Kayip kayip; public int kayipN, rakipNo, rakipG, rakipK; public bool rakipVar, kolaylik; }   // maç özeti (GameRoot doldurur)
 
     public sealed class Ilerleme
     {

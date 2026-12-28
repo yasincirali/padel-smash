@@ -16,11 +16,38 @@ namespace PadelSmash.Core
     public struct GorevTanim { public GorevTur tur; public int hedef, odul; public string ad; }
 
     // Bir maçın oyuncuya (sporcu 0) ait sayımları. GameRoot her Guncelle'den sonra Isle(mac) çağırır; maç sonunda Bitti.
+    // Yenilgi nedeni (tur 5d): oyuncunun sayılarının en çok nereden gittiği. Yalnız oyuncunun kendi hatası ve rakibin kazananı sayılır;
+    // ortağın hatası oyuncuya yazılmaz ve kartta söylenmez.
+    public enum Kayip { Yok, File, Disari, Servis, BasUstu, Bosluk }
+
     public sealed class MacOzet
     {
+        readonly int[] kayip = new int[6];
+        public int KayipSay(Kayip t) { return kayip[(int)t]; }
+        // En çok sayı kaybettiren neden; KAYIP_ESIK'ten azsa ya da belirgin değilse Yok (uydurma teşhis yazılmaz).
+        public const int KAYIP_ESIK = 3;
+        public Kayip EnCokKayip(out int n)
+        {
+            int en = 0, top = 0; for (int i = 1; i < kayip.Length; i++) { top += kayip[i]; if (kayip[i] > kayip[en] || en == 0) en = i; }
+            n = kayip[en]; if (n >= KAYIP_ESIK && n * 4 >= top) return (Kayip)en; n = 0; return Kayip.Yok;
+        }
+        void KayipIsle(Neden neden)
+        {
+            Kayip t = Kayip.Yok;
+            if (sonKim == 0)
+            {
+                if (neden == Neden.ServisVole || neden == Neden.ServisKutu || neden == Neden.ServisTel || neden == Neden.ServisFile) t = Kayip.Servis;
+                else if (sonVurus == Vurus.Servis) t = Kayip.Servis;
+                else if (neden == Neden.File || neden == Neden.FileUstu) t = Kayip.File;
+                else if (neden == Neden.Aut || neden == Neden.DuvarDogrudan || neden == Neden.KendiTeli || neden == Neden.KendiZemini) t = Kayip.Disari;
+            }
+            else if (sonKim >= 2 && neden != Neden.TopOyuncuya)
+                t = sonVurus == Vurus.Remate || sonVurus == Vurus.Bajada || sonVurus == Vurus.Bandeja || sonVurus == Vurus.Vibora ? Kayip.BasUstu : Kayip.Bosluk;
+            if (t != Kayip.Yok) kayip[(int)t]++;
+        }
         public int bandeja, vibora, smac, voleKazanan, kazanan, duvarCikisi, tamOrta, enUzunRalli, vurus; public bool bitti, kazandi;
         int sonKim = -1; Vurus sonVurus;
-        public void Sifirla() { bandeja = vibora = smac = voleKazanan = kazanan = duvarCikisi = tamOrta = enUzunRalli = vurus = 0; bitti = kazandi = false; sonKim = -1; }
+        public void Sifirla() { bandeja = vibora = smac = voleKazanan = kazanan = duvarCikisi = tamOrta = enUzunRalli = vurus = 0; bitti = kazandi = false; sonKim = -1; System.Array.Clear(kayip, 0, kayip.Length); }
         public void Isle(Mac m)
         {
             for (int i = 0; i < m.olguN; i++)
@@ -45,6 +72,7 @@ namespace PadelSmash.Core
                         if (sonVurus == Vurus.Volea || sonVurus == Vurus.Blok || sonVurus == Vurus.Dejada) voleKazanan++;
                         if (e.odul == Odul.DuvarCikisi) duvarCikisi++;
                     }
+                    if (e.kim == 1) KayipIsle(e.neden);
                     sonKim = -1;
                 }
             }

@@ -26,7 +26,7 @@ namespace PadelSmash.Game
         // (FilmZaman 0): servis hazırlığı film bitince başlar. Hareketi azaltta tanıtım kalır (kesmeler), yükseliş kesmeye döner.
         void GirisBaslat()
         {
-            rakipNo = Rakipler.Sec(ilerleme.basamak, ilerleme.BasamakIlerleme); bool yeni = rakipNo != sonTanitim; sonTanitim = rakipNo;
+            bool yeni = rakipNo != sonTanitim; sonTanitim = rakipNo;
             if (!yeni && Ayar.HareketAzalt) return;
             filmTur = yeni ? FilmTur.Giris : FilmTur.GirisKisa; filmT = filmPlanT = 0; filmPlan = FilmPlan.Genel; filmTokus = false;
             for (int i = 0; i < 4; i++) { var s = mac.s[i]; fx0[i] = s.x; fy0[i] = s.y; ftx[i] = s.tx; fty[i] = s.ty; }
@@ -121,6 +121,7 @@ namespace PadelSmash.Game
         // Filmde ekranda yalnız sonuç yazısı kalır: skor şeridi, rozetler ve ipuçları kalkar (üstte boş bırakılan bant, MacFilm).
         void FilmYazi(float u)
         {
+            if (filmPlan == FilmPlan.Inis && RakipGecmis.Kolaylik(gecmis.UstUste(rakipNo)) > 0) { Hap(Screen.height - Screen.safeArea.yMax + 44 * u, "Rakip bu maçta biraz daha sakin", hHap, u); return; }   // yardım gizli değil
             if (filmPlan == FilmPlan.Genel || filmPlan == FilmPlan.Inis) return;
             Rect g = Screen.safeArea; float ust = Screen.height - g.yMax;
             if (filmPlan == FilmPlan.Tanit) { TanitKart(u, g); return; }
@@ -134,7 +135,8 @@ namespace PadelSmash.Game
             if (tanNo != rakipNo || tanEkran != hEkran || tanSt == null)
             {
                 tanNo = rakipNo; tanEkran = hEkran; tanSt = Yazi(24 * u, TextAnchor.MiddleCenter, FontStyle.Bold); tanAd = Rakipler.Ad(rakipNo);
-                tanAlt = "Rakipler · " + Ilerleme.BasamakAd(ilerleme.basamak);
+                int tg = gecmis.Galibiyet(rakipNo), tk = gecmis.Yenilgi(rakipNo);
+                tanAlt = Ilerleme.BasamakAd(ilerleme.basamak) + (tg + tk > 0 ? " · aranızda " + tg + "-" + tk : " · ilk karşılaşma");
                 hIcerik.text = tanAd; tanW = tanSt.CalcSize(hIcerik).x; hIcerik.text = tanAlt; tanW = Mathf.Min(Mathf.Max(tanW, hHap.CalcSize(hIcerik).x) + 48 * u, g.width - 32 * u);
             }
             float a = Mathf.Clamp01((filmPlanT - .15f) / .2f), h = 72 * u; Rect r = new Rect((Screen.width - tanW) / 2, Screen.height - g.yMin - 28 * u - h + (Ayar.HareketAzalt ? 0 : 12 * u * (1 - a)), tanW, h);

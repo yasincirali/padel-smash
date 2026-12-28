@@ -19,12 +19,12 @@ kendi yapısına (çiftler, cam, ortak) ve `docs/tasarim_rehberi.md`'ye göre ye
 |---|---|---|---|
 | 1 | Temas anı: raket → ses/titreşim → tutuş → tam hızlı çıkış; üç sınıf; yazı raketin üstünden kalkar | Maçta her vuruşta hissedilir | 5a |
 | 2 | Maç sonu sahnesi: kazanan çift birlikte sevinir; sonra kart | Maçın duygusu burada bitiyor, şimdi kesmeyle bitiyor | 5b |
-| 3 | Sonuç kartı: yenilginin bir nedeni ve bir çaresi, rövanş ana yol | Birdie araştırmasının ilk sıraları | |
-| 4 | Menüye ve maça sinematik giriş: kort süzülmesi, rakip çiftin tanıtımı, oyun kamerasına iniş | Her maçta görülür; kısa ve atlanır | |
+| 3 | Sonuç kartı: yenilginin bir nedeni ve bir çaresi, rövanş ana yol | Birdie araştırmasının ilk sıraları | 5d |
+| 4 | Menüye ve maça sinematik giriş: kort süzülmesi, rakip çiftin tanıtımı, oyun kamerasına iniş | Her maçta görülür; kısa ve atlanır | 5c |
 | 5 | Anında tekrar: camdan çıkış, x3/x4, uzun ralli | Padelin en gösterişli anları | |
 | 6 | Kritik sayı gerilimi: altın puan, set ve maç puanı | Rozet yazıyor ama hissettirmiyor | |
-| 7 | Adlı rakip çiftler ve aralarındaki geçmiş | Rövanşın anlamı olsun | |
-| 8 | Yenilgi serisinde açıkça söylenen kolaylık | Gizli yardım yok | |
+| 7 | Adlı rakip çiftler ve aralarındaki geçmiş | Rövanşın anlamı olsun | 5c, 5d |
+| 8 | Yenilgi serisinde açıkça söylenen kolaylık | Gizli yardım yok | 5d |
 | 9 | Gerçek kayıt sesler (lisansı açık depoya uygun) | Sentez vuruş sesi en zayıf kanal | |
 | 10 | Tempo 0,71 → 0,80 vuruş/sn | `core_test -- gercek` ile ölçülerek | |
 | 11 | Kort kenarı seyircisi | Atmosfer; kare hızı izin verirse | |
@@ -67,3 +67,28 @@ Kurgu `Core/MacFilm.cs` (saf matematik), oynatma `Game/MacFilmi.cs`, kol pozlar�
 
 `core_test -- film`: dört ekran oranı, 42 960 kare; çift her karede ekranda, telefonda üst %10 yazıya boş, kamera file düzleminden
 en az 1 m uzakta. Ekran turu `film.mp4` üretir. Cihazda denenmedi.
+
+## 5c: menüye ve maça giriş
+
+- Açılış kapanınca kamera filenin üstünden kort boyunca süzülüp oyuncuya iner (1,9 sn), arayüz son üçte birde belirir. Maçtan
+  menüye dönüşte kısa hâli (0,85 sn).
+- Maça giriş (3,2 sn, dokununca geçer): rakip çift raketlerini tokuşturur, adları ve basamak yazılır → kamera bizim çiftin
+  arkasından yükselip oyun kadrajına kesmesiz oturur. Aynı çiftle yeniden oynanıyorsa yalnız yükseliş (1,25 sn).
+- Rakip çiftlerin adı var (`Core/Rakipler.cs`, basamak başına üç uydurma çift): kazanınca sıradaki, kaybedince aynı çift gelir.
+- Kurulumun takılması lacivert perdenin arkasında kalır (`Game/Perde.cs`). Hareketi azalt: süzülme ve yükseliş yok.
+
+## 5d: sonuç kartı ve rövanş
+
+- Yenilgide tek neden, tek çare: maçta sayılan kayıplardan (file, dışarı, servis, baş üstü, boşluk) en çoğu; üçten azsa yazılmaz.
+- Yenilgide ana düğme "Rövanş", altında "Menüye dön". Galibiyette "Devam" ana düğme olarak kalır.
+- Aranızdaki skor saklanır (`ps_rakip`, ilerleme kaydından ayrı).
+- Kolaylık: aynı çifte üst üste ikinci yenilgiden sonra rakibin becerisi .07, üçüncüden sonra .14 iner (en çok .21), kazanınca kalkar.
+  Kartta "Rövanşta rakip biraz daha sakin oynayacak", maça girişte "Rakip bu maçta biraz daha sakin" yazar.
+
+| Ölçü (`core_test -- rakip`, 60 maç, oyuncu .45, rakip .5) | Galibiyet |
+|---|---|
+| Kolaylık yok | %38 |
+| 2 yenilgi sonrası | %53 |
+| 3 yenilgi sonrası | %72 |
+
+Aynı koşuda 37 yenilginin 37'sinde bir neden belirgin. Cihazda denenmedi.

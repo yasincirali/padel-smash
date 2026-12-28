@@ -34,7 +34,7 @@ namespace PadelSmash.Game
         Ilerleme ilerleme; MenuKok menu; float sonucT = -1; bool sonKazandi;
         public Ilerleme Ilerleme { get { return ilerleme; } }
         // Günlük hediye + görevler (2026-12-13, tur 3; Core/Gunluk.cs). Ayrı anahtar: ilerleme kaydı biçimi değişmez.
-        const string KAYIT_G = "ps_gunluk";
+        const string KAYIT_G = "ps_gunluk", KAYIT_R = "ps_rakip"; RakipGecmis gecmis = new RakipGecmis();   // tur 5d: çiftlerle geçmiş, ayrı anahtar
         Gunluk gunluk = new Gunluk(); readonly MacOzet ozet = new MacOzet();
         public Gunluk Gunluk { get { gunluk.GunuKur(GunNo()); return gunluk; } }
         public int Gun { get { return GunNo(); } }
@@ -74,6 +74,7 @@ namespace PadelSmash.Game
             // Ekran turu hep tema 0 ile başlar ki kareler koşudan koşuya kıyaslanabilsin.
             ilerleme = Ilerleme.Yukle(Tur ? null : PlayerPrefs.GetString(KAYIT, ""));
             gunluk = Gunluk.Yukle(Tur ? null : PlayerPrefs.GetString(KAYIT_G, "")); gunluk.GunuKur(GunNo());
+            gecmis = RakipGecmis.Yukle(Tur ? null : PlayerPrefs.GetString(KAYIT_R, ""));
             TemaKur(Tur ? 0 : Ilerleme.BasamakKort(ilerleme.basamak)); topV = TopView.Build(transform); sfx = Sfx.Build(transform);
             his = His.Build(transform, sfx, cam, topV); kamera = Kamera.Build(cam);
             // Göstergeler (2026-12-10, yasin "top perspektifi", "tam ne zaman vurmalıyım"): iniş halkası, vuruş halkası, hale, ok.
@@ -166,6 +167,8 @@ namespace PadelSmash.Game
             var ayar = new MacAyar { tohum = (uint)System.Environment.TickCount | 1u };
             ilerleme.Uygula(ayar); ayar.yardim = Tur ? Yardim.Yardimli : YardimSecimi;   // 2026-12-13: oyuncunun seçtiği yardım (rehberde)
             int k = Ilerleme.BasamakKort(ilerleme.basamak); if (k % Tema.Sayi != Tema.No || kortKok == null) TemaKur(k);
+            // Rakip çift ve açıkça söylenen kolaylık (tur 5d, Core/Rakipler.cs): aynı çifte üst üste ikinci yenilgiden sonra.
+            rakipNo = Rakipler.Sec(ilerleme.basamak, ilerleme.BasamakIlerleme); if (!Tur) ayar.rakipBeceri = RakipGecmis.Beceri(ayar.rakipBeceri, gecmis.UstUste(rakipNo));
             YeniMac(ayar); if (!Tur) GirisBaslat();
         }
         // Maç sonu kartı "Devam": menüye, arkada duran yeni bir maçla (basamak atlandıysa yeni kortla).
@@ -188,6 +191,12 @@ namespace PadelSmash.Game
             o.ozVurus = ozet.vurus; o.ozKazanan = ozet.kazanan; o.ozTamOrta = ozet.tamOrta; o.ozRalli = ozet.enUzunRalli; o.ozSeri = mac.enIyiSeri;
             o.ozBandeja = ozet.bandeja; o.ozVibora = ozet.vibora; o.ozSmac = ozet.smac;
             ilerleme.Rekorla(ref o, ozet.enUzunRalli, ozet.tamOrta, mac.enIyiSeri);
+            if (!Tur)
+            {
+                gecmis.Isle(rakipNo, sonKazandi); o.rakipVar = true; o.rakipNo = rakipNo; o.rakipG = gecmis.Galibiyet(rakipNo); o.rakipK = gecmis.Yenilgi(rakipNo);
+                o.kolaylik = RakipGecmis.Kolaylik(gecmis.UstUste(rakipNo)) > 0;
+            }
+            if (!sonKazandi) o.kayip = ozet.EnCokKayip(out o.kayipN);
             Kaydet(true); SonucGoster(o);
         }
         // Maç skoru sonuç kartı için ("4–2"): set bittiyse ilk setin oyunları, yoksa süren setin oyunları. Yalnız sonuçta bir kez.
@@ -203,7 +212,7 @@ namespace PadelSmash.Game
         // arka plana giderse bekleyen yazım hemen yapılır (OnApplicationPause).
         public void Kaydet(bool ertele = false)
         {
-            if (Tur) return; PlayerPrefs.SetString(KAYIT, ilerleme.Kaydet()); PlayerPrefs.SetString(KAYIT_G, gunluk.Kaydet());
+            if (Tur) return; PlayerPrefs.SetString(KAYIT, ilerleme.Kaydet()); PlayerPrefs.SetString(KAYIT_G, gunluk.Kaydet()); PlayerPrefs.SetString(KAYIT_R, gecmis.Kaydet());
             if (ertele) kayitKare = 20; else { kayitKare = 0; PlayerPrefs.Save(); }
         }
         int kayitKare;

@@ -305,7 +305,14 @@ namespace PadelSmash.Game
                 rap.AppendLine("film " + (k == 0 ? "kazan" : "kaybet") + " kare " + no + " kart " + kart + " son " + root.FilmTani + " en_uzun_ms " + (enUzun * 1000).ToString("0"));
                 yield return MenuCek(k == 0 ? "60_film_kart_kazan" : "61_film_kart_kaybet");
             }
-            Time.captureFramerate = 0; Zaman.SabitKur(0); Destroy(tex); root.TurIlerleme(Ilerleme.Yukle(null));
+            Time.captureFramerate = 0; Zaman.SabitKur(0); Destroy(tex);
+            // tur 5d: yenilgi kartı (neden + çare + rakip satırı + kolaylık) telefon ve küçük telefonda; taşma raporlanır
+            { var il3 = Ilerleme.Yukle(TUR_IL); var od = il3.MacBitti(false, 20000); od.ozVurus = 31; od.ozKazanan = 4; od.ozTamOrta = 6; od.ozRalli = 11; od.ozSeri = 2; od.kayip = Kayip.File; od.kayipN = 5;
+              od.rakipVar = true; od.rakipNo = 19; od.rakipG = 1; od.rakipK = 2; od.kolaylik = true; root.TurIlerleme(il3); root.SonucGoster(od); }
+            yield return Bekle(12); yield return MenuCek("62_kart_yenilgi");
+            Screen.SetResolution(320, 568, FullScreenMode.Windowed); yield return Bekle(12); yield return MenuCek("63_kart_yenilgi_kucuk");
+            Screen.SetResolution(w0, h0, FullScreenMode.Windowed); yield return Bekle(8);
+            root.TurIlerleme(Ilerleme.Yukle(null));
         }
 
         IEnumerator VideoBolumu(int w0, int h0)
