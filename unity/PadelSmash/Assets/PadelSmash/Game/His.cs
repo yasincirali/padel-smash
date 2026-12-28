@@ -278,6 +278,9 @@ namespace PadelSmash.Game
             HapIste(Hap.Hafif, .4f, Hap.Hafif, 140);
         }
 
+        // Raket tokuşturma (tur 5b, maç sonu sahnesi): iki raketin hafif tıkı + kısa titreşim. Görseli sahnenin kendisi.
+        public void Tokus() { sfx.Vurus(VT.Blok, false, 9f, 1.12f, false, .9f); HapIste(Hap.Orta, .6f, Hap.Yok, 0); }
+
         public void Sayi(bool benim)
         {
             sfx.Sayi(benim);

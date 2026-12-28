@@ -24,7 +24,7 @@ using PadelSmash.Core;
 
 namespace PadelSmash.Game
 {
-    public class SporcuView : MonoBehaviour
+    public partial class SporcuView : MonoBehaviour
     {
         const float OLCEK = 1.75f;                 // model birimi → metre (Birdie ile aynı; figür ~1,65 m)
         const float BUYUT = 1.3f;                  // okunurluk: ilk gerçek karede (r5) 20 m'lik kortta figür telefonda ~30 px kaldı; top gibi figür de büyük çizilir (fizik ve erişim Core'da, değişmez)
@@ -293,8 +293,9 @@ namespace PadelSmash.Game
             if (mac.sayiNo != sevincNo)
             {
                 sevincNo = mac.sayiNo;
-                sevincT = (mac.faz == Faz.Ara || mac.faz == Faz.Bitti) && mac.sonKazanan == s.taraf && mac.SonVuran == i && durum.ContainsKey("jump") ? 0 : -1;
+                sevincT = (mac.faz == Faz.Ara || mac.faz == Faz.Bitti) && mac.sonKazanan == s.taraf && !FilmModu && mac.SonVuran == i && durum.ContainsKey("jump") ? 0 : -1;
             }
+            else if (FilmModu) sevincT = -1;
             else if (sevincT >= 0) { sevincT += dt; if (sevincT > SEVINC_SN || (mac.faz != Faz.Ara && mac.faz != Faz.Bitti)) sevincT = -1; }
             // Nişan: vuruşta (ve tamponda bekleyen vuruşun hazırlığında) gövde istenen hedefe doğru döner; açı kısılır ve sınırlanır
             // ki temas pozu topun yanından kopmasın. Takipte söner. Kendi çerçevede (+ sağ), donus ile aynı işaret.

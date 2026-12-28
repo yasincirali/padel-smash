@@ -73,7 +73,7 @@ namespace PadelSmash.Game
         // Menüye giriş (açılış, maçtan dönüş): karakter sahne noktasına, diğerleri gizli, kamera kesmeyle portreye.
         void SahneGir(bool aninda)
         {
-            sahneAcik = true; Aktorler(false); SahneNoktasi();
+            sahneCift = false; sahneAcik = true; Aktorler(false); SahneNoktasi();
             sIdleAd = "p_hazir"; sIdlePeriyot = 1.6f; sAnim = null; sKlipVar = false;
             if (menuIsik != null) menuIsik.enabled = true;
             if (sTur == SahneTur.Sonuc) sTur = SahneTur.Oyna;
@@ -85,6 +85,12 @@ namespace PadelSmash.Game
         // hattının işi (rapora yazıldı).
         void SahneSonuc(bool kazandi)
         {
+            if (sahneCift)
+            {   // tur 5b: film aynı çekimden karta akar; çift yerinde, kamera kesmesiz
+                sahneAcik = true; sKlipVar = false; sAnim = null; sIdleAd = "p_hazir"; if (topV != null) topV.gameObject.SetActive(false); if (gosterge != null) gosterge.gameObject.SetActive(false);
+                for (int i = 0; i < 4; i++) sporcuV[i].gameObject.SetActive(i < 2);
+                sTur = SahneTur.Sonuc; SahnePozUygula(sahneKes); return;
+            }
             sahneAcik = true; Aktorler(false); SahneNoktasi();
             sIdleAd = kazandi ? "p_hazir" : "yorgun"; sIdlePeriyot = kazandi ? 1.6f : 2.2f; sAnim = null; sKlipVar = false;
             if (menuIsik != null) menuIsik.enabled = true;
@@ -94,7 +100,7 @@ namespace PadelSmash.Game
 
         void SahneCik()
         {
-            sahneAcik = false; Aktorler(true); sKlipVar = false;
+            sahneCift = false; sahneAcik = false; Aktorler(true); sKlipVar = false;
             if (menuIsik != null) menuIsik.enabled = false;
             if (kamera != null) kamera.MenuBitir();
             if (sporcuV[0] != null) sporcuV[0].transform.localRotation = Quaternion.identity;
@@ -119,6 +125,7 @@ namespace PadelSmash.Game
         {
             if (!sahneAcik) return;
             if (sTur == SahneTur.Sonuc && t != SahneTur.Sonuc && Durum == EkranDurum.Sonuc) return;
+            if (sahneCift) { aninda = sahneKes || Ayar.HareketAzalt; sahneKes = false; }   // tur 5b: filmden karta kesmesiz kayar
             sTur = t; sUst = Mathf.Clamp(vUst, .3f, .98f); sAlt = Mathf.Clamp(vAlt, .02f, sUst - .12f);
             SahnePozUygula(aninda);
         }
@@ -147,7 +154,8 @@ namespace PadelSmash.Game
         {
             if (kamera == null || mac == null) return;
             float yaw, egim, fov, hA, hU; PozAyar(sTur, out yaw, out egim, out fov, out hA, out hU);
-            Vector3 P = Kit.W(mac.s[0].x, mac.s[0].y, 0);
+            if (sahneCift) { yaw = 8; fov = 56; hU = 2.35f; }   // çift: daha geniş açı, ortadan
+            Vector3 P = sahneCift ? new Vector3(filmCx, 0, filmCz) : Kit.W(mac.s[0].x, mac.s[0].y, 0);
             float t = Mathf.Tan(fov * .5f * Mathf.Deg2Rad), vU = sUst, vA = sAlt;
             float a = 2 * vU - 1, b = 2 * vA - 1; if (a - b < .2f) b = a - .2f;
             float yr = yaw * Mathf.Deg2Rad, er = egim * Mathf.Deg2Rad;
@@ -155,10 +163,12 @@ namespace PadelSmash.Game
             // ilk tahmin (küçük eğim yaklaşımı), sonra gerçek izdüşümle düzeltme
             float d = (hU - hA) / (t * (a - b)), hT = 0;
             float dL = Mathf.Min(14f, B.z > .05f ? (FILE_PAY - P.z) / B.z : 14f);   // kamera fileye 1 m'den yaklaşmaz (dünya z = kort y)
+            // Çift enine de sığsın (r76: kartta eşin omzu ekrandan taşıyordu): kamera en az 2,75 m eni gören uzaklıkta durur.
+            float dK = sahneCift ? Mathf.Clamp(2.75f / (2 * t * Screen.width / Mathf.Max(1, Screen.height)), 2.2f, dL) : 2.2f;
             Quaternion rot = Quaternion.LookRotation(-B, Vector3.up), ters = Quaternion.Inverse(rot); bool sinir = false;
             for (int i = 0; i < 6; i++)
             {
-                d = Mathf.Clamp(d, 2.2f, dL); if (i == 0) hT = hU - a * d * t;
+                d = Mathf.Clamp(d, dK, dL); if (i == 0) hT = hU - a * d * t;
                 Vector3 T = P + Vector3.up * hT, C = T + B * d;
                 float pu = Izd(P + Vector3.up * hU, C, ters, t), pa = Izd(P + Vector3.up * hA, C, ters, t), oran = (pu - pa) / (vU - vA);
                 // Bant dar (kısa telefon, büyük yazı) ve kamera sınırda: karakter banda sığmaz, düzeltme sürerse bakış noktası her
@@ -167,7 +177,7 @@ namespace PadelSmash.Game
                 if (oran > .05f) d *= oran;
                 hT += ((pu + pa) - (vU + vA)) * d * t;
             }
-            d = Mathf.Clamp(d, 2.2f, dL);
+            d = Mathf.Clamp(d, dK, dL);
             if (sinir) for (int i = 0; i < 3; i++) hT += (Izd(P + Vector3.up * hU, P + Vector3.up * hT + B * d, ters, t) - vU) * 2 * d * t;   // baş bantta kalır, ayaklar kartların arkasına iner
             Vector3 hedef = P + Vector3.up * hT, kam = hedef + B * d;
             kamera.MenuPoz(kam, hedef, fov, aninda, MenuKok.HareketAzalt);
@@ -208,6 +218,7 @@ namespace PadelSmash.Game
         void SahneGuncelle(float dt)
         {
             if (mac == null || sporcuV[0] == null) return;
+            if (sahneCift) { fSahneSure += dt; FilmCift(dt, filmPlanT + fSahneSure, 1); return; }   // film pozu kart arkasında sürer (kollar kendi süresinde iner)
             if (sAnim == null || sIcin != sporcuV[0]) AnimBul();
             sporcuV[0].Ciz(mac, 0, 0, 0);   // konum ve yön (maç kuralı); poz aşağıda yeniden örneklenir
             sporcuV[0].transform.localRotation = Quaternion.Euler(0, sGovdeYaw, 0);

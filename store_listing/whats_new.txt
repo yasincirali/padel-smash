@@ -5,6 +5,7 @@ Bu sürümde ne denemeli:
 2. Aynı vuruşu bilerek geç ya da topun uzağından yap: ses kısık ve boğuk, titreşim yumuşak olmalı. İkisinin farkını elinde hissediyor musun?
 3. Vuruşun adı ve zamanlaması artık oyuncunun ayaklarının altında, raketi ve topu kapatmıyor.
 4. Geç kaldığın topta oyuncu gövdesini topa çeviriyor: hareket doğal duruyor mu?
+5. Maç bitince yeni sahne: kazanınca çift raketlerini tokuşturup seviniyor, kaybedince önce rakip çift görünüyor. Ekrana dokununca sahne geçiliyor.
 
 Önceki sürüm: Yirmi birinci deneme sürümü. son tur oynanış ayarlarının üstüne vuruş rehberi ve arcade katmanı eklendi. Aşağıdakiler önceki sürümlerden.
 
