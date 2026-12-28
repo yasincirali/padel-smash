@@ -13,6 +13,8 @@ namespace PadelSmash.Test
             var t = new List<KeyValuePair<string, Func<int>>>();
             Kayit.Ekle(t);
             var evx = Environment.GetEnvironmentVariable("EV_X_FILE"); if (evx != null) PadelSmash.Core.Mac.EV_X_FILE = float.Parse(evx, System.Globalization.CultureInfo.InvariantCulture);   // tarama
+            var lu = Environment.GetEnvironmentVariable("LOB_USTA"); if (lu != null) PadelSmash.Core.Mac.LOB_USTA = float.Parse(lu, System.Globalization.CultureInfo.InvariantCulture);   // tarama (tur 5h)
+            var bu = Environment.GetEnvironmentVariable("BAJADA_USTA"); if (bu != null) PadelSmash.Core.Mac.BAJADA_M_USTA = float.Parse(bu, System.Globalization.CultureInfo.InvariantCulture);
             var lf = Environment.GetEnvironmentVariable("LOB_FILE"); if (lf != null) PadelSmash.Core.Mac.LOB_FILE = float.Parse(lf, System.Globalization.CultureInfo.InvariantCulture);   // tarama
             var cf = Environment.GetEnvironmentVariable("CHIQ_FILE"); if (cf != null) PadelSmash.Core.Mac.CHIQ_FILE = float.Parse(cf, System.Globalization.CultureInfo.InvariantCulture);
             int hata = 0, kosan = 0;

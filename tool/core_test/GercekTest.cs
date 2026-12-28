@@ -166,6 +166,9 @@ namespace PadelSmash.Test
             son = Olc(30, 4400, .6f); Yaz("eşit YZ .6", son);
             var g = Olc(16, 4500, .85f); Yaz("güçlü YZ .85", g);
             h += Iddialar(son);
+            // Usta lobu (tur 5h): güçlü YZ'de tempo K20'ye (0,80) yakın kalır ve bajada kaybolmaz. Önce 0,71 / %17.
+            h += T.Dogru(g.vurus >= .75f * g.ralliSure, "güçlü YZ temposu 0,75 vuruş/sn altında: " + F(g.vurus / g.ralliSure, "0.00"));
+            h += T.Dogru(g.pBajada * 100 >= 8 * g.sayi && g.pBajada * 100 <= 30 * g.sayi, "güçlü YZ bajadalı sayı %8–30 dışında: %" + F(100.0 * g.pBajada / Math.Max(1, g.sayi), "0"));
             return h;
         }
 

@@ -26,7 +26,7 @@ kendi yapısına (çiftler, cam, ortak) ve `docs/tasarim_rehberi.md`'ye göre ye
 | 7 | Adlı rakip çiftler ve aralarındaki geçmiş | Rövanşın anlamı olsun | 5c, 5d |
 | 8 | Yenilgi serisinde açıkça söylenen kolaylık | Gizli yardım yok | 5d |
 | 9 | Gerçek kayıt sesler (lisansı açık depoya uygun) | Sentez vuruş sesi en zayıf kanal | aranıyor (aşağıda) |
-| 10 | Tempo 0,71 → 0,80 vuruş/sn | `core_test -- gercek` ile ölçülerek | |
+| 10 | Tempo 0,71 → 0,80 vuruş/sn | `core_test -- gercek` ile ölçülerek | yazıldı (tur 5h): güçlü YZ 0,79; alt basamaklar bilerek aynı |
 | 11 | Kort kenarı seyircisi | Atmosfer; kare hızı izin verirse | 5f |
 
 Padele uymayan: tenisin nefes/dayanıklılık düzeni (çiftlerde koşu paylaşılır), Birdie'nin feint'leri (cam zaten aldatmanın yeri),

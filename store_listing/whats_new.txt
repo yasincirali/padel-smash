@@ -5,6 +5,7 @@ Bu sürümde ne denemeli:
 2. Güzel bir sayı kazan: seyirci alkışlıyor. Altın puan ve maç puanında susuyor.
 3. Maçı kazanınca çiftin arkasında tribün görünüyor.
 4. Oyun akıcı mı? Seyirci varken takılma olursa söyle.
+5. Üst basamaklarda rakiplerin lobu daha alçak ve hızlı: ralliler gerçek padel temposuna yaklaştı. Topa yetişmek için yeterli süre kalıyor mu?
 
 Önceki sürüm: Yirmi ikinci deneme sürümü: vuruş anı yenilendi. Artık raket önce topa giriyor, ses ve titreşim tam değdiği anda geliyor, top raketten hızla çıkıyor.
 

@@ -608,7 +608,7 @@ namespace PadelSmash.Core
             // Hedef hep karşı yarıda kalsın (hata topu fileye ya da dışarı taşıyabilir; kendi sahasına nişan almaz).
             float ys = YSign(a.taraf); if (hy * ys > -.4f) hy = -.4f * ys;
             float vx, vy, vz, wx, wy, wz;
-            Atis.Coz(tur, top.x, top.y, top.z, hx, hy, guc, spin, payEk, out vx, out vy, out vz, out wx, out wy, out wz);
+            Atis.Coz(tur, top.x, top.y, top.z, hx, hy, guc, spin, payEk, out vx, out vy, out vz, out wx, out wy, out wz, tur == Vurus.Globo ? LobAcisi(a) : float.NaN);
             vz += Gauss() * sapma * dikeyK;   // yükseklik hatası: fileye takılan ve uzun kaçan toplar buradan doğar
             // Oyuncunun kesin file hatası: dikey hız, top fileye vardığında ~0,45 m'de olacak biçimde yeniden kurulur (direnç topu
             // daha da geciktirir, yani daha alçak geçer: hata kesin kalır). Hız ve yön aynı; görüntü "fileye gömdü".
@@ -701,7 +701,7 @@ namespace PadelSmash.Core
                         // sayıların %14–17'sinde). Aday yalnız cam sonrası, arka camdan dönen (|y| > 7), inen ve bajada klibinin
                         // aralığındaki (1,6–2,5 m) toptur; o zaman yer vuruşu maliyetiyle bajada maliyetinin küçüğü alınır.
                         if (pduvar[i] && pvz[i] <= 0 && pz[i] > BAJADA_ALT && pz[i] < 2.5f && Math.Abs(py[i]) > 7f)
-                            m = Math.Min(m, BAJADA_M + Math.Abs(pz[i] - 2.05f) * .6f + KlipTemas.AralikDisi(Vurus.Bajada, false, true, pz[i]) * KLIP_DISI_K);
+                            m = Math.Min(m, BAJADA_M - BAJADA_M_USTA * Ustalik(a) + Math.Abs(pz[i] - 2.05f) * .6f + KlipTemas.AralikDisi(Vurus.Bajada, false, true, pz[i]) * KLIP_DISI_K);
                     }
                     m += d * .12f + bas * .7f;                                    // uzağa ve son ana kalan koşu
                     if (m < enIyi && YoldaDurur(a, rt, i, vole)) m += GOVDE_YOL_CEZA;   // topun yolunda beklenmez (2026-12-12, aşağıda)
@@ -910,6 +910,13 @@ namespace PadelSmash.Core
         public static float LOB_FILE = .54f, CHIQ_FILE = .24f;
         // Bajada seçimi (tur-4f, yukarıdaki planlayıcı notu): cam sonrası omuz üstü topta olasılık BAJADA_P (.3) + beceri × .3 (önce sabit .3). BAJADA_M .65: sayıların ~%15’inde bajada (K20 %14–17); tarama tur-4-olcum.md.
         public const float BAJADA_P = .3f, BAJADA_M = .65f; public const float BAJADA_ALT = 1.6f;
+        // Usta YZ lobu alçak ve hızlı atar (tur 5h, tempo): beceri LOB_B0 altında tablo açısı aynen (oyuncu .6, alt basamaklar ve acemi
+        // rallisi değişmez), LOB_B1 ve üstünde LOB_USTA. Alçalan lob cam çıkışını da alçalttığı için ustada bajada eşiği BAJADA_M_USTA
+        // kadar kolaylaşır; yoksa bajada %17 → %5'e düşüyordu. Tarama tur-4-olcum.md (static: core_test LOB_USTA/BAJADA_USTA ile tarar).
+        public static float LOB_USTA = .93f, BAJADA_M_USTA = .05f;
+        public const float LOB_B0 = .6f, LOB_B1 = .8f;
+        static float Ustalik(Sporcu a) { return Clamp((a.beceri - LOB_B0) / (LOB_B1 - LOB_B0), 0, 1); }
+        static float LobAcisi(Sporcu a) { float n = Atis.Tanim(Vurus.Globo).aci; return n + (LOB_USTA - n) * Ustalik(a); }
         void YzSec(Sporcu a, bool saldir, out Vurus tur, out float tx, out float ty)
         {
             beyinSecti = false;
