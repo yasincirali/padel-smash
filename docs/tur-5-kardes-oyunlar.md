@@ -56,6 +56,6 @@ Değişen (`Core/VurusHis.cs`, tek saat `TemasAni`; Core maçı değişmedi):
 
 Cihazda denenmedi.
 
-Ekran turunda görülen eski hata (r74, r75): vuruş halkası, parlama, zemin tozu, sekme izi ve cam dalgası hiç çizilmiyordu.
-Renk MaterialPropertyBlock ile veriliyordu; Sprites/Default'ta böyle çizilen parça görünmüyor. Her parça kendi malzemesine yazar.
-Telefonda da görünmüyor muydu bilinmiyor (denenmedi).
+Ekran turunda görülen eski eksik (r74–r84): vuruş halkası, zemin tozu, sekme izi ve cam dalgası çiziliyordu ama seçilmiyordu. Kamera
+40 m uzakta, 1 m ekranın ~%7'si; halka 0,5 m'ye açılıp hemen sönüyor, sekme izi 0,2 m kalıyordu. Boylar kameraya göre büyüdü, sönme
+yavaşladı. Halkanın içi boştur, vuranı örtmez.
