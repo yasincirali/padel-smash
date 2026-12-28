@@ -300,7 +300,7 @@ namespace PadelSmash.Game
                 root.YeniMac(new MacAyar { tohum = 4242u + (uint)k, insanBot = true });
                 for (int i = 0; i < 90; i++) yield return null;   // ralli kurulsun
                 root.TurFilm(k == 0); int kart = 0; float enUzun = 0;
-                while (kart < FILM_KART && Time.realtimeSinceStartup - bas < 160)
+                while (kart < FILM_KART && Time.realtimeSinceStartup - bas < 260)
                 {
                     yield return new WaitForEndOfFrame();
                     FilmKare(tex, fd, no++);
