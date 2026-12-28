@@ -22,12 +22,15 @@ namespace PadelSmash.Game
         // ---- ayar sabitleri ----
         const float RAKIP_DURAK = .5f;            // rakip/ortak vuruşunda duraklama oranı (okunur ama oyuncunun ritmini bölmez)
         const float RAKIP_GORSEL = .72f;          // rakip/ortak vuruş halkası oranı (kendi vuruşun öne çıksın)
-        const float RAMP_SN = .09f, RAMP_MIN = .35f;   // uzun duraklamadan (≥ 50 ms) sonra zamanın 0,35'ten 1'e açılışı: smaç "fırlar"
         const float SARS_SN = .18f;               // kamera sarsıntısı süresi
-        const float HALKA_SN = .22f, PARLAMA_SN = .09f;
+        const float HALKA_SN = .28f, PARLAMA_SN = .09f;
+        // Boylar oyun kamerasına göre (2026-12-28): kamera kortun 40 m uzağında, 1 m ekran eninin ~%7'si. Eskiden halka 0,5 m'ye açılıp
+        // karesel sönüyor, sekme izi 0,2 m kalıyordu; ekran turunda (r74–r84) ikisi de hiç seçilmiyordu. Halka boştur, vuranı örtmez.
+        const float HALKA_BAS = .45f, HALKA_K = 2.5f, HALKA_CIFT_K = 3.2f;
         const float TOZ_SN = .5f, IZ_SN = 1.4f;   // zemin tozu ve sekme izi ömrü
         const float CAM_SN = .35f, TEL_SN = .4f;
-        const float ESIK_IYI = .6f, ESIK_TAM = .85f;   // zamanlama kalitesi eşikleri: küçük halka / tam isabet patlaması
+        // Zayıf vuruş (tur 5a): kısık ve pes (boğuk), yumuşak titreşim, küçük halka; parlama ve tutuş yok.
+        const float ZAYIF_SES = .62f, ZAYIF_PERDE = .88f, ZAYIF_HALKA = .6f;
         const float PERDE_ISABET = .06f;          // tam isabette vuruş sesine eklenen perde (×1,06)
         const float EZ_VURUS = .3f, EZ_ZEMIN = .38f, EZ_CAM = .32f, EZ_TEL = .18f;   // ez-uzat genliği (hız 30 m/sn'de)
         const float ZEMIN_HAP_HIZ = 8f, CAM_HAP_HIZ = 10f;   // altında zemin/cam titreşmez
@@ -38,14 +41,16 @@ namespace PadelSmash.Game
         Sfx sfx; Camera cam; TopView top;
         bool azalt;
         public float ZamanOlcegi { get; private set; } = 1f;
-        float durakT, rampT, rampSure;
+        float durakT;
         float sarsT, sarsGuc; Vector3 sarsOfset, sonYazilan; bool kameraYazildi;
         uint rnd = 88172645u;
 
         // titreşim birikimi (kare başına bir çağrı)
         Hap bekHap = Hap.Yok, bekHap2 = Hap.Yok; float bekSid, bekPuan; int bekMs;
-        // zamanlama
-        float kalite; int kaliteKare = -1, sonInsanKare = -1; Vector3 sonInsanYer; bool bekleyenPatlama;
+        // Bekleyen temas (tur 5a): olay geldiğinde yazılır, raket topa vardığı karede TemasIlerle oynatır. Tek alan yeter: aynı
+        // anda iki temas olmaz, yenisi gelirse eskisi hemen oynanır.
+        struct Bekleyen { public bool ses, gorsel; public VT v; public bool ters, duvar, insan, guc; public float hiz, kalite; public Vector3 yer, cikis; public VurusSinif sinif; }
+        Bekleyen bek; bool mukemmelTop;   // mukemmelTop: son vuruş mükemmeldi, ilk sekmesinde altın iniş halkası
 
         // ---- havuz ----
         enum Kip : byte { Bos, Halka, Parlama, Toz, Iz, CamDalga, Tel, Isin }
@@ -56,7 +61,6 @@ namespace PadelSmash.Game
         Parca[] halkaH, radyalH, telH, isinH; int halkaI, radyalI, telI, isinI;
         Material halkaM, radyalM, telM, isinM; Texture2D halkaTex, radyalTex, telTex, isinTex;
         MaterialPropertyBlock mpb; static readonly int RENK = Shader.PropertyToID("_Color");
-        static readonly float[] ISIN_ACI = { 0, 45, 90, 135, 180, 225, 270, 315 };
 
         public static His Build(Transform kok, Sfx sfx, Camera cam, TopView top = null)
         {
@@ -89,52 +93,68 @@ namespace PadelSmash.Game
         {
             azalt = Ayar.HareketAzalt; Titresim.AyarOku();
             if (top != null) top.Azalt = azalt;
-            if (azalt) { durakT = rampT = 0; ZamanOlcegi = 1; sarsT = 0; }
+            if (azalt) { durakT = 0; ZamanOlcegi = 1; sarsT = 0; }
         }
         void OnApplicationFocus(bool f) { if (f) AyarOku(); }
 
         // ================= Olaylar =================
 
-        // Vuruş. dunyaYer Unity dünyası (Kit.W(e.x, e.y, e.z)). Uzak (z > 0, rakip yarısı) ses süzgeçli çalar.
-        public void Vurus(VT v, bool ters, bool duvarCikisi, float hiz, Vector3 dunyaYer, bool insan)
+        // Vuruş. yer Unity dünyası (Kit.W(e.x, e.y, e.z)), cikis topun yeni hızı. Uzak (z > 0, rakip yarısı) ses süzgeçli çalar.
+        // Burada yalnız kaydedilir; oynatma TemasIlerle'de, raketin topa vardığı karede (tur 5a, Core/VurusHis.cs).
+        public void Vurus(VT v, bool ters, bool duvarCikisi, float hiz, Vector3 yer, Vector3 cikis, bool insan, VurusSinif sinif, float kalite, bool guc)
         {
-            var im = Imza.Al(v, ters);
-            bool uzak = dunyaYer.z > 0;
-            bool isabetli = insan && kaliteKare == Time.frameCount;
-            float perde = 1f + (isabetli ? PERDE_ISABET * kalite : 0f);
-            sfx.Vurus(v, ters, hiz, perde, uzak);
-
-            // Duraklama tablonun ms'i × hız oranı (yavaş giden smaç kısa durur) × rakip oranı.
-            float refHiz = Atis.Tanim(v).hiz; if (refHiz <= 0) refHiz = 14f;
-            if (!azalt && im.durakMs > 0)
-            {
-                float sn = im.durakMs / 1000f * Mathf.Clamp(hiz / refHiz, .6f, 1.15f) * (insan ? 1f : RAKIP_DURAK);
-                if (sn > durakT) { durakT = sn; rampSure = im.durakMs >= 50 ? RAMP_SN : 0f; rampT = 0; ZamanOlcegi = 0; }
-            }
-            if (!azalt && im.sarsinti > 0) Sars(im.sarsinti * (insan ? 1f : .5f));
-
-            if (insan) HapIste(im.hap, im.hapSiddet * (isabetli ? Mathf.Lerp(1f, 1.15f, kalite) : 1f), im.hap2, im.hap2Ms);
-            else if (v == VT.Remate) HapIste(Hap.Hafif, .35f, Hap.Yok, 0);
-
-            // Görsel: halka + (sert vuruşta ya da insanınkinde) parlama; cam sonrası vuruşta halka %15 büyük (duvardan çıkış ödülü).
-            float k = (insan ? 1f : RAKIP_GORSEL) * (duvarCikisi ? 1.15f : 1f);
-            if (!azalt)
-            {
-                Halka(dunyaYer, im.renk, .15f, im.halka * 1.6f * k, .9f, HALKA_SN, 0);
-                if (im.cift) Halka(dunyaYer, im.renk, .1f, im.halka * 2.3f * k, .7f, HALKA_SN * 1.3f, .05f);
-            }
-            if (im.durakMs > 0 || insan) Parlama(dunyaYer, im.renk, im.halka * (azalt ? .5f : .85f) * k, im.durakMs > 0 ? .85f : .5f);
-            if (top != null) { top.IzAyarla(im.renk, im.izGenislik, im.izSure); top.Darbe(Vector3.zero, Mathf.Clamp01(hiz / 30f) * EZ_VURUS); }
-
-            if (insan) { sonInsanKare = Time.frameCount; sonInsanYer = dunyaYer; if (isabetli || bekleyenPatlama) { Patlat(dunyaYer, kalite); bekleyenPatlama = false; } }
+            TemasOynat();
+            bek = new Bekleyen { ses = true, gorsel = true, v = v, ters = ters, duvar = duvarCikisi, hiz = hiz, yer = yer, cikis = cikis, insan = insan, sinif = sinif, kalite = kalite, guc = guc };
+        }
+        public void TemasBirak() { bek = default; mukemmelTop = false; }
+        void TemasOynat() { if (bek.ses) TemasSes(); if (bek.gorsel) TemasGoster(); }
+        // Karede bir kez, TemasAni.Ilerle'den sonra. Ses bir kare önce başlar (telefonun ses yolu gecikir), gerisi görünen temasta.
+        public void TemasIlerle(TemasAni ani)
+        {
+            if (bek.ses && ani.SesKare) TemasSes();
+            if (bek.gorsel && ani.TemasKare) TemasGoster();
         }
 
-        // Zamanlama kalitesi (0..1), oyuncunun vuruşu için. Vurus'tan ÖNCE aynı karede çağrılırsa vuruş sesi perdeye çıkar ve
-        // titreşim güçlenir; sonra çağrılırsa yalnız patlama + çan (vuruş sesi zaten çaldı).
-        public void Zamanlama(float k)
+        void TemasSes()
         {
-            kalite = Mathf.Clamp01(k); kaliteKare = Time.frameCount;
-            if (sonInsanKare == Time.frameCount) Patlat(sonInsanYer, kalite); else bekleyenPatlama = true;
+            bek.ses = false; bool zayif = bek.sinif == VurusSinif.Zayif, tam = bek.sinif == VurusSinif.Mukemmel;
+            sfx.Vurus(bek.v, bek.ters, bek.hiz, zayif ? ZAYIF_PERDE : tam ? 1f + PERDE_ISABET * bek.kalite : 1f, bek.yer.z > 0, zayif ? ZAYIF_SES : 1f);
+            if (tam) sfx.Isabet(bek.kalite);
+        }
+
+        void TemasGoster()
+        {
+            bek.gorsel = false; var im = Imza.Al(bek.v, bek.ters); bool insan = bek.insan, zayif = bek.sinif == VurusSinif.Zayif, tam = bek.sinif == VurusSinif.Mukemmel; Vector3 yer = bek.yer;
+
+            // Tutuş (vuruş duraklaması): oyuncuda sınıfa göre (VurusHis.TutusMs), rakip/ortakta tablonun yarısı. Tablonun ms'i hızla
+            // ölçeklenir (yavaş giden smaç kısa durur). Çıkışta rampa YOK (tur 5a): eskiden smaçtan sonra zaman 90 ms ,35'ten
+            // açılıyordu, en sert vuruş ekranda en yavaş çıkan toptu.
+            float refHiz = Atis.Tanim(bek.v).hiz; if (refHiz <= 0) refHiz = 14f;
+            float tablo = im.durakMs * Mathf.Clamp(bek.hiz / refHiz, .6f, 1.15f), ms = insan ? VurusHis.TutusMs(bek.sinif, Mathf.RoundToInt(tablo)) : tablo * RAKIP_DURAK;
+            if (!azalt && ms > 0 && ms / 1000f > durakT) { durakT = ms / 1000f; ZamanOlcegi = 0; }
+            if (!azalt && im.sarsinti > 0 && !zayif) Sars(im.sarsinti * (insan ? 1f : .5f));
+
+            if (insan && zayif) HapIste(Hap.Yumusak, .4f, Hap.Yok, 0);
+            else if (insan) HapIste(im.hap, im.hapSiddet * (tam ? 1.15f : 1f), im.hap2, im.hap2Ms);
+            else if (bek.v == VT.Remate) HapIste(Hap.Hafif, .35f, Hap.Yok, 0);
+
+            // Görsel: TEK halka (vuruşun rengi, mükemmelde altın) + küçük parlama; cam sonrası vuruşta halka %15 büyük (duvardan
+            // çıkış ödülü). Halka raketi ve gövdeyi örtmeyecek boyda kalır; ışınlar yalnız topun gittiği yöne.
+            float k = (insan ? 1f : RAKIP_GORSEL) * (bek.duvar ? 1.15f : 1f) * (zayif ? ZAYIF_HALKA : 1f);
+            if (!azalt)
+            {
+                Halka(yer, tam ? ALTIN : im.renk, HALKA_BAS * k, (tam ? Mathf.Max(im.halka, .62f) : im.halka) * HALKA_K * k, tam ? 1f : .9f, tam ? HALKA_SN * 1.25f : HALKA_SN, 0);
+                if (im.cift && !zayif) Halka(yer, im.renk, HALKA_BAS * k, im.halka * HALKA_CIFT_K * k, .6f, HALKA_SN * 1.3f, .05f);
+                if (tam) Isinlar(yer, bek.cikis);
+            }
+            if (!zayif && (im.durakMs > 0 || insan)) Parlama(yer, tam ? ALTIN : im.renk, im.halka * (azalt ? .5f : .7f) * k, im.durakMs > 0 ? .7f : .45f);
+            if (top != null)
+            {
+                top.IzAyarla(im.renk, im.izGenislik, im.izSure);
+                if (bek.guc) top.GucIz(); else if (tam) top.KalinIz();   // altın iz yalnız güç vuruşunun (yazısıyla birlikte)
+                top.Darbe(Vector3.zero, Mathf.Clamp01(bek.hiz / 30f) * EZ_VURUS);
+            }
+            mukemmelTop = tam && insan;
         }
 
         public void Zemin(Vector3 yer, float hiz)
@@ -143,9 +163,13 @@ namespace PadelSmash.Game
             sfx.Zemin(hiz, uzak);
             var z = new Vector3(yer.x, .008f, yer.z);
             // Kum savrulur: açık kum rengi yumuşak leke genişleyip söner; altında çimin fırçalandığı koyu iz daha uzun kalır.
-            if (!azalt) Duz(radyalH, ref radyalI, Kip.Toz, z, Tema.Aktif.Toz, .2f + .15f * h, .35f + .75f * h, .18f + .3f * h, TOZ_SN, Vector3.up);
-            Duz(radyalH, ref radyalI, Kip.Iz, z + Vector3.up * .001f, Tema.Aktif.Iz, .14f + .1f * h, .16f + .12f * h, .18f + .22f * h, IZ_SN, Vector3.up);
+            if (!azalt) Duz(radyalH, ref radyalI, Kip.Toz, z, Tema.Aktif.Toz, .45f + .2f * h, .8f + .8f * h, .35f + .3f * h, TOZ_SN, Vector3.up);
+            Duz(radyalH, ref radyalI, Kip.Iz, z + Vector3.up * .001f, Tema.Aktif.Iz, .32f + .12f * h, .38f + .16f * h, .3f + .25f * h, IZ_SN, Vector3.up);
             if (top != null) top.Darbe(Vector3.up, Mathf.Clamp01(hiz / 25f) * EZ_ZEMIN);
+            if (mukemmelTop)
+            {   // mükemmel vuruşun ödülü rakip yarıda da okunur: ilk sekmede bir kez yerde altın halka (hareketi azalt: genişlemez)
+                mukemmelTop = false; Duz(halkaH, ref halkaI, Kip.CamDalga, z + Vector3.up * .012f, ALTIN, azalt ? 1.1f : .5f, azalt ? 1.1f : 1.7f, .95f, .5f, Vector3.up);
+            }
             if (!uzak && hiz > ZEMIN_HAP_HIZ) HapIste(Hap.Yumusak, .25f + .4f * h, Hap.Yok, 0);
         }
 
@@ -157,7 +181,7 @@ namespace PadelSmash.Game
             bool uzak = yer.z > 0; float h = Mathf.Clamp01(hiz / 20f);
             sfx.Cam(hiz, uzak);
             var p = yer + normal * .015f;
-            if (!azalt) Duz(halkaH, ref halkaI, Kip.CamDalga, p, CAM_RENK, .12f, .7f + .5f * h, .55f + .3f * h, CAM_SN, normal);
+            if (!azalt) Duz(halkaH, ref halkaI, Kip.CamDalga, p, CAM_RENK, .4f, 1.3f + .7f * h, .55f + .3f * h, CAM_SN, normal);
             Duz(radyalH, ref radyalI, Kip.Parlama, p, Color.white, 1f + .6f * h, 1.2f + .8f * h, .22f + .2f * h, .12f, normal);
             if (top != null) top.Darbe(normal, Mathf.Clamp01(hiz / 25f) * EZ_CAM);
             if (!uzak && hiz > CAM_HAP_HIZ) HapIste(Hap.Hafif, .3f + .35f * h, Hap.Yok, 0);
@@ -270,18 +294,13 @@ namespace PadelSmash.Game
             if (durakT > 0)
             {
                 durakT -= dt; ZamanOlcegi = 0;
-                if (durakT <= 0) { durakT = 0; rampT = rampSure; ZamanOlcegi = rampSure > 0 ? RAMP_MIN : 1f; }
+                if (durakT <= 0) { durakT = 0; ZamanOlcegi = 1f; }
             }
-            else if (rampT > 0) { rampT -= dt; ZamanOlcegi = rampT > 0 ? Mathf.Lerp(1f, RAMP_MIN, rampT / rampSure) : 1f; }
             else ZamanOlcegi = 1f;
             if (top != null) top.ZamanOlcegi = ZamanOlcegi;
 
             // ---- titreşim ----
             if (bekHap != Hap.Yok) { Titresim.Cal(bekHap, bekSid, bekHap2, bekMs); bekHap = Hap.Yok; bekHap2 = Hap.Yok; bekPuan = 0; }
-            if (bekleyenPatlama && kaliteKare != Time.frameCount)
-            {   // Zamanlama geldi ama o karede insan vuruşu gelmedi: patlamayı topun yerinde göster.
-                bekleyenPatlama = false; Patlat(top != null ? top.Yer : sonInsanYer, kalite);
-            }
 
             // ---- kamera sarsıntısı ----
             // GameRoot kamerayı başka bir yerde konumlarsa (kadraj) o konum taban kabul edilir: son yazdığımız değer duruyorsa
@@ -317,7 +336,7 @@ namespace PadelSmash.Game
                 float s = Mathf.Lerp(p.b0, p.b1, cikis), a;
                 switch (p.kip)
                 {
-                    case Kip.Halka: case Kip.CamDalga: a = p.a0 * (1f - u) * (1f - u); break;
+                    case Kip.Halka: case Kip.CamDalga: a = p.a0 * (1f - u); break;
                     case Kip.Parlama: a = p.a0 * (1f - u); break;
                     case Kip.Toz: a = p.a0 * (1f - u) * Mathf.Min(1f, u * 8f); break;
                     case Kip.Iz: a = p.a0 * (1f - u * u); s = p.b0 + (p.b1 - p.b0) * Mathf.Min(1f, u * 6f); break;
@@ -370,20 +389,17 @@ namespace PadelSmash.Game
             p.t.rotation = Quaternion.LookRotation(-normal, Mathf.Abs(normal.y) > .9f ? Vector3.forward : Vector3.up);
         }
 
-        // Tam isabet patlaması: altın halka + 8 ışın (iyi isabette yalnız küçük beyaz halka) + çan.
-        void Patlat(Vector3 yer, float k)
+        // Mükemmel vuruş: topun gittiği yöne üç kısa altın çizgi. Eskiden sekiz ışın raketin çevresine saçılıyor, temas karesini ve
+        // vuruş kolunu örtüyordu; yön artık bilgi de taşır (top nereye çıktı).
+        void Isinlar(Vector3 yer, Vector3 cikis)
         {
-            if (k < ESIK_IYI) return;
-            bool tam = k >= ESIK_TAM;
-            if (tam) sfx.Isabet(k);
-            if (azalt) { Parlama(yer, tam ? ALTIN : Color.white, tam ? .6f : .35f, .7f); return; }
-            Halka(yer, tam ? ALTIN : Color.white, .1f, tam ? 1.4f : .7f, tam ? 1f : .6f, tam ? .3f : .2f, 0);
-            if (!tam) return;
-            Quaternion r = cam != null ? cam.transform.rotation : Quaternion.identity;
-            for (int j = 0; j < ISIN_ACI.Length; j++)
+            Quaternion r = cam != null ? cam.transform.rotation : Quaternion.identity; Vector3 l = Quaternion.Inverse(r) * cikis; l.z = 0;
+            if (l.sqrMagnitude < 1e-4f) return;
+            float ana = Mathf.Atan2(-l.x, l.y) * Mathf.Rad2Deg;
+            for (int j = -1; j <= 1; j++)
             {
-                var p = Al(isinH, ref isinI); var rot = r * Quaternion.Euler(0, 0, ISIN_ACI[j] + 22.5f);
-                Baslat(p, Kip.Isin, yer, ALTIN, 1, 1, 1f, .26f, 0, rot * Vector3.up);
+                var p = Al(isinH, ref isinI); var rot = r * Quaternion.Euler(0, 0, ana + j * 26f);
+                Baslat(p, Kip.Isin, yer, ALTIN, 1, 1, .9f, .2f, 0, rot * Vector3.up);
                 p.t.rotation = rot; p.t.localScale = new Vector3(.06f, .35f, 1);
             }
         }
@@ -406,13 +422,13 @@ namespace PadelSmash.Game
 
         // ================= Dokular =================
         static Texture2D HalkaTex(int n = 64)
-        {   // yumuşak kenarlı ince halka (yarıçap 0,8, kalınlık ~0,12)
+        {   // yumuşak kenarlı ince halka (yarıçap 0,82, kalınlık ~0,15)
             var t = new Texture2D(n, n, TextureFormat.RGBA32, true); t.wrapMode = TextureWrapMode.Clamp;
             var px = new Color32[n * n];
             for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
             {
                 float d = Mathf.Sqrt((x - n / 2f + .5f) * (x - n / 2f + .5f) + (y - n / 2f + .5f) * (y - n / 2f + .5f)) / (n / 2f);
-                float a = Mathf.Clamp01(1f - Mathf.Abs(d - .8f) / .12f); a *= a;
+                float a = Mathf.Clamp01(1f - Mathf.Abs(d - .82f) / .15f); a *= Mathf.Sqrt(a);
                 px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255));
             }
             t.SetPixels32(px); t.Apply(true, true); return t;

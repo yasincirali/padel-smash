@@ -1,0 +1,61 @@
+# Tur 5: Tennis Smash ve Birdie Smash'ten padele
+
+yasin 2026-12-28: "Şimdi tennis ve birdie den mekanik vuruş hissi rekabet hissi menu giş dinematikkeri incele kendinde
+yapılabilecekleri çıkar ve bitirmeye başla". İki oyun yalnız okundu, dokunulmadı. Kod alınmadı; çözümün ilkesi padelin
+kendi yapısına (çiftler, cam, ortak) ve `docs/tasarim_rehberi.md`'ye göre yeniden kuruldu.
+
+## Karşılaştırma
+
+| Başlık | Tennis | Birdie | Padel (tur 5 öncesi) |
+|---|---|---|---|
+| Vuruş hissi | Raket girer, ses/titreşim/halka birlikte, tutuş, top tam hızla çıkar; üç sınıf; gerçek kayıt sesler | Zamanlama halesi, vuruş yazısı, smaçta yakın plan | Vuruş başına imza (ses, titreşim, halka, duraklama) var; ama raket tek karede topa ışınlanıyor, yazı raketin üstünde, smaç sonrası zaman yavaş açılıyor, sesler sentez |
+| Mekanik | Kritik sayıda ağır çekim | 3 zorluk, akıllı rakip | 3 yardım kademesi, tampon, kural eksiksiz; tempo 0,71 vuruş/sn (gerçek 0,80) |
+| Rekabet | Maç sonu filmi, en iyi sayının tekrarı, seyirci, yenilgiden sonra açıkça söylenen kolaylık | Patron tanıtımı, zafer kamerası, anında tekrar, laf atan rakip, maç sayısında sessizlik ve kalp atışı | Puan nedeni yazısı, baskı rozeti, seri ve rekorlar, "Tekrar oyna" var; tekrar, maç sonu sahnesi, rakip kimliği, yenilgi nedeni yok |
+| Giriş sinematiği | Açılış, maça geçiş | Rakip sahaya girer, VS kartı, kısa tekrar hâli, dokununca atlanır | Açılış var; menüye ve maça geçiş tek karede kesme |
+
+## Sıra (oyuncuya etkisine göre)
+
+| # | İş | Neden | Durum |
+|---|---|---|---|
+| 1 | Temas anı: raket → ses/titreşim → tutuş → tam hızlı çıkış; üç sınıf; yazı raketin üstünden kalkar | Maçta her vuruşta hissedilir | 5a |
+| 2 | Maç sonu sahnesi: kazanan çift birlikte sevinir; sonra kart | Maçın duygusu burada bitiyor, şimdi kesmeyle bitiyor | |
+| 3 | Sonuç kartı: yenilginin bir nedeni ve bir çaresi, rövanş ana yol | Birdie araştırmasının ilk sıraları | |
+| 4 | Menüye ve maça sinematik giriş: kort süzülmesi, rakip çiftin tanıtımı, oyun kamerasına iniş | Her maçta görülür; kısa ve atlanır | |
+| 5 | Anında tekrar: camdan çıkış, x3/x4, uzun ralli | Padelin en gösterişli anları | |
+| 6 | Kritik sayı gerilimi: altın puan, set ve maç puanı | Rozet yazıyor ama hissettirmiyor | |
+| 7 | Adlı rakip çiftler ve aralarındaki geçmiş | Rövanşın anlamı olsun | |
+| 8 | Yenilgi serisinde açıkça söylenen kolaylık | Gizli yardım yok | |
+| 9 | Gerçek kayıt sesler (lisansı açık depoya uygun) | Sentez vuruş sesi en zayıf kanal | |
+| 10 | Tempo 0,71 → 0,80 vuruş/sn | `core_test -- gercek` ile ölçülerek | |
+| 11 | Kort kenarı seyircisi | Atmosfer; kare hızı izin verirse | |
+
+Padele uymayan: tenisin nefes/dayanıklılık düzeni (çiftlerde koşu paylaşılır), Birdie'nin feint'leri (cam zaten aldatmanın yeri),
+Birdie'nin tek rakipli tanıtım düzeni (padelde iki çift var).
+
+Ortak sınırlar: yeni parça ana daldan ağır olamaz; ışık patlaması vuruş animasyonunu örtmez; üst üste binen gösterge yok; süreli
+teklif ve kaçınca kaybolan ödül yok; oyuncuya verilen yardım açıkça söylenir; hareketi azalt her parçada karşılığını bulur.
+
+## 5a: temas anı
+
+Bulgu (ana dal, r74): oyuncunun vuruşunda poz tek karede temas karesine atlıyor; vole karesinde "Vole / İyi" yazısı ve 8 ışınlı
+altın patlama tam raketin üstünde; geç vuruşta raket topun 1,1 m (en kötü 1,8 m) önünde kalıyor.
+
+Değişen (`Core/VurusHis.cs`, tek saat `TemasAni`; Core maçı değişmedi):
+1. Raket uzaktaysa 17–50 ms içinde topa girer; ses (bir kare önce), titreşim ve halka raketin vardığı karede.
+2. Tutuş: zayıf 0, temiz 20 ms, mükemmel 45 ms, mükemmel smaç 95 ms. Çıkışta yavaş açılma kalktı; top tam hızla çıkar.
+3. Üç sınıf: zayıf (kısık, pes, yumuşak titreşim, küçük halka) · temiz · mükemmel (çan, altın halka, üç kısa yön çizgisi, kalın iz,
+   ilk sekmede yerde altın halka).
+4. Temas dönüşü: gövde topa döner (en çok 45°).
+5. Vuruş adı ve zamanlama tek satır, oyuncunun ayaklarının altında.
+
+| Ölçü (`core_test -- temas`) | Sonuç |
+|---|---|
+| Temas karesinde top–temas noktası | 0,0 cm |
+| Çizilen topun fizik topuna yetişmesi | en çok 217 ms, hız en çok 1,37 kat |
+| Raket–top, geç vuruş (geometrik ızgara) | 1,82 → 1,23 m |
+
+Cihazda denenmedi.
+
+Ekran turunda görülen eski eksik (r74–r84): vuruş halkası, zemin tozu, sekme izi ve cam dalgası çiziliyordu ama seçilmiyordu. Kamera
+40 m uzakta, 1 m ekranın ~%7'si; halka 0,5 m'ye açılıp hemen sönüyor, sekme izi 0,2 m kalıyordu. Boylar kameraya göre büyüdü, sönme
+yavaşladı. Halkanın içi boştur, vuranı örtmez.

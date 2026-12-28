@@ -149,6 +149,12 @@ namespace PadelSmash.Game
         static readonly Color GUC_IZ = new Color(1f, .78f, .2f, 1f);
         public void GucIz() { izRenk = GUC_IZ; izGenislik *= 1.7f; iz.time *= 1.5f; }
 
+        // Temas anı (tur 5a, Core/VurusHis.cs): raket topa girerken ve tutarken çizilen top temas noktasında durur, çıkışta fizik
+        // topuna yetişir. Fizik değişmez; gölge ve çubuk da çizilen yere göredir (top ile gölgesi ayrılmasın).
+        [System.NonSerialized] public TemasAni Ani;
+        // Mükemmel vuruşun izi (tur 5a): kendi rengi, 1,35 kat geniş ve 1,3 kat uzun (altın yalnız güç vuruşunun).
+        public void KalinIz() { izGenislik *= 1.35f; iz.time *= 1.3f; }
+
         public Vector3 CizilenYer { get { return govde != null ? govde.position : Vector3.zero; } }   // video kaydı (2026-12-12)
 
         public void Ciz(Top t)
@@ -156,6 +162,10 @@ namespace PadelSmash.Game
             float dtGercek = Zaman.Dt, dt = dtGercek * ZamanOlcegi * Mathf.Clamp01(t.zamanK);
             float a = Mathf.Clamp01(t.araOran);
             float ax = t.onX + (t.x - t.onX) * a, ay = t.onY + (t.y - t.onY) * a, az = t.onZ + (t.z - t.onZ) * a;
+            if (Ani != null && Ani.Kim >= 0 && Ani.Pay < 1f)
+            {
+                float p = Ani.Pay; ax = Ani.X + (ax - Ani.X) * p; ay = Ani.Y + (ay - Ani.Y) * p; az = Ani.Z + (az - Ani.Z) * p;
+            }
             yer = Kit.W(ax, ay, Mathf.Max(az, Top.R) + Top.R * (OLCEK - 1f));
             Vector3 hizV = Kit.W(t.vx, t.vy, t.vz); float hiz = hizV.magnitude;
 

@@ -264,6 +264,15 @@ namespace PadelSmash.Game
         // Yalnız görünüm: Core konumu, erişim ve fizik değişmez. Pürüzsüz: hedef gerçek zamanla (KAYMA_HIZ) izlenir, kare başı tahsisat yok.
         const float KAYMA_ON = .3f, KAYMA_HIZ = 22f;
         Vector3 kayma; float sonSw;
+        // Temas anı (tur 5a, Core/VurusHis.cs): raket uzaktaysa vuruşun ilk karesinde topa ışınlanmaz; Ani.GirisSn içinde (en çok
+        // 50 ms, 3 kare) eldeki pozdan temas pozuna savrulur, ses ve halka raketin vardığı karede gelir. Yalnız Ani bu sporcununken.
+        [System.NonSerialized] public TemasAni Ani;
+        string girisAd; float girisT, girisNisan, girisDon, temasDon; Vector3 girisKayma;
+        // Raket kafasının verilen temas noktasına şu anki (son çizilen kare) uzaklığı, m. Yedek figürde 0: giriş uygulanmaz.
+        public float RaketUzakligi(Vector3 temas)
+        {
+            return raketKafa == null || transform.parent == null || !gameObject.activeInHierarchy ? 0 : (raketKafa.position - transform.parent.TransformPoint(temas)).magnitude;
+        }
         public void Ciz(Mac mac, int i, float dt, float gdt = -1)
         {
             if (gdt < 0) gdt = dt;
@@ -293,7 +302,10 @@ namespace PadelSmash.Game
             if (s.sw > 0 && s.vurus != Vurus.Servis) nh = NisanAci(s, s.hedefX, s.hedefY) * Smooth(s.sw * 1.6f);
             else if (tampon) { var tp = mac.TamponPlani; nh = NisanAci(s, tp.tx, tp.ty); }
             bool vurusBasi = s.sw > sonSw + .05f;   // Core bu adımda vurdu (temas karesi; aşağıda poz, kaydırma ve nişan temasa oturur)
-            if (vurusBasi && s.vurus != Vurus.Servis) nisan = nh;
+            bool ani = Ani != null && Ani.Kim == i && s.sw > 0, giris = ani && !Ani.Vardi; float girisU = ani ? Ani.Oran : 1;
+            if (vurusBasi) { girisAd = simdi; girisT = simdiT; girisNisan = nisan; girisDon = temasDon; girisKayma = kayma; }
+            if (giris) nisan = Mathf.Lerp(girisNisan, nh, girisU);
+            else if (vurusBasi && s.vurus != Vurus.Servis || ani && Ani.TemasKare) nisan = nh;
             else if (gdt > 0) nisan += (nh - nisan) * (1 - Mathf.Exp(-gdt * NISAN_HIZ));
             yon.localRotation = Quaternion.Euler(0, yonTaban + donus + nisan, 0);
             // Hangi klip, hangi an? es: yükseklik harmanının eş klibi (aynı temas karesine göre oynar), esM payı.
@@ -302,6 +314,11 @@ namespace PadelSmash.Game
             if (s.sw > 0)
             {   // temas anı sw = 1; Core sw'yi 3,2/sn ile düşürür: takip klibin temas karesinden ileri oynar
                 KlipSec(s.vurus, s.ters, s.duvarCikisi, s.temasZ, out ad, out es, out esM); t = TemasT(ad) + (1 - s.sw) / 3.2f;
+                if (ani)
+                {   // girişte: aynı klipteyse eldeki andan, değilse temasın GirisSn gerisinden temas karesine; sonra temas karesinden akar
+                    float tm = TemasT(ad);
+                    t = giris ? (ad == girisAd ? Mathf.Lerp(Mathf.Min(girisT, tm), tm, girisU) : Mathf.Max(0, tm - Ani.GirisSn * (1 - girisU))) : Mathf.Max(tm, t - Ani.KlipGeri);
+                }
                 altIzin = s.vurus != Vurus.Servis;   // servisin bacakları servisin kendisi
                 if (s.vurus != Vurus.Servis) { kv = s.vurus; kTers = s.ters; kDuvar = s.duvarCikisi; cx = s.temasX; cy = s.temasY; cz = s.temasZ; kaymaW = Smooth(s.sw * 1.6f); }
             }
@@ -363,7 +380,9 @@ namespace PadelSmash.Game
             // topun Core temas yerinden oyuncuda ort 1,36 m, YZ'de 0,85 m uzaktaydı. Neden: VURUS_GECIS (50 ms) ve kök kaydırması
             // (KAYMA_HIZ) temas karesinde henüz %25-30'daydı; top raketten çıkıyor, raket 2-3 kare sonra geliyordu (top kendi kendine
             // kalkıyor gibi okunur). Vuruşun ilk karesinde poz ve kaydırma temasa oturur; takip klibi oradan akar.
-            if (vurusBasi) karisim = 1;
+            // 2026-12-28 (tur 5a): oyuncunun raketi uzaktayken bu, tek karelik bir ışınlanmaydı; o durumda geçiş girişin süresine yayılır.
+            if (giris) { if (onceki != null && simdi != girisAd) karisim = girisU; }
+            else if (vurusBasi || ani && Ani.TemasKare) karisim = 1;
             // ayak işinden ayak işine geçişte (chassé → kros, back → geri) sönen klip de aynı fazda yürür: bütün döngülerde faz 0 =
             // basış (karakter.py dongu), donuk eski poz ayağı sürüklemesin
             if (onceki != null && karisim < 1 && ayakEksen.ContainsKey(onceki)) oncekiT = faz * Uzunluk(onceki);
@@ -379,12 +398,18 @@ namespace PadelSmash.Game
             if (kaymaW > 0 && kv != Vurus.Yok)
             {
                 float kz, ky, ki; KlipTemas.Nokta(kv, kTers, kDuvar, cz, out kz, out ky, out ki);
+                // Temas dönüşü (tur 5a): gövde topun yanına döner ki raket topa yetişsin (geç vuruşta top yanda/arkadadır).
+                Vector3 n = Quaternion.Inverse(yon.localRotation) * (Kit.W(cx, cy, 0) - kok0);
+                DonIzle(VurusHis.TemasDonus(ky, ki, n.x, n.z) * kaymaW, giris, girisU, vurusBasi || ani && Ani.TemasKare, gdt);
+                yon.localRotation = Quaternion.Euler(0, yonTaban + donus + nisan + temasDon, 0);
                 Vector3 fark = Kit.W(cx, cy, cz) - (kok0 + yon.localRotation * new Vector3(ky, kz, ki));
                 Vector3 yat = new Vector3(fark.x, 0, fark.z); float yl = yat.magnitude; if (yl > KlipTemas.KAYMA_AZAMI) yat *= KlipTemas.KAYMA_AZAMI / yl;
                 float yuk = KlipTemas.SicrarMi(kv, cz) ? Mathf.Clamp(fark.y, 0, KlipTemas.SICRA_AZAMI) : 0;
                 hedefK = (yat + new Vector3(0, yuk, 0)) * kaymaW;
             }
-            if (vurusBasi && kv != Vurus.Yok) kayma = hedefK;
+            else { DonIzle(0, false, 1, false, gdt); yon.localRotation = Quaternion.Euler(0, yonTaban + donus + nisan + temasDon, 0); }
+            if (giris) kayma = Vector3.Lerp(girisKayma, hedefK, girisU);
+            else if ((vurusBasi || ani && Ani.TemasKare) && kv != Vurus.Yok) kayma = hedefK;
             else if (gdt > 0) kayma += (hedefK - kayma) * (1 - Mathf.Exp(-gdt * KAYMA_HIZ));
             if (kayma.sqrMagnitude < 1e-8f && hedefK == Vector3.zero) kayma = Vector3.zero;
             transform.localPosition = kok0 + kayma;
@@ -394,7 +419,7 @@ namespace PadelSmash.Game
             KalcaDon((donusAyak - donus) * bacakPay);
             AyakKilit(dt, bacakPay > .5f);
             // Tanı (ekran turu): yeni vuruşun ilk karesinde raket kafası ile topun Core vuruş anındaki yeri arasındaki uzaklık.
-            if (vurusBasi && s.vurus != Vurus.Servis && raketKafa != null && transform.parent != null)
+            if ((ani ? Ani.TemasKare : vurusBasi) && s.vurus != Vurus.Servis && raketKafa != null && transform.parent != null)
             {
                 Vector3 fk = raketKafa.position - transform.parent.TransformPoint(Kit.W(s.temasX, s.temasY, s.temasZ));
                 TemasKaydet(fk.magnitude, s.insan && !mac.ayar.insanBot);
@@ -402,12 +427,19 @@ namespace PadelSmash.Game
                 // bileşenleri ve o karedeki klip, kaydırma, dönüş. Core ölçümü (dinamik) 0,09 m diyor; hangi katmanın ayırdığını gösterir.
                 if (ayrN < AYR_N) { Vector3 l = yon.InverseTransformDirection(fk); var ci = System.Globalization.CultureInfo.InvariantCulture;
                     ayr[ayrN++] = s.vurus + " " + simdi + " yan " + l.x.ToString("0.00", ci) + " yuk " + l.y.ToString("0.00", ci) + " ileri " + l.z.ToString("0.00", ci)
-                        + " kayma " + kayma.magnitude.ToString("0.00", ci) + " donus " + donus.ToString("0", ci) + " nisan " + nisan.ToString("0", ci)
+                        + " kayma " + kayma.magnitude.ToString("0.00", ci) + " donus " + donus.ToString("0", ci) + " nisan " + nisan.ToString("0", ci) + " temasdon " + temasDon.ToString("0", ci)
                         + " temasZ " + s.temasZ.ToString("0.00", ci) + " govde_top " + Mathf.Sqrt((s.temasX - s.x) * (s.temasX - s.x) + (s.temasY - s.y) * (s.temasY - s.y)).ToString("0.00", ci)
                         + (s.insan && !mac.ayar.insanBot ? " oyuncu" : " yz"); }
             }
             BasTakip(mac, s, gdt >= 0 ? gdt : dt);
             sonSw = s.sw;
+        }
+
+        void DonIzle(float hedef, bool giris, float u, bool otur, float gdt)
+        {
+            if (giris) temasDon = Mathf.Lerp(girisDon, hedef, u);
+            else if (otur) temasDon = hedef;
+            else if (gdt > 0) { temasDon += (hedef - temasDon) * (1 - Mathf.Exp(-gdt * NISAN_HIZ * .5f)); if (hedef == 0 && Mathf.Abs(temasDon) < .05f) temasDon = 0; }
         }
 
         // Baş topu izler (2026-12-13, tenis SporcuView.BasTakip 2026-12-13'ün padel karşılığı; yasin: "hareketler ... tenis ve padele

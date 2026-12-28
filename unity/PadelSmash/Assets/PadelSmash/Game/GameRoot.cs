@@ -77,7 +77,7 @@ namespace PadelSmash.Game
             TemaKur(Tur ? 0 : Ilerleme.BasamakKort(ilerleme.basamak)); topV = TopView.Build(transform); sfx = Sfx.Build(transform);
             his = His.Build(transform, sfx, cam, topV); kamera = Kamera.Build(cam);
             // Göstergeler (2026-12-10, yasin "top perspektifi", "tam ne zaman vurmalıyım"): iniş halkası, vuruş halkası, hale, ok.
-            topV.Kam = cam; gosterge = Gosterge.Build(transform, this, cam, topV, his);
+            topV.Kam = cam; topV.Ani = temasAni; gosterge = Gosterge.Build(transform, this, cam, topV, his);
             if (EkranTuru.Dizin() != null)
             {   // Yalnız CI (-bsekran <klasör>). xvfb'de pencere odak almaz ve ekran 0 Hz'dir: arka planda çalışma ve dikey
                 // eşitleme kapalı olmazsa oyuncu ilk karede bekler (PR 1 ilk koşusu: tur başladı, hiç kare çekilmedi).
@@ -97,6 +97,9 @@ namespace PadelSmash.Game
         // Kort teması (2026-12-10, yasin: "Farklı zemin kortlar bulunsun"). Zemin, cam, çevre ve ışık birlikte değişir; kort
         // ölçüsü ve top fiziği aynıdır (padelde zemin halıdır, renk ve çevre değişir). 2026-12-10: tema kariyer basamağından
         // (menü), PlayerPrefs'e yazılmaz. Kurulum yalnız maç arasında çağrılır (zemin dokusu üretimi onlarca ms, ralliye düşmesin).
+        readonly TemasAni temasAni = new TemasAni(); bool temasIlk;   // tur 5a: raket–top temasının tek saati
+        public bool KocAcik { get { return kocT > 0 && kocYazi != null; } }
+        public TemasAni TemasSaati { get { return temasAni; } }
         Light sun; Transform kortKok, cevreKok;
         public void TemaKur(int i)
         {
@@ -117,14 +120,14 @@ namespace PadelSmash.Game
         public void YeniMac(MacAyar ayar) { ozet.Sifirla(); denemeId = -1; denemeSet = null; MacKur(ayar); Durum = EkranDurum.Mac; sonucT = -1; SahneCik(); }
         void MacKur(MacAyar ayar)
         {
-            mac = new Mac(ayar);
+            mac = new Mac(ayar); temasAni.Bitir(); if (his != null) his.TemasBirak();
             Color biz = Kit.Hex("#0b1630"), onlar = Kit.Hex("#e4572e");   // 2026-12-11 konsept: bizim takım lacivert forma (limon şerit), rakip mercan (kırık beyaz şerit)
             for (int i = 0; i < 4; i++)
             {
                 if (sporcuV[i] != null) { sporcuV[i].gameObject.SetActive(false); Destroy(sporcuV[i].gameObject); }
                 sporcuV[i] = i == 0 ? OyuncuKur() : SporcuView.Build(transform, mac.s[i], i < 2 ? biz : onlar);
             }
-            mesaj = ""; KadrajKur();
+            sporcuV[0].Ani = temasAni; mesaj = ""; KadrajKur();
         }
 
         // Oyuncunun görünümü giydiklerinden (Ilerleme): saç anahtarı, forma, raket, aksesuar (kafa bandı / bileklik) rengi.
@@ -145,7 +148,7 @@ namespace PadelSmash.Game
         {
             if (mac == null) return;
             if (sporcuV[0] != null) { sporcuV[0].gameObject.SetActive(false); Destroy(sporcuV[0].gameObject); }
-            sporcuV[0] = OyuncuKur(); sporcuV[0].Ciz(mac, 0, 0);
+            sporcuV[0] = OyuncuKur(); sporcuV[0].Ani = temasAni; sporcuV[0].Ciz(mac, 0, 0);
         }
 
         // "Oyna": kariyer maçı. Basamağın rakip/ortak becerisi ve yetenek bonusları maç ayarına, kort basamağın teması.
@@ -250,7 +253,8 @@ namespace PadelSmash.Game
                 float sdt = dt * his.ZamanOlcegi * OgrZaman;   // OgrZaman: öğreticinin 1. adımında ek ağır çekim, yoksa 1
                 mac.Guncelle(sdt);
                 if (!OgreticiAcik && !mac.ayar.insanBot) ozet.Isle(mac);   // görev sayımı yalnız oyuncunun gerçek maçında
-                Olaylar(); KocDenetle();
+                temasIlk = false; Olaylar(); KocDenetle();
+                temasAni.Ilerle(dt, sdt, mac.saat, temasIlk); his.TemasIlerle(temasAni);   // tur 5a: top, sporcu ve his tek saatten
                 if (OgreticiAcik) OgreticiGuncelle(dt);
                 topV.Ciz(mac.CizTop); gosterge.Ciz(mac);
                 // gercekDt (2026-12-11): vuruş klibine geçiş gerçek zamanla ilerler; duraklama (sdt = 0) temas pozunu dondurur ama
@@ -305,6 +309,8 @@ namespace PadelSmash.Game
         public Vector2 TopEkran() { var p = cam.WorldToScreenPoint(Kit.W(mac.top.x, mac.top.y, mac.top.z)); return new Vector2(p.x, p.y); }
         // Video kaydı (2026-12-12, EkranTuru.VideoKayit): çizilen topun dünya yeri (TopView alt adım ara değeri + 4,2× çizim
         // yükseltmesi Core yerinden farklı olabilir), ekran izdüşümü, His zaman ölçeği ve olay gözlemcisi. Oyunda TurOlay hep null.
+        // Video kaydı (tur 5a): son vuranın çizilen raket kafası ile çizilen topun merkezi arası (m).
+        public float RaketTop(Vector3 topYer) { var v = temasAni.Kim >= 0 ? sporcuV[temasAni.Kim] : null; return v != null ? v.RaketUzakligi(topYer) : -1; }
         public Vector3 TopCizilen { get { return topV != null ? topV.CizilenYer : Vector3.zero; } }
         public Vector3 EkranNokta(Vector3 dunya) { return cam.WorldToScreenPoint(dunya); }
         public float HisZamanOlcegi { get { return his != null ? his.ZamanOlcegi : 1f; } }
@@ -444,11 +450,15 @@ namespace PadelSmash.Game
                         var sv = mac.s[e.kim];
                         if (OgreticiAcik) OgrVurus(e);
                         if (e.kim == 0 && olcBekle && e.vurus != Vurus.Servis) { olcBekle = false; TaniTemasKare = Time.frameCount - komitKare; TaniOlcum++; }
-                        if (sv.insan) his.Zamanlama(e.jest != Jest.Yok ? e.kalite : e.isabet == Isabet.TamOrta ? 1f : e.isabet == Isabet.Iyi ? .5f : 0f);   // Vurus'tan ÖNCE: perde ve titreşim ona göre
-                        his.Vurus(e.vurus, sv.ters, sv.duvarCikisi, e.a, Kit.W(e.x, e.y, e.z), sv.insan);
+                        // Temas anı (tur 5a, Core/VurusHis.cs): raket uzaktaysa önce topa girer; ses, titreşim ve halka raketin vardığı
+                        // karede (TemasIlerle). Servis ve bot maçı girişsiz: orada raket zaten temasa geri sayıyor.
+                        Vector3 ty = Kit.W(e.x, e.y, e.z); bool girer = sv.insan && !mac.ayar.insanBot && e.vurus != Vurus.Servis && sporcuV[e.kim] != null;
+                        temasAni.Basla(e.kim, girer ? VurusHis.Giris(sporcuV[e.kim].RaketUzakligi(ty)) : 0, e.x, e.y, e.z, mac.saat - Mathf.Max(0, (1 - sv.sw) / 3.2f)); temasIlk = true;
+                        his.Vurus(e.vurus, sv.ters, sv.duvarCikisi, e.a, ty, Kit.W(mac.top.vx, mac.top.vy, mac.top.vz), sv.insan,
+                            sv.insan && e.jest != Jest.Yok ? VurusHis.Sinif(e.isabet) : VurusSinif.Temiz, e.kalite, e.guc);
                         if (e.kim == 0 && sv.insan && !OgreticiAcik && !mac.ayar.insanBot) { gosterge.VurusBildir(e.vurus, e.kesik, e.jest); KocVurus(e); }
                         // Güç vuruşu (üç tam zamanlamadan sonraki vuruş): kısa yazı + sarsıntı; ses/titreşim His'in sert vuruş kanalından.
-                        if (e.guc) { Mesaj("Güç vuruşu!", .7f); kamera.Sars(.5f); topV.GucIz(); }
+                        if (e.guc) { Mesaj("Güç vuruşu!", .7f); kamera.Sars(.5f); }
                         // Ralli eşikleri (2026-12-13, arcade): 10, 15, 20, sonra her 10 vuruşta bir kısa yazı. Başka yazı varken
                         // ezmez, o eşik geçilir (sayı sonucu ve güç vuruşu önce gelir). Dize yalnız eşikte kurulur (seyrek).
                         if (mac.faz == Faz.Ralli && mac.ralliVurus >= ralliHedef)
