@@ -25,7 +25,7 @@ kendi yapısına (çiftler, cam, ortak) ve `docs/tasarim_rehberi.md`'ye göre ye
 | 6 | Kritik sayı gerilimi: altın puan, set ve maç puanı | Rozet yazıyor ama hissettirmiyor | 5e |
 | 7 | Adlı rakip çiftler ve aralarındaki geçmiş | Rövanşın anlamı olsun | 5c, 5d |
 | 8 | Yenilgi serisinde açıkça söylenen kolaylık | Gizli yardım yok | 5d |
-| 9 | Gerçek kayıt sesler (lisansı açık depoya uygun) | Sentez vuruş sesi en zayıf kanal | |
+| 9 | Gerçek kayıt sesler (lisansı açık depoya uygun) | Sentez vuruş sesi en zayıf kanal | aranıyor (aşağıda) |
 | 10 | Tempo 0,71 → 0,80 vuruş/sn | `core_test -- gercek` ile ölçülerek | |
 | 11 | Kort kenarı seyircisi | Atmosfer; kare hızı izin verirse | |
 
@@ -99,3 +99,9 @@ Aynı koşuda 37 yenilginin 37'sinde bir neden belirgin. Cihazda denenmedi.
   geçer; vuruş anı ağırlaşır. Görünen pozlar kaydedilir, benzetim yeniden koşmaz (`Game/Tekrar.cs`).
 - Kritik sayı (altın, maç ve set puanı): sayı bitince zaman ,55 sn ağırlaşır. Altın ve maç puanında servisi oyuncu beklerken elde
   hafif kalp atışı (en çok dört). Hareketi azalt: tekrar ve ağırlaşma yok.
+
+## Gerçek sesler: arama notu (2026-12-28)
+
+Freesound'da gerçek padel raketi arandı. 345759 ("Padel" practice, Refrain, CC0, kapalı salonda Zoom H4n) tek uygun kaynak, ama salon
+çok yankılı: 20 vuruşun hiçbiri 200 ms içinde sönmüyor (orta bant düşüşü en çok 4 dB), yakın raket sesi olarak kullanılamaz. 813413 ve
+816833 (CC0) kimin çektiğini yazmıyor, 764845 ticari olmayan lisanslı. Temiz kayıt bulunana kadar raket sesi olduğu gibi kalır.
