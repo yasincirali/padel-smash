@@ -55,3 +55,7 @@ Değişen (`Core/VurusHis.cs`, tek saat `TemasAni`; Core maçı değişmedi):
 | Raket–top, geç vuruş (geometrik ızgara) | 1,82 → 1,23 m |
 
 Cihazda denenmedi.
+
+Ekran turunda görülen eski hata (r74, r75): vuruş halkası, parlama, zemin tozu, sekme izi ve cam dalgası hiç çizilmiyordu.
+Renk MaterialPropertyBlock ile veriliyordu; Sprites/Default'ta böyle çizilen parça görünmüyor. Her parça kendi malzemesine yazar.
+Telefonda da görünmüyor muydu bilinmiyor (denenmedi).

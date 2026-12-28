@@ -4,8 +4,8 @@
 // VurusImza tablosu. Yalnız sunum: topun yörüngesine dokunulmaz; tek etkisi ZamanOlcegi'dir (vuruş duraklaması), GameRoot onu
 // simülasyon dt'siyle çarpar. Duraklama Core'un zamanını durdurur, fiziği değiştirmez (aynı adımlar, sonra).
 // Kurallar (yasin): performans/takılma yok, karede bellek ayırma yok, her şey kodda. Build tüm klipleri, havuzları, dokuları
-// hazırlar ve alanlarda tutar (UnloadUnusedAssets düşürmesin); temas anında yalnız havuzdaki nesne açılır, MaterialPropertyBlock
-// ile renk atanır. Havuzlar sabit dizi, en eski parça üstüne yazılır (aynı anda yaşayan parça sayısı küçük).
+// hazırlar ve alanlarda tutar (UnloadUnusedAssets düşürmesin); temas anında yalnız havuzdaki nesne açılır, rengi kendi
+// malzemesine yazılır (2026-12-28: MaterialPropertyBlock ile Sprites/Default hiç çizilmiyordu, ekran turunda halka, toz, iz yoktu). Havuzlar sabit dizi, en eski parça üstüne yazılır (aynı anda yaşayan parça sayısı küçük).
 // Hareketi azalt (PlayerPrefs padel_hareket_azalt = 1): vuruş duraklaması, kamera sarsıntısı, genişleyen halkalar ve ışınlar yok;
 // parlamalar küçük, ez-uzat yarım. Ses ve titreşim aynen kalır (Birdie 10 Kas: hareketi azalt görsel hareket içindir).
 // Titreşim temas başına en çok bir çağrı: bir karede gelen istekler toplanır, en güçlüsü Guncelle'de bir kez çalınır
@@ -53,17 +53,15 @@ namespace PadelSmash.Game
         enum Kip : byte { Bos, Halka, Parlama, Toz, Iz, CamDalga, Tel, Isin }
         class Parca
         {
-            public Transform t; public Renderer r; public Kip kip; public float yas, sure, gecikme, b0, b1, a0; public Color renk; public Vector3 yer, yon;
+            public Transform t; public Renderer r; public Material m; public Kip kip; public float yas, sure, gecikme, b0, b1, a0; public Color renk; public Vector3 yer, yon;
         }
         Parca[] halkaH, radyalH, telH, isinH; int halkaI, radyalI, telI, isinI;
         Material halkaM, radyalM, telM, isinM; Texture2D halkaTex, radyalTex, telTex, isinTex;
-        MaterialPropertyBlock mpb; static readonly int RENK = Shader.PropertyToID("_Color");
 
         public static His Build(Transform kok, Sfx sfx, Camera cam, TopView top = null)
         {
             var g = new GameObject("his"); g.transform.SetParent(kok, false); var h = g.AddComponent<His>();
             h.sfx = sfx; h.cam = cam; h.top = top != null ? top : kok.GetComponentInChildren<TopView>();
-            h.mpb = new MaterialPropertyBlock();
             h.halkaTex = HalkaTex(); h.radyalTex = Kit.RadialTex(); h.telTex = Kit.TelTex(); h.isinTex = IsinTex();
             h.halkaM = Kit.Clear(Color.white, h.halkaTex); h.radyalM = Kit.Clear(Color.white, h.radyalTex);
             h.telM = Kit.Clear(Color.white, h.telTex); h.telM.mainTextureScale = new Vector2(5, 5); h.isinM = Kit.Clear(Color.white, h.isinTex);
@@ -78,9 +76,9 @@ namespace PadelSmash.Game
             var dizi = new Parca[n];
             for (int i = 0; i < n; i++)
             {
-                var g = Kit.Prim(PrimitiveType.Quad, ad, transform, Vector3.zero, Vector3.one, m);
+                var pm = i == 0 ? m : new Material(m); var g = Kit.Prim(PrimitiveType.Quad, ad, transform, Vector3.zero, Vector3.one, pm);
                 var r = g.GetComponent<Renderer>(); r.enabled = false; r.receiveShadows = false;
-                dizi[i] = new Parca { t = g.transform, r = r };
+                dizi[i] = new Parca { t = g.transform, r = r, m = pm };
             }
             return dizi;
         }
@@ -348,7 +346,7 @@ namespace PadelSmash.Game
                 }
                 if (p.kip == Kip.Halka || (p.kip == Kip.Parlama && p.yon == Vector3.zero)) p.t.rotation = bb;   // kameraya dönük olanlar
                 if (p.kip != Kip.Isin) p.t.localScale = new Vector3(s, s, 1);
-                var c = p.renk; c.a = a; mpb.SetColor(RENK, c); p.r.SetPropertyBlock(mpb);
+                var c = p.renk; c.a = a; p.m.color = c;
             }
         }
 
@@ -361,7 +359,7 @@ namespace PadelSmash.Game
             p.kip = kip; p.yer = yer; p.renk = renk; p.b0 = b0; p.b1 = b1; p.a0 = a0; p.sure = sure; p.yas = 0; p.gecikme = gecikme; p.yon = yon;
             p.t.localPosition = yer; p.t.localScale = new Vector3(b0, b0, 1);
             p.r.enabled = gecikme <= 0;
-            var c = renk; c.a = gecikme > 0 ? 0 : a0; mpb.SetColor(RENK, c); p.r.SetPropertyBlock(mpb);
+            var c = renk; c.a = gecikme > 0 ? 0 : a0; p.m.color = c;
         }
 
         // Kameraya dönük genişleyen halka (vuruş).
