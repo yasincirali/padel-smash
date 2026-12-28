@@ -10,7 +10,7 @@ namespace PadelSmash.Core
         public const int EN_COK = 2;                 // maç başına
         public const int UZUN = 14;                  // vuruş
         public const float SON = .7f;                // sayıdan sonra kaydedilen (oyun sn): son sekme görünsün
-        public const float ONCE = 1.25f;             // son vuruştan önce gösterilen (oyun sn)
+        public const float ONCE = 1f;             // son vuruştan önce gösterilen (oyun sn)
         public const float HIZ = .6f, HIZ_TEMAS = .28f;   // oynatma hızı; vuruş anının çevresinde
         public const float EN_UZUN = 3.6f;           // gerçek sn tavanı
 
