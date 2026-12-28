@@ -152,7 +152,7 @@ namespace PadelSmash.Game
         public void YeniMac(MacAyar ayar) { ozet.Sifirla(); denemeId = -1; denemeSet = null; MacKur(ayar); Durum = EkranDurum.Mac; sonucT = -1; SahneCik(); }
         void MacKur(MacAyar ayar)
         {
-            FilmKapat(); sahneCift = false; SeyirciKur(); mac = new Mac(ayar); temasAni.Bitir(); if (his != null) his.TemasBirak();
+            if (gosterge != null) gosterge.YaziSil(); FilmKapat(); sahneCift = false; SeyirciKur(); mac = new Mac(ayar); temasAni.Bitir(); if (his != null) his.TemasBirak();
             Color biz = Kit.Hex("#0b1630"), onlar = Kit.Hex("#e4572e");   // 2026-12-11 konsept: bizim takım lacivert forma (limon şerit), rakip mercan (kırık beyaz şerit)
             for (int i = 0; i < 4; i++)
             {
