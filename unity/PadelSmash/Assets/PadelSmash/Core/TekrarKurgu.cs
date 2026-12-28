@@ -24,13 +24,24 @@ namespace PadelSmash.Core
         // Oynatma hızı: t − temas farkına göre (oyun sn).
         public static float Hiz(float fark) { float u = Math.Min(1, Math.Abs(fark) / .22f); u = u * u * (3 - 2 * u); return HIZ_TEMAS + (HIZ - HIZ_TEMAS) * u; }
 
-        // Kamera: vuranın arkasında ve kortun ortasına bakan yanında, omuz hizasının üstünde: vuruş yakın, topun gittiği yer uzakta. Arka
-        // camın önünde ve kort içinde kalır. (hx, hz): vuranın yeri, Unity dünyası.
-        public static void Kamera(float hx, float hz, out float x, out float y, out float z)
+        // Kamera: vuranın arkasında ve YÜKSEKTE, topun gittiği doğrunun üstünde (yayın açısı). Dik ekranda yatay görüş dar (~30°): kamera
+        // yolun üstünde durunca vuran altta, top yukarı doğru uzaklaşırken ikisi birlikte ekranda kalır. (r77: omuz hizasındaki yakın kamera
+        // vuranın kafasıyla doluyor, topu göğe bakarak kaçırıyordu.) (hx, hz): vuranın yeri; (tx, tz): topun temastan YOL sn sonraki yeri.
+        public const float YOL = .45f, FOV = 58f, GERI = 6.4f, YUK = 4.9f;
+        public static void Kamera(float hx, float hz, float tx, float tz, out float x, out float y, out float z)
         {
-            float yan = hx > 0 ? -1 : 1; z = Math.Max(-9.55f, hz - 3.1f); float kalan = hz - z;   // dipte vuruyorsa kamera yana açılır
-            float ac = 1.15f + Math.Max(0, 3.1f - kalan) * .75f; x = Math.Max(-4.4f, Math.Min(4.4f, hx + yan * ac)); y = 2.15f;
+            float dx = tx - hx, dz = Math.Max(.35f, tz - hz), L = (float)Math.Sqrt(dx * dx + dz * dz); dx /= L; dz /= L;
+            if (dx > .55f || dx < -.55f) { dx = dx > 0 ? .55f : -.55f; dz = .835f; }
+            x = Math.Max(-4.5f, Math.Min(4.5f, hx - dx * GERI)); z = Math.Max(-12.2f, hz - dz * GERI); y = YUK;
         }
+        // Bakış: temastan önce vuranla top arası, sonra top; vuran çerçevede kalabildiği sürece pay ona da ayrılır.
+        // (hx, hz): vuran; (tx, ty, tz): top (ty yükseklik); fark: temasa göre oyun sn.
+        public static void Bakis(float hx, float hz, float tx, float ty, float tz, float fark, out float x, out float y, out float z)
+        {
+            float w = Math.Max(0, Math.Min(1, (fark + .05f) / .5f)); w = w * w * (3 - 2 * w); float pay = .55f - .4f * w;
+            ty = Math.Max(.3f, Math.Min(3.4f, ty)); x = tx + (hx - tx) * pay; y = ty + (1.1f - ty) * pay; z = tz + (hz - tz) * pay;
+        }
+        public const float BAKIS_HIZ = 9f;   // bakış yumuşatması (1/sn, gerçek)
 
         // Kritik sayı (altın puan, maç ve set puanı): sayı bittiği an zaman kısa süre ağırlaşır. t: sayıdan beri gerçek sn.
         public const float AGIR = .4f, AGIR_SN = .55f;

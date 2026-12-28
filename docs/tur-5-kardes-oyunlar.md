@@ -103,6 +103,8 @@ Aynı koşuda 37 yenilginin 37'sinde bir neden belirgin. Cihazda denenmedi.
   geçer; vuruş anı ağırlaşır. Görünen pozlar kaydedilir, benzetim yeniden koşmaz (`Game/Tekrar.cs`).
 - Kritik sayı (altın, maç ve set puanı): sayı bitince zaman ,55 sn ağırlaşır. Altın ve maç puanında servisi oyuncu beklerken elde
   hafif kalp atışı (en çok dört). Hareketi azalt: tekrar ve ağırlaşma yok.
+- Tekrar kamerası topun gittiği doğrunun arkasında ve yüksekte durur. İlk hâli (r77) omuz hizasındaydı: ekran vuranın kafasıyla doluyor,
+  top göğe bakarken kaçıyordu. `core_test -- tekrar`: top karelerin %97'sinde ekranda, temas çevresinde vuranla birlikte %100.
 
 ## Gerçek sesler: arama notu (2026-12-28)
 
