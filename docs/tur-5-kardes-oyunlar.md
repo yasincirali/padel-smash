@@ -21,8 +21,8 @@ kendi yapısına (çiftler, cam, ortak) ve `docs/tasarim_rehberi.md`'ye göre ye
 | 2 | Maç sonu sahnesi: kazanan çift birlikte sevinir; sonra kart | Maçın duygusu burada bitiyor, şimdi kesmeyle bitiyor | 5b |
 | 3 | Sonuç kartı: yenilginin bir nedeni ve bir çaresi, rövanş ana yol | Birdie araştırmasının ilk sıraları | 5d |
 | 4 | Menüye ve maça sinematik giriş: kort süzülmesi, rakip çiftin tanıtımı, oyun kamerasına iniş | Her maçta görülür; kısa ve atlanır | 5c |
-| 5 | Anında tekrar: camdan çıkış, x3/x4, uzun ralli | Padelin en gösterişli anları | |
-| 6 | Kritik sayı gerilimi: altın puan, set ve maç puanı | Rozet yazıyor ama hissettirmiyor | |
+| 5 | Anında tekrar: camdan çıkış, x3/x4, uzun ralli | Padelin en gösterişli anları | 5e |
+| 6 | Kritik sayı gerilimi: altın puan, set ve maç puanı | Rozet yazıyor ama hissettirmiyor | 5e |
 | 7 | Adlı rakip çiftler ve aralarındaki geçmiş | Rövanşın anlamı olsun | 5c, 5d |
 | 8 | Yenilgi serisinde açıkça söylenen kolaylık | Gizli yardım yok | 5d |
 | 9 | Gerçek kayıt sesler (lisansı açık depoya uygun) | Sentez vuruş sesi en zayıf kanal | |
@@ -92,3 +92,10 @@ en az 1 m uzakta. Ekran turu `film.mp4` üretir. Cihazda denenmedi.
 | 3 yenilgi sonrası | %72 |
 
 Aynı koşuda 37 yenilginin 37'sinde bir neden belirgin. Cihazda denenmedi.
+
+## 5e: anında tekrar ve kritik sayı
+
+- Tekrar yalnız oyuncunun kendi kazandığı sayıda: camdan çıkış, x3 / x4, bajada ya da 14+ vuruşluk ralli. Maçta en çok iki; dokununca
+  geçer; vuruş anı ağırlaşır. Görünen pozlar kaydedilir, benzetim yeniden koşmaz (`Game/Tekrar.cs`).
+- Kritik sayı (altın, maç ve set puanı): sayı bitince zaman ,55 sn ağırlaşır. Altın ve maç puanında servisi oyuncu beklerken elde
+  hafif kalp atışı (en çok dört). Hareketi azalt: tekrar ve ağırlaşma yok.

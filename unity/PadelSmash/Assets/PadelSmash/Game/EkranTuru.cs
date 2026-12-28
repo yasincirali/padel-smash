@@ -289,6 +289,10 @@ namespace PadelSmash.Game
             root.YeniMac(new MacAyar { tohum = 4240u }); root.TurGiris();
             for (int i = 0, son = 0; i < 180 && son < 20; i++) { yield return new WaitForEndOfFrame(); FilmKare(tex, fd, no++); if (!root.FilmAcik) son++; }
             rap.AppendLine("film giris kare " + no);
+            // tur 5e: tekrar (ralliden son saniyeler), perdeyle girip çıkışı dahil
+            root.YeniMac(new MacAyar { tohum = 4241u, insanBot = true }); for (int i = 0; i < 40 * FILM_FPS && !(root.Mac.faz == Faz.Ralli && root.Mac.ralliVurus >= 4 && root.Mac.SonVuran == 0 && root.Mac.s[0].sw > 0 && root.Mac.s[0].sw < .1f); i++) yield return null;
+            root.TurTekrar(); for (int i = 0, son = 0; i < 180 && son < 15; i++) { yield return new WaitForEndOfFrame(); FilmKare(tex, fd, no++); if (!root.TekrarAcik) son++; }
+            rap.AppendLine("film tekrar kare " + no);
             for (int k = 0; k < 2; k++)
             {
                 root.TurIlerleme(Ilerleme.Yukle(TUR_IL)); root.TemaKur(0); root.EgimKur(46f);
