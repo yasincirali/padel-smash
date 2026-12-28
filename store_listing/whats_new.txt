@@ -6,6 +6,10 @@ Bu sürümde ne denemeli:
 3. Vuruşun adı ve zamanlaması artık oyuncunun ayaklarının altında, raketi ve topu kapatmıyor.
 4. Geç kaldığın topta oyuncu gövdesini topa çeviriyor: hareket doğal duruyor mu?
 5. Maç bitince yeni sahne: kazanınca çift raketlerini tokuşturup seviniyor, kaybedince önce rakip çift görünüyor. Ekrana dokununca sahne geçiliyor.
+6. Oyun açılınca kamera kortun üstünden süzülüp oyuncuna iniyor. Maça girerken rakip çift adıyla tanıtılıyor, sonra kamera arkandan yükselip oyuna geçiyor.
+7. Kaybedince kart sayıların en çok nereden gittiğini ve ne deneyeceğini söylüyor. Rövanş düğmesi aynı çifti geri getiriyor. Aynı çifte üst üste iki kez yenilirsen rakip biraz daha sakin oynuyor ve bu ekranda yazıyor.
+8. Camdan çıkışla, x3 ya da x4 ile, bajada ile ya da çok uzun bir ralliyle kazandığın sayı kısa bir tekrarla gösteriliyor. Maçta en çok iki kez, dokununca geçiliyor.
+9. Altın puan ve maç puanında servisi sen atacaksan telefon hafifçe kalp gibi atıyor.
 
 Önceki sürüm: Yirmi birinci deneme sürümü. son tur oynanış ayarlarının üstüne vuruş rehberi ve arcade katmanı eklendi. Aşağıdakiler önceki sürümlerden.
 

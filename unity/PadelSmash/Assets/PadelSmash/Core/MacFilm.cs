@@ -3,6 +3,8 @@
 //   Kazan : son top geniş planda biter (ağırlaşarak) → KESME → çift birbirine yürür, raketlerini tokuşturur (padelin selamı), kollar
 //           havada zıplar → kesme yok, kamera aynı çekimden kart pozuna kayar.
 //   Kaybet: son top → KESME → rakip çift sevinir (kısa) → KESME → bizim çift başı önde → kart.
+//   Giris : (tur 5c) rakip çift file önünde raketlerini tokuşturur, adları yazılır → KESME → kamera bizim çiftin arkasından yükselip
+//           oyun kadrajına KESMESİZ oturur, servis hazır. GirisKisa (aynı çiftle yeniden): yalnız yükseliş.
 // Kurallar: yakına kayarak değil kesmeyle geçilir; yaklaşma kesmeden sonra yavaştır. Kamera hep file tarafındadır (çiftler fileye
 // bakar, arkada kendi camları), file düzlemine 1 m'den yaklaşmaz. Dokununca kart gelir. Hareketi azalt: kesmeler kalır, yaklaşma ve
 // zıplama yok. Sporcu yerleri yalnız sunumdur (maç bitmiştir). Saf matematik: core_test "film" kadrajı dört ekran oranında sınar.
@@ -11,8 +13,8 @@ using System;
 
 namespace PadelSmash.Core
 {
-    public enum FilmTur { Yok, Kazan, Kaybet }
-    public enum FilmPlan { Genel, Cift, Rakip, Teselli }
+    public enum FilmTur { Yok, Kazan, Kaybet, Giris, GirisKisa }
+    public enum FilmPlan { Genel, Cift, Rakip, Teselli, Tanit, Inis }
 
     public struct FilmSporcu
     {
@@ -26,21 +28,24 @@ namespace PadelSmash.Core
     {
         public const float KES = .7f, AGIR = .4f;                 // son topun geniş planı (gerçek sn) ve o sıradaki oyun hızı
         public const float KAZAN_SN = KES + 3.1f, RAKIP_SN = 1.35f, KAYBET_SN = KES + RAKIP_SN + 1.45f;
+        public const float TANIT_SN = 1.9f, INIS_SN = 1.25f, TANIT_TOKUS = .75f;
         public const float TOKUS_AN = .85f, TOKUS_Y = 1.27f, TOKUS_ON = .62f; // raketlerin değdiği an (sn), yükseklik ve çiftin önü (m): göğüs hizasında, yüzleri örtmez
         public const float TOKUS_ARA = 1.2f, TOKUS_AYRIK = .13f; // o an çiftin arası; raket merkezinin buluşma noktasından payı (iç içe geçmesinler)
         const float YON_SOL = 20, YON_SAG = -50;                  // tokuşta eşine dönüş. r76'da raketler yüzlerin, r80'de kollar eşin yüzünün önünden geçiyordu
         public const float ARA_ACIK = 1.8f, ARA = 1.2f;           // çiftin arası: başta, buluşunca (m)
         const float FILE_PAY = 1f, BOY = 3.1f, D2R = (float)(Math.PI / 180);
 
-        public static float Sure(FilmTur t) { return t == FilmTur.Kazan ? KAZAN_SN : t == FilmTur.Kaybet ? KAYBET_SN : 0; }
+        public static float Sure(FilmTur t) { return t == FilmTur.Kazan ? KAZAN_SN : t == FilmTur.Kaybet ? KAYBET_SN : t == FilmTur.Giris ? TANIT_SN + INIS_SN : t == FilmTur.GirisKisa ? INIS_SN : 0; }
+        public static bool GirisMi(FilmTur t) { return t == FilmTur.Giris || t == FilmTur.GirisKisa; }
         public static FilmPlan Plan(FilmTur t, float s)
         {
+            if (GirisMi(t)) return t == FilmTur.Giris && s < TANIT_SN ? FilmPlan.Tanit : FilmPlan.Inis;
             if (t == FilmTur.Yok || s < KES) return FilmPlan.Genel;
             if (t == FilmTur.Kazan) return FilmPlan.Cift;
             return s < KES + RAKIP_SN ? FilmPlan.Rakip : FilmPlan.Teselli;
         }
         // Planın taraf işareti: +1 bizim yarı (z < 0, fileye +z bakar), −1 rakip yarı.
-        public static int Yari(FilmPlan p) { return p == FilmPlan.Rakip ? -1 : 1; }
+        public static int Yari(FilmPlan p) { return p == FilmPlan.Rakip || p == FilmPlan.Tanit ? -1 : 1; }
 
         static float Yumus(float u) { u = u < 0 ? 0 : u > 1 ? 1 : u; return u * u * (3 - 2 * u); }
         static float Ara2(float a, float b, float u) { return a + (b - a) * u; }
@@ -73,6 +78,9 @@ namespace PadelSmash.Core
                     o.yon = solda ? 14 : -14; o.kollar = Yumus((t + .1f) / .3f);
                     if (!azalt) o.zipla = Zip(t, solda ? .22f : .34f, .46f, .24f) + Zip(t, solda ? .78f : .9f, .42f, .18f);
                     break;
+                case FilmPlan.Tanit:
+                    ara = Ara2(TOKUS_ARA, 1.25f, Yumus((t - 1f) / .4f)); o.tokus = Bant(t, .3f, TANIT_TOKUS, .95f, 1.3f);
+                    o.yon = (solda ? YON_SOL : YON_SAG) * Bant(t, .1f, .6f, 1f, 1.4f) + (solda ? 12 : -12) * Yumus((t - 1f) / .4f); break;
                 case FilmPlan.Teselli:
                     ara = 1.35f; o.yon = solda ? 10 : -34; o.bas = 1; break;
             }
@@ -88,6 +96,7 @@ namespace PadelSmash.Core
             int f = Yari(p); float en0, en1, az0, az1, yuk, boy = BOY, sure;
             switch (p)
             {
+                case FilmPlan.Tanit: en0 = 2.75f; en1 = 2.45f; az0 = 15; az1 = 3; yuk = 1.15f; sure = TANIT_SN; break;
                 case FilmPlan.Rakip: en0 = 2.75f; en1 = 2.6f; az0 = 10; az1 = 5; yuk = 1.15f; sure = RAKIP_SN; break;
                 case FilmPlan.Teselli: en0 = 2.75f; en1 = 2.55f; az0 = -12; az1 = -7; yuk = 1.75f; sure = 1.45f; boy = 2.4f; break;
                 default: en0 = 2.9f; en1 = 2.6f; az0 = -16; az1 = 7; yuk = 1.05f; sure = 3.1f; break;
@@ -99,6 +108,14 @@ namespace PadelSmash.Core
             // Ufuk düz kalsın diye bakış neredeyse yatay; ayaklar kadrajın altından `alt` payında dursun diye bakış yüksekliği çözülür.
             k.bx = cx; k.bz = cz; k.by = gor * (.5f - alt); k.fov = 2 * (float)Math.Atan(gor / 2 / Math.Sqrt(d * d + (k.by - yuk) * (k.by - yuk))) / D2R;
             return k;
+        }
+
+        // Yükseliş (Inis): u 0..1 zaman oranı; yük ve geri: kameranın başlangıç → oyun kadrajı yolundaki payları. Önce yükselir, sonra
+        // geri çekilir ki arka camın içinden geçmesin (cam ve tel 4 m); iki uçta hız sıfır, oyun kamerası sıçramadan devralır.
+        public const float INIS_X = 0f, INIS_Y = 2.35f, INIS_Z = -9.35f, INIS_BY = 1.1f, INIS_BZ = 5f, INIS_FOV = 52f;
+        public static void Inis(float u, out float yuk, out float geri, out float bak)
+        {
+            u = u < 0 ? 0 : u > 1 ? 1 : u; float s = u * u * u * (u * (u * 6 - 15) + 10); yuk = 1 - (1 - s) * (1 - s); geri = s * (float)Math.Sqrt(s); bak = s;
         }
 
         // Dünya noktasının ekrandaki yeri (0..1, sol-alt 0); kameranın arkasındaysa false.

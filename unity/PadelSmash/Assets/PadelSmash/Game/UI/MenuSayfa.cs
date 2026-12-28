@@ -375,18 +375,20 @@ namespace PadelSmash.Game
             var sv = new ScrollView(ScrollViewMode.Vertical); sv.style.flexShrink = 1;
             sv.verticalScrollerVisibility = ScrollerVisibility.Hidden; sv.horizontalScrollerVisibility = ScrollerVisibility.Hidden; sh.Add(sv);
             var ic = sv.contentContainer;
-            ic.Add(Yazi(sonSkor.Length > 0 ? "Maç sonu, skor " + sonSkor : "Maç sonu", 13, "pk-soluk"));
+            var us = Yazi(o.rakipVar ? Rakipler.Ad(o.rakipNo) + (sonSkor.Length > 0 ? " · skor " + sonSkor : "") + (o.rakipG + o.rakipK > 1 ? " · aranızda " + o.rakipG + "-" + o.rakipK : "")
+                : sonSkor.Length > 0 ? "Maç sonu, skor " + sonSkor : "Maç sonu", 13, "pk-soluk"); us.style.whiteSpace = WhiteSpace.Normal; ic.Add(us);
             ic.Add(Dev(o.kazandi ? "Kazandın" : "Kaybettin"));
-            if (!o.kazandi) ic.Add(Yazi("Kaybeden de ilerler: puan ve jeton senin.", 15, "pk-soluk"));
+            if (!o.kazandi) YenilgiKur(ic, o);
             Sabit("pk-cizgi", ic);
             // ödüller skor tabelası gibi üç sütun (yön C): dev rakam, altında glif + ad. Alt alta üç satır sayfayı uzatıyor, karakterin
             // boşluğunu yiyordu (r19'daki tam ekran kartın yerine sahne + alt sayfa).
             sayacHedef[0] = o.xp; sayacHedef[1] = o.jeton; sayacHedef[2] = o.yetenekPuan;
             var od = Sabit("pk-oduller", ic);
-            sayacYazi[0] = Odul(od, 0, "xp"); sayacYazi[1] = Odul(od, 1, "jeton"); sayacYazi[2] = Odul(od, 2, "yetenek puanı");
+            sayacYazi[0] = Odul(od, 0, "xp"); sayacYazi[1] = Odul(od, 1, "jeton"); sayacYazi[2] = Odul(od, 2, kisaEkran ? "yetenek" : "yetenek puanı");
             for (int i = 0; i < 3; i++) { sayacGosterilen[i] = az ? sayacHedef[i] : 0; sayacYazi[i].text = Arti(sayacGosterilen[i]); }
             sayacT = 0; sayacAcik = !az;
-            OzetKur(ic, o);
+            // Kısa ekranda (SE) yenilginin nedeni ve çaresi özetin yerini tutar: ikisi birden kartı taşırıyor, sayılar düğmenin altında kesiliyordu.
+            if (!(kisaEkran && !o.kazandi && o.kayip != Kayip.Yok)) OzetKur(ic, o);
             if (o.gununIlki) { var g = Yazi("Günün ilk galibiyeti: +" + Ilerleme.PUAN_GUNUN_ILKI + " puan dahil", Ara, "pk-soluk"); g.style.marginTop = 8; ic.Add(g); }
             // tur 3: seviye ödülü ve biten görevler (jeton sayacının dışında, kendi satırında; görev ödülü Bugün'de elle alınır)
             if (o.seviyeJeton > 0) { var r = Satir(ic); r.style.marginTop = 8; r.Add(Jeton(14)); var l = Yazi("Seviye ödülü: +" + o.seviyeJeton + " jeton", 15, "pk-kalin"); l.style.marginLeft = 8; r.Add(l); }
@@ -419,8 +421,9 @@ namespace PadelSmash.Game
             else ic.Add(Yazi(Ilerleme.BasamakAd(il.basamak) + ", " + Bin(il.BasamakIlerleme) + " galibiyet", 13));
 
             var alt = Sabit(null, sh); alt.style.paddingTop = 12; alt.style.flexShrink = 0;
-            alt.Add(Dugme("Devam", () => root.MenuyeDon(), true));
-            var tk = Ikincil("Tekrar oyna", () => root.Oyna()); tk.style.marginTop = 8; alt.Add(tk);
+            // Yenilgide ana yol rövanştır (aynı çift yeniden gelir, Core/Rakipler.Sec); galibiyette Devam. Tek ana düğme.
+            alt.Add(o.kazandi ? Dugme("Devam", () => root.MenuyeDon(), true) : Dugme("Rövanş", () => root.Oyna(), true));
+            var tk = o.kazandi ? Ikincil("Sıradaki maç", () => root.Oyna()) : Ikincil("Menüye dön", () => root.MenuyeDon()); tk.style.marginTop = 8; alt.Add(tk);
             if (!az) KatmanGiris(sh);
         }
 
@@ -428,6 +431,22 @@ namespace PadelSmash.Game
         // en uzun ralli, en iyi sayı serisi; sayılar Core MacOzet + Mac.enIyiSeri), padelin özel vuruşları tek satırda (yalnız
         // yapıldıysa) ve galibiyet serisi. Rekor kırılan sütunun altında "Rekor" yazar (renk tek başına değil). Hiç vuruş yoksa
         // (ekran turunun hazır ödülü değilse) bölüm çizilmez.
+        // Yenilgi (tur 5d): TEK neden ve TEK çare; neden maçta sayılmıştır (Core MacOzet.EnCokKayip), belirgin değilse yazılmaz. Çareler
+        // oyunun kendi hareketleridir (Vuruşlar rehberindeki adlarla). Ortağın hatası oyuncuya yazılmaz.
+        static readonly string[] KAYIP_AD = { "", " sayı fileye takılan toplarından gitti", " sayı dışarı çıkan toplarından gitti", " sayı servis hatasından gitti", " sayı rakibin baş üstü vuruşlarından gitti", " sayı rakibin boşluğa vurduğu toplardan gitti" };
+        static readonly string[] KAYIP_CARE = { "", "Alçak topta yavaşça yukarı kaydır: Globo filenin üstünden rahat geçer.", "Kaydırmayı biraz yavaşlat ve kenar yerine ortaya doğru oyna.",
+            "Serviste orta hızda, dümdüz yukarı kaydır.", "Rakipler filedeyken lobu yavaş ve uzun kaydırmayla derine at.", "Zor topta ortayı seç: rakibin kenara açısı daralır." };
+        void YenilgiKur(VisualElement ic, MacOdul o)
+        {
+            if (o.kayip == Kayip.Yok) { ic.Add(Yazi("Kaybeden de ilerler: puan ve jeton senin.", 15, "pk-soluk")); }
+            else
+            {
+                var n = Yazi(o.kayipN + KAYIP_AD[(int)o.kayip], 15, "pk-kalin"); n.style.whiteSpace = WhiteSpace.Normal; n.style.marginTop = 4; ic.Add(n);
+                var c = Yazi(KAYIP_CARE[(int)o.kayip], 15, "pk-soluk"); c.style.whiteSpace = WhiteSpace.Normal; c.style.marginTop = 4; ic.Add(c);
+            }
+            if (o.kolaylik) { var k = Yazi("Rövanşta rakip biraz daha sakin oynayacak.", 13, "pk-soluk"); k.style.whiteSpace = WhiteSpace.Normal; k.style.marginTop = 4; ic.Add(k); }
+        }
+
         void OzetKur(VisualElement ic, MacOdul o)
         {
             if (o.ozVurus <= 0) return;

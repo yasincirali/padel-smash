@@ -213,12 +213,40 @@ namespace PadelSmash.Game
         // kadrajdan kaymaz. Hareketi azaltta soluk yok. Ayırma yok: yalnız Vector3/float alanları.
         const float MENU_YUMUS = .35f, MENU_SOLUK_X = .06f, MENU_SOLUK_Y = .03f;
         bool menuMod, mAzalt; Vector3 mPos, mBak, mPosH, mBakH, mPosV, mBakV; float mFov = 32f, mFovH = 32f, mFovV, mSaat;
+        // Sahne girişi (tur 5c): kamera kortun üstünden (açılış) ya da birkaç adım geriden (maçtan dönüş) süzülüp o anki menü pozuna
+        // oturur. Hedef sürerken değişebilir (arayüz ölçüsü sonradan gelir): yol her karede güncel hedefe göredir. Hareketi azaltta yok.
+        float gT, gS = -1; bool gGoreli; Vector3 gP, gB; float gF; public bool GirisBekle;
+        public bool GirisGoreli { get { return gGoreli; } }
+        public bool GirisSuruyor { get { return gS > 0; } }
+        public float GirisOran { get { return gS > 0 ? Mathf.Clamp01(gT / gS) : 1f; } }
+        public void MenuGiris(Vector3 pos, Vector3 bak, float fov, float sure, bool goreli)
+        {
+            if (azalt) return;
+            gP = pos; gB = bak; gF = fov; gS = sure; gT = 0; gGoreli = goreli; GirisUygula();
+        }
+        void GirisUygula()
+        {
+            float s = Mathf.Clamp01(gT / gS); s = s * s * s * (s * (s * 6 - 15) + 10);
+            Vector3 p0 = gGoreli ? mPosH + gP : gP, b0 = gGoreli ? mBakH + gB : gB; float f0 = gGoreli ? mFovH + gF : gF;
+            mPos = Vector3.LerpUnclamped(p0, mPosH, s); mBak = Vector3.LerpUnclamped(b0, mBakH, s); mFov = Mathf.Lerp(f0, mFovH, s); mPosV = mBakV = Vector3.zero; mFovV = 0;
+        }
+        // Film yükselişi: dünya pozu ile oyun kadrajı (taban) arasında; u = 1 tam taban pozudur, MenuBitir'de sıçrama olmaz.
+        public void InisPoz(Vector3 p0, Quaternion r0, float f0, float yuk, float geri, float bak)
+        {
+            menuMod = true; inis = true; gS = -1;
+            inisP = new Vector3(Mathf.Lerp(p0.x, tabanPos.x, geri), Mathf.Lerp(p0.y, tabanPos.y, yuk), Mathf.Lerp(p0.z, tabanPos.z, geri));
+            inisR = Quaternion.Slerp(r0, tabanRot, bak); inisF = Mathf.Lerp(f0, tabanFov, bak); InisUygula();
+        }
+        void InisUygula() { cam.fieldOfView = inisF; cam.transform.SetPositionAndRotation(inisP, inisR); }
+        bool inis; Vector3 inisP; Quaternion inisR; float inisF;
+
         public bool MenuModu { get { return menuMod; } }
 
         // pos/bak dünya koordinatı; aninda: kesme (maçtan menüye dönüş, ilk açılış), değilse sayfa geçişi gibi yumuşak.
         public void MenuPoz(Vector3 pos, Vector3 bak, float fov, bool aninda, bool azaltV)
         {
             mPosH = pos; mBakH = bak; mFovH = fov; mAzalt = azaltV;
+            inis = false; if (gS > 0 && !azaltV) { menuMod = true; GirisUygula(); MenuUygula(); return; }   // giriş sürerken yalnız hedef değişir
             if (!menuMod || aninda || azaltV) { mPos = pos; mBak = bak; mFov = fov; mPosV = mBakV = Vector3.zero; mFovV = 0; }
             menuMod = true; MenuUygula();
         }
@@ -226,7 +254,7 @@ namespace PadelSmash.Game
         // Maça dönüş: bütün kanallar sıfır, taban kadraj ve maç açısı (tabanFov) anında.
         public void MenuBitir()
         {
-            if (!menuMod) return;
+            gS = -1; inis = false; if (!menuMod) return;
             menuMod = false;
             kayma = kaymaV = yaw = yawV = ileri = ileriV = egim = egimV = alcak = alcakV = koruma = korumaV = 0;
             servisW = servisWV = 0; kick = 0; sayiT = 0;
@@ -235,7 +263,12 @@ namespace PadelSmash.Game
 
         void MenuGuncelle(float dt)
         {
-            if (dt > 0)
+            if (inis) { InisUygula(); return; }
+            if (gS > 0)
+            {
+                if (!GirisBekle) gT += dt; GirisUygula(); mSaat += dt; if (gT >= gS) gS = -1;
+            }
+            else if (dt > 0)
             {
                 mSaat += dt;
                 mPos = Vector3.SmoothDamp(mPos, mPosH, ref mPosV, MENU_YUMUS, Mathf.Infinity, dt);

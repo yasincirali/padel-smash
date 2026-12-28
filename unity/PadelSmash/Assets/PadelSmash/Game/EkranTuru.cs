@@ -271,30 +271,53 @@ namespace PadelSmash.Game
         // Sahne filmi (tur 5b): maç sonu sahnesi galibiyet ve yenilgide, 30 fps sabit adımla, karta oturana kadar. Kareler
         // <klasör>/film/f_0000.jpg; CI film.mp4 kodlar. Ödül ve kayıt tur ilerlemesine gider (Kaydet Tur'da susar), sonra sıfırlanır.
         const int FILM_FPS = 30, FILM_KART = 45;
+        static void FilmKare(Texture2D tex, string fd, int no)
+        {
+            tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); tex.Apply(false);
+            File.WriteAllBytes(Path.Combine(fd, "f_" + no.ToString("0000") + ".jpg"), tex.EncodeToJPG(85));
+        }
         IEnumerator FilmBolumu(int w0, int h0)
         {
             if (Screen.width != w0 || Screen.height != h0) { Screen.SetResolution(w0, h0, FullScreenMode.Windowed); yield return Bekle(8); }
             string fd = Path.Combine(dir, "film"); Directory.CreateDirectory(fd); int no = 0; float bas = Time.realtimeSinceStartup;
             var tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
             Time.captureFramerate = FILM_FPS; Zaman.SabitKur(1f / FILM_FPS);
+            // tur 5c: menüye giriş, sonra maça giriş (tanıtım + yükseliş) ve servise kadar yarım saniye
+            root.TurIlerleme(Ilerleme.Yukle(TUR_IL)); root.TemaKur(0); root.EgimKur(46f); root.MenuAc(0); yield return Bekle(12);
+            root.MenuGirisiKur();
+            for (int i = 0; i < 75; i++) { yield return new WaitForEndOfFrame(); FilmKare(tex, fd, no++); }
+            root.YeniMac(new MacAyar { tohum = 4240u }); root.TurGiris();
+            for (int i = 0, son = 0; i < 180 && son < 20; i++) { yield return new WaitForEndOfFrame(); FilmKare(tex, fd, no++); if (!root.FilmAcik) son++; }
+            rap.AppendLine("film giris kare " + no);
+            // tur 5e: tekrar (ralliden son saniyeler), perdeyle girip çıkışı dahil
+            root.YeniMac(new MacAyar { tohum = 4241u, insanBot = true }); for (int i = 0; i < 40 * FILM_FPS && !(root.Mac.faz == Faz.Ralli && root.Mac.ralliVurus >= 4 && root.Mac.SonVuran == 0 && root.Mac.s[0].sw > 0 && root.Mac.s[0].sw < .1f); i++) yield return null;
+            for (int i = 0; i < 15; i++) yield return null;   // vuruştan sonra topun gidişi de kaydolsun
+            root.TurTekrar(.8f); for (int i = 0, son = 0; i < 180 && son < 15; i++) { yield return new WaitForEndOfFrame(); FilmKare(tex, fd, no++); if (!root.TekrarAcik) son++; }
+            rap.AppendLine("film tekrar kare " + no);
             for (int k = 0; k < 2; k++)
             {
                 root.TurIlerleme(Ilerleme.Yukle(TUR_IL)); root.TemaKur(0); root.EgimKur(46f);
                 root.YeniMac(new MacAyar { tohum = 4242u + (uint)k, insanBot = true });
                 for (int i = 0; i < 90; i++) yield return null;   // ralli kurulsun
                 root.TurFilm(k == 0); int kart = 0; float enUzun = 0;
-                while (kart < FILM_KART && Time.realtimeSinceStartup - bas < 120)
+                while (kart < FILM_KART && Time.realtimeSinceStartup - bas < 260)
                 {
                     yield return new WaitForEndOfFrame();
-                    tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); tex.Apply(false);
-                    File.WriteAllBytes(Path.Combine(fd, "f_" + no.ToString("0000") + ".jpg"), tex.EncodeToJPG(85)); no++;
+                    FilmKare(tex, fd, no++);
                     enUzun = Mathf.Max(enUzun, Time.unscaledDeltaTime);
                     if (root.Durum == GameRoot.EkranDurum.Sonuc) kart++;
                 }
                 rap.AppendLine("film " + (k == 0 ? "kazan" : "kaybet") + " kare " + no + " kart " + kart + " son " + root.FilmTani + " en_uzun_ms " + (enUzun * 1000).ToString("0"));
                 yield return MenuCek(k == 0 ? "60_film_kart_kazan" : "61_film_kart_kaybet");
             }
-            Time.captureFramerate = 0; Zaman.SabitKur(0); Destroy(tex); root.TurIlerleme(Ilerleme.Yukle(null));
+            Time.captureFramerate = 0; Zaman.SabitKur(0); Destroy(tex);
+            // tur 5d: yenilgi kartı (neden + çare + rakip satırı + kolaylık) telefon ve küçük telefonda; taşma raporlanır
+            { var il3 = Ilerleme.Yukle(TUR_IL); var od = il3.MacBitti(false, 20000); od.ozVurus = 31; od.ozKazanan = 4; od.ozTamOrta = 6; od.ozRalli = 11; od.ozSeri = 2; od.kayip = Kayip.File; od.kayipN = 5;
+              od.rakipVar = true; od.rakipNo = 19; od.rakipG = 1; od.rakipK = 2; od.kolaylik = true; root.TurIlerleme(il3); root.SonucGoster(od); }
+            yield return Bekle(12); yield return MenuCek("62_kart_yenilgi");
+            Screen.SetResolution(320, 568, FullScreenMode.Windowed); yield return Bekle(12); yield return MenuCek("63_kart_yenilgi_kucuk");
+            Screen.SetResolution(w0, h0, FullScreenMode.Windowed); yield return Bekle(8);
+            root.TurIlerleme(Ilerleme.Yukle(null));
         }
 
         IEnumerator VideoBolumu(int w0, int h0)

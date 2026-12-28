@@ -34,7 +34,7 @@ namespace PadelSmash.Game
         Ilerleme ilerleme; MenuKok menu; float sonucT = -1; bool sonKazandi;
         public Ilerleme Ilerleme { get { return ilerleme; } }
         // Günlük hediye + görevler (2026-12-13, tur 3; Core/Gunluk.cs). Ayrı anahtar: ilerleme kaydı biçimi değişmez.
-        const string KAYIT_G = "ps_gunluk";
+        const string KAYIT_G = "ps_gunluk", KAYIT_R = "ps_rakip"; RakipGecmis gecmis = new RakipGecmis();   // tur 5d: çiftlerle geçmiş, ayrı anahtar
         Gunluk gunluk = new Gunluk(); readonly MacOzet ozet = new MacOzet();
         public Gunluk Gunluk { get { gunluk.GunuKur(GunNo()); return gunluk; } }
         public int Gun { get { return GunNo(); } }
@@ -74,6 +74,7 @@ namespace PadelSmash.Game
             // Ekran turu hep tema 0 ile başlar ki kareler koşudan koşuya kıyaslanabilsin.
             ilerleme = Ilerleme.Yukle(Tur ? null : PlayerPrefs.GetString(KAYIT, ""));
             gunluk = Gunluk.Yukle(Tur ? null : PlayerPrefs.GetString(KAYIT_G, "")); gunluk.GunuKur(GunNo());
+            gecmis = RakipGecmis.Yukle(Tur ? null : PlayerPrefs.GetString(KAYIT_R, ""));
             TemaKur(Tur ? 0 : Ilerleme.BasamakKort(ilerleme.basamak)); topV = TopView.Build(transform); sfx = Sfx.Build(transform);
             his = His.Build(transform, sfx, cam, topV); kamera = Kamera.Build(cam);
             // Göstergeler (2026-12-10, yasin "top perspektifi", "tam ne zaman vurmalıyım"): iniş halkası, vuruş halkası, hale, ok.
@@ -89,7 +90,14 @@ namespace PadelSmash.Game
             // Açılış: sahne Awake'te eşzamanlı kurulduğu için yükleme burada bitmiştir (Ilerleme 1). Karakter, klip ve menü
             // yüklemesi gelince aşamalar Ilerleme'ye yazılır; lambalar ona göre yanar.
             acilis = Acilis.Build(transform); if (acilis != null) acilis.Ilerleme = 1f;
+            // Menüye sinematik giriş (tur 5c): açılış kapanınca kamera filenin üstünden, kort boyunca süzülüp oyuncuya iner.
+            perde = gameObject.AddComponent<Perde>(); if (!Tur) MenuGirisiKur();
         }
+        const float GIRIS_SN = 1.9f;
+        public void MenuGirisiKur() { kamera.MenuGiris(new Vector3(3.4f, 6.2f, 6f), new Vector3(0, .4f, -5f), 50f, GIRIS_SN, false); }
+        // Menü arayüzünün görünürlüğü: giriş sürerken sahne tek başına görünür, son üçte birinde arayüz belirir.
+        public float MenuUiPay { get { return kamera != null && kamera.GirisSuruyor && !menuDonus ? Mathf.Clamp01((kamera.GirisOran - .55f) / .25f) : 1f; } }
+        bool menuDonus { get { return kamera.GirisGoreli; } }
 
         // Menünün arkasındaki duran maç: oyuncu servis atmıyor (servis pozu yerine hazır duruş; karakter önizlemesi de bunu çizer).
         static MacAyar MenuAyar() { return new MacAyar { tohum = 7, ilkServis = 1 }; }
@@ -127,7 +135,7 @@ namespace PadelSmash.Game
                 if (sporcuV[i] != null) { sporcuV[i].gameObject.SetActive(false); Destroy(sporcuV[i].gameObject); }
                 sporcuV[i] = i == 0 ? OyuncuKur() : SporcuView.Build(transform, mac.s[i], i < 2 ? biz : onlar);
             }
-            sporcuV[0].Ani = temasAni; mesaj = ""; KadrajKur();
+            sporcuV[0].Ani = temasAni; TekrarSifirla(); mesaj = ""; KadrajKur();
         }
 
         // Oyuncunun görünümü giydiklerinden (Ilerleme): saç anahtarı, forma, raket, aksesuar (kafa bandı / bileklik) rengi.
@@ -152,16 +160,21 @@ namespace PadelSmash.Game
         }
 
         // "Oyna": kariyer maçı. Basamağın rakip/ortak becerisi ve yetenek bonusları maç ayarına, kort basamağın teması.
-        public void Oyna()
+        public void Oyna() { if (Tur || perde == null) OynaKur(); else perde.Gec(OynaKur); }   // tur 5c: kurulum perdenin arkasında
+        void OynaKur()
         {
             if (!Tur && !OgreticiBitti && !OgreticiAcik) { OgreticiTekrar(); return; }   // ilk "Oyna": uygulamalı öğretici (Ogretici.cs)
             var ayar = new MacAyar { tohum = (uint)System.Environment.TickCount | 1u };
             ilerleme.Uygula(ayar); ayar.yardim = Tur ? Yardim.Yardimli : YardimSecimi;   // 2026-12-13: oyuncunun seçtiği yardım (rehberde)
             int k = Ilerleme.BasamakKort(ilerleme.basamak); if (k % Tema.Sayi != Tema.No || kortKok == null) TemaKur(k);
-            YeniMac(ayar);
+            // Rakip çift ve açıkça söylenen kolaylık (tur 5d, Core/Rakipler.cs): aynı çifte üst üste ikinci yenilgiden sonra.
+            rakipNo = Rakipler.Sec(ilerleme.basamak, ilerleme.BasamakIlerleme); if (!Tur) ayar.rakipBeceri = RakipGecmis.Beceri(ayar.rakipBeceri, gecmis.UstUste(rakipNo));
+            YeniMac(ayar); if (!Tur) GirisBaslat();
         }
         // Maç sonu kartı "Devam": menüye, arkada duran yeni bir maçla (basamak atlandıysa yeni kortla).
-        public void MenuyeDon() { MenuAc(0); }
+        public void MenuyeDon() { if (Tur || perde == null) MenuAc(0); else perde.Gec(MenuyeDonKur); }
+        void MenuyeDonKur() { MenuAc(0); kamera.MenuGiris(new Vector3(.9f, .9f, 1.9f), new Vector3(0, .15f, 0), 6f, .85f, true); }
+        Perde perde;
         public void MenuAc(int sayfa)
         {
             OgrKapat();
@@ -178,6 +191,12 @@ namespace PadelSmash.Game
             o.ozVurus = ozet.vurus; o.ozKazanan = ozet.kazanan; o.ozTamOrta = ozet.tamOrta; o.ozRalli = ozet.enUzunRalli; o.ozSeri = mac.enIyiSeri;
             o.ozBandeja = ozet.bandeja; o.ozVibora = ozet.vibora; o.ozSmac = ozet.smac;
             ilerleme.Rekorla(ref o, ozet.enUzunRalli, ozet.tamOrta, mac.enIyiSeri);
+            if (!Tur)
+            {
+                gecmis.Isle(rakipNo, sonKazandi); o.rakipVar = true; o.rakipNo = rakipNo; o.rakipG = gecmis.Galibiyet(rakipNo); o.rakipK = gecmis.Yenilgi(rakipNo);
+                o.kolaylik = RakipGecmis.Kolaylik(gecmis.UstUste(rakipNo)) > 0;
+            }
+            if (!sonKazandi) o.kayip = ozet.EnCokKayip(out o.kayipN);
             Kaydet(true); SonucGoster(o);
         }
         // Maç skoru sonuç kartı için ("4–2"): set bittiyse ilk setin oyunları, yoksa süren setin oyunları. Yalnız sonuçta bir kez.
@@ -193,7 +212,7 @@ namespace PadelSmash.Game
         // arka plana giderse bekleyen yazım hemen yapılır (OnApplicationPause).
         public void Kaydet(bool ertele = false)
         {
-            if (Tur) return; PlayerPrefs.SetString(KAYIT, ilerleme.Kaydet()); PlayerPrefs.SetString(KAYIT_G, gunluk.Kaydet());
+            if (Tur) return; PlayerPrefs.SetString(KAYIT, ilerleme.Kaydet()); PlayerPrefs.SetString(KAYIT_G, gunluk.Kaydet()); PlayerPrefs.SetString(KAYIT_R, gecmis.Kaydet());
             if (ertele) kayitKare = 20; else { kayitKare = 0; PlayerPrefs.Save(); }
         }
         int kayitKare;
@@ -248,12 +267,13 @@ namespace PadelSmash.Game
             if (sonucT > 0) { sonucT -= dt; if (sonucT <= 0) { sonucT = -1; MacSonu(); } }
             if (!duraklat && !MacDurdu && !AcilisAcik && Durum == EkranDurum.Mac)
             {
+                if (TekrarGuncelle(dt)) { kamera.Guncelle(mac, dt); his.Guncelle(dt); return; }   // tur 5e: tekrar oynarken benzetim durur
                 if (!mac.ayar.insanBot && !FilmAcik) Girdi();
                 // Vuruş duraklaması (hit-stop): His sert vuruşta zamanı kısa süre durdurur; benzetim ve pozlar onunla ölçeklenir.
-                float sdt = dt * his.ZamanOlcegi * OgrZaman * FilmZaman;   // OgrZaman: öğreticinin 1. adımında ek ağır çekim, yoksa 1
+                float sdt = dt * his.ZamanOlcegi * OgrZaman * FilmZaman * KritikZaman;   // OgrZaman: öğreticinin 1. adımında ek ağır çekim, yoksa 1
                 mac.Guncelle(sdt);
                 if (!OgreticiAcik && !mac.ayar.insanBot) ozet.Isle(mac);   // görev sayımı yalnız oyuncunun gerçek maçında
-                temasIlk = false; Olaylar(); KocDenetle();
+                temasIlk = false; Olaylar(); KocDenetle(); KritikGuncelle(dt);
                 temasAni.Ilerle(dt, sdt, mac.saat, temasIlk); his.TemasIlerle(temasAni);   // tur 5a: top, sporcu ve his tek saatten
                 if (OgreticiAcik) OgreticiGuncelle(dt);
                 if (FilmAcik && FilmGuncelle(dt)) { kamera.Guncelle(mac, dt); his.Guncelle(dt); return; }   // tur 5b: çifti ve kamerayı film kurar
@@ -261,12 +281,13 @@ namespace PadelSmash.Game
                 // gercekDt (2026-12-11): vuruş klibine geçiş gerçek zamanla ilerler; duraklama (sdt = 0) temas pozunu dondurur ama
                 // geçişi dondurmaz (eskiden 72 ms'lik smaç duraklamasında figür %94 eski pozda kalıyordu).
                 for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac, i, sdt, dt);
+                TekrarKaydet(sdt);
             }
             else if (Durum != EkranDurum.Mac) SahneGuncelle(dt);   // menü ve maç sonu: sahne (yalnız oyuncunun karakteri canlı)
             else { topV.Ciz(mac.CizTop); gosterge.Ciz(mac); for (int i = 0; i < 4; i++) sporcuV[i].Ciz(mac, i, 0, 0); }
             // Sıra önemli: önce kamera tabanını yazar, sonra His sarsıntıyı üstüne ekler. İkisi de duraklatmada da çalışır
             // (Birdie 2026-12-07: duraklatılınca sönmeyen sarsıntı ekranı titretiyordu).
-            kamera.Guncelle(mac, dt); his.Guncelle(dt);
+            kamera.GirisBekle = AcilisAcik; kamera.Guncelle(mac, dt); his.Guncelle(dt);
             if (mesajT > 0) mesajT -= dt; if (mesaj2T > 0) mesaj2T -= dt; if (kocT > 0 && !MacDurdu) kocT -= dt;
         }
 
@@ -280,6 +301,8 @@ namespace PadelSmash.Game
         // 2026-12-13: uygulama arka plandan dönünce ralli kaldığı yerden aniden sürmesin: maç duraklatma katmanıyla açılır (Devam).
         void OnApplicationPause(bool p)
         {
+            if (p && tekrarAcik) TekrarBitir();
+            if (p && MacFilm.GirisMi(filmTur)) GirisBitir();
             if (p && FilmAcik) FilmBitir();   // maç bitti: ödül ve kayıt hemen yazılsın, dönüşte kart açık olsun
             duraklat = p; if (p && kayitKare > 0) { kayitKare = 0; PlayerPrefs.Save(); }
             if (p && Durum == EkranDurum.Mac && !Tur && !OgreticiAcik && mac != null && !mac.ayar.insanBot && mac.faz != Faz.Bitti && sonucT <= 0) MacDurdur(true);
@@ -475,6 +498,7 @@ namespace PadelSmash.Game
                     case Ev.Tel: his.Tel(Kit.W(e.x, e.y, e.z), e.a); break;
                     case Ev.File: case Ev.Bant: his.File(Kit.W(e.x, e.y, e.z)); break;
                     case Ev.Sayi: ralliHedef = RALLI_KUTLA; his.Sayi(e.kim == 0); kamera.SayiBitti(e.kim); if (!OgreticiAcik) Mesaj(e.odul != Odul.Yok ? OdulYazi(e.odul) : NedenYazi(e.neden, e.kim == 0), e.odul != Odul.Yok ? 1.5f : 1.1f);
+                        TekrarSayi(e);
                         if (mac.skor.MacBitti && !mac.ayar.insanBot && !OgreticiAcik && !FilmAcik) FilmBaslat(mac.skor.MacKazanan == 0);   // tur 5b: maç sonu sahnesi
                         break;
                     case Ev.ServisHata: ralliHedef = RALLI_KUTLA; Mesaj(e.neden == Neden.TopOyuncuya ? "Servis ortağa değdi" : "Servis hatası", .8f); break;
@@ -567,7 +591,8 @@ namespace PadelSmash.Game
             float u = Mathf.Min(Screen.width / 390f, Screen.height / 845f); int ekran = Screen.width * 8192 + Screen.height;
             if (hEkran != ekran || hKutu == null) { hEkran = ekran; HudKur(u); }
             IzCiz(u);   // parmak izi öğreticide de (2026-12-13)
-            if (FilmAcik && filmPlan != FilmPlan.Genel) { FilmYazi(u); return; }
+            if (tekrarAcik) { TekrarYazi(u); return; }
+            if (FilmAcik && filmPlan != FilmPlan.Genel || MacFilm.GirisMi(filmTur)) { FilmYazi(u); return; }
             if (OgreticiAcik) return;   // öğretici: skor yok, yazılar UI Toolkit'te
             var sk = mac.skor; bool tb = sk.TieBreakMi || sk.SuperTieBreakMi;
             int imza = sk.TamamlananSet;

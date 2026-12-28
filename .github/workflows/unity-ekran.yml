@@ -69,7 +69,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ekran"
           export LIBGL_ALWAYS_SOFTWARE=1
           # 2026-12-12: sınır 600 → 900 sn: sondaki video bölümü (840 kare, yazılım GL ~130 ms/kare + JPG) ~2,5 dk ekler, tur önceden ~6-7 dk.
-          timeout 1140 xvfb-run -a -s "-screen 0 800x1300x24" "$EXE" -screen-width 390 -screen-height 845 -screen-fullscreen 0 \
+          timeout 1200 xvfb-run -a -s "-screen 0 800x1300x24" "$EXE" -screen-width 390 -screen-height 845 -screen-fullscreen 0 \
             -force-glcore -logFile "$RUNNER_TEMP/ekran/player.log" -bsekran "$RUNNER_TEMP/ekran" || echo "oyuncu çıkış kodu $?"
           ls -la "$RUNNER_TEMP/ekran"
           grep -E "EkranTuru|Exception|Error" "$RUNNER_TEMP/ekran/player.log" | grep -v ALSA | tail -40 || true
