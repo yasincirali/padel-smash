@@ -125,7 +125,7 @@ namespace PadelSmash.Game
         }
 
         // ---- kare başı: ayırma yok ----
-        bool sahneAninda = true;
+        bool sahneAninda = true; float sonUiPay = 1f;
         void Update()
         {
             if (root == null) return;
@@ -136,6 +136,7 @@ namespace PadelSmash.Game
                 sonGorunur = gor; kok.style.display = gor ? DisplayStyle.Flex : DisplayStyle.None;
                 if (gor) { kirli = true; sahneAninda = true; bool az = HareketAzalt; if (az != sonAzalt) { sonAzalt = az; kok.EnableInClassList("az-hareket", az); } }
             }
+            float uiPay = gor ? root.MenuUiPay : 1f; if (uiPay != sonUiPay) { sonUiPay = uiPay; kok.style.opacity = uiPay; kok.style.translate = new Translate(0, 14 * (1 - uiPay)); }   // tur 5c: giriş
             DurakGuncelle(); ErisimGuncelle();
             if (!gor) { parmak = -2; return; }
             if (d != sonDurum)

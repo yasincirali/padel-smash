@@ -271,23 +271,34 @@ namespace PadelSmash.Game
         // Sahne filmi (tur 5b): maç sonu sahnesi galibiyet ve yenilgide, 30 fps sabit adımla, karta oturana kadar. Kareler
         // <klasör>/film/f_0000.jpg; CI film.mp4 kodlar. Ödül ve kayıt tur ilerlemesine gider (Kaydet Tur'da susar), sonra sıfırlanır.
         const int FILM_FPS = 30, FILM_KART = 45;
+        static void FilmKare(Texture2D tex, string fd, int no)
+        {
+            tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); tex.Apply(false);
+            File.WriteAllBytes(Path.Combine(fd, "f_" + no.ToString("0000") + ".jpg"), tex.EncodeToJPG(85));
+        }
         IEnumerator FilmBolumu(int w0, int h0)
         {
             if (Screen.width != w0 || Screen.height != h0) { Screen.SetResolution(w0, h0, FullScreenMode.Windowed); yield return Bekle(8); }
             string fd = Path.Combine(dir, "film"); Directory.CreateDirectory(fd); int no = 0; float bas = Time.realtimeSinceStartup;
             var tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
             Time.captureFramerate = FILM_FPS; Zaman.SabitKur(1f / FILM_FPS);
+            // tur 5c: menüye giriş, sonra maça giriş (tanıtım + yükseliş) ve servise kadar yarım saniye
+            root.TurIlerleme(Ilerleme.Yukle(TUR_IL)); root.TemaKur(0); root.EgimKur(46f); root.MenuAc(0); yield return Bekle(12);
+            root.MenuGirisiKur();
+            for (int i = 0; i < 75; i++) { yield return new WaitForEndOfFrame(); FilmKare(tex, fd, no++); }
+            root.YeniMac(new MacAyar { tohum = 4240u }); root.TurGiris();
+            for (int i = 0, son = 0; i < 180 && son < 20; i++) { yield return new WaitForEndOfFrame(); FilmKare(tex, fd, no++); if (!root.FilmAcik) son++; }
+            rap.AppendLine("film giris kare " + no);
             for (int k = 0; k < 2; k++)
             {
                 root.TurIlerleme(Ilerleme.Yukle(TUR_IL)); root.TemaKur(0); root.EgimKur(46f);
                 root.YeniMac(new MacAyar { tohum = 4242u + (uint)k, insanBot = true });
                 for (int i = 0; i < 90; i++) yield return null;   // ralli kurulsun
                 root.TurFilm(k == 0); int kart = 0; float enUzun = 0;
-                while (kart < FILM_KART && Time.realtimeSinceStartup - bas < 120)
+                while (kart < FILM_KART && Time.realtimeSinceStartup - bas < 160)
                 {
                     yield return new WaitForEndOfFrame();
-                    tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); tex.Apply(false);
-                    File.WriteAllBytes(Path.Combine(fd, "f_" + no.ToString("0000") + ".jpg"), tex.EncodeToJPG(85)); no++;
+                    FilmKare(tex, fd, no++);
                     enUzun = Mathf.Max(enUzun, Time.unscaledDeltaTime);
                     if (root.Durum == GameRoot.EkranDurum.Sonuc) kart++;
                 }
