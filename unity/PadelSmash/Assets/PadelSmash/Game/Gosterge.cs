@@ -85,7 +85,7 @@ namespace PadelSmash.Game
             }
         }
 
-        public void YaziSil() { sonucT = adT = 0; temasBekle = false; }   // yeni maç: önceki maçın yazısı kalmasın
+        public void YaziSil() { sonucT = adT = 0; temasBekle = false; sonKaydirma = 0; }   // yeni maç: Core'un sayacı sıfırlanır; eskisi kalırsa maç "Geç" yazısıyla açılıyordu
         public static Gosterge Build(Transform kok, GameRoot root, Camera cam, TopView top, His his)
         {
             var g = new GameObject("gosterge"); g.transform.SetParent(kok, false); var v = g.AddComponent<Gosterge>();

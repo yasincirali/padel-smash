@@ -1,4 +1,12 @@
-Yirmi ikinci deneme sürümü: vuruş anı yenilendi. Artık raket önce topa giriyor, ses ve titreşim tam değdiği anda geliyor, top raketten hızla çıkıyor.
+Yirmi üçüncü deneme sürümü: tribün ve servis. Kulüp turnuvasından itibaren kortun arkasında seyirci oturuyor, gerçek kayıttan alkış geliyor. Servis atan oyuncunun raketi artık topa değiyor.
+
+Bu sürümde ne denemeli:
+1. Birkaç servis at: top yere bırakılıp sekiyor, raket altından gelip topa değiyor. Oyuncu servis çizgisinin gerisinde duruyor ve vuruşla öne yürüyor.
+2. Güzel bir sayı kazan: seyirci alkışlıyor. Altın puan ve maç puanında susuyor.
+3. Maçı kazanınca çiftin arkasında tribün görünüyor.
+4. Oyun akıcı mı? Seyirci varken takılma olursa söyle.
+
+Önceki sürüm: Yirmi ikinci deneme sürümü: vuruş anı yenilendi. Artık raket önce topa giriyor, ses ve titreşim tam değdiği anda geliyor, top raketten hızla çıkıyor.
 
 Bu sürümde ne denemeli:
 1. Topu tam zamanında, halkanın içinden kaydır: altın halka, çan ve kalın iz çıkar, top rakip yarıda ilk sektiği yerde altın halka bırakır.
@@ -10,7 +18,6 @@ Bu sürümde ne denemeli:
 7. Kaybedince kart sayıların en çok nereden gittiğini ve ne deneyeceğini söylüyor. Rövanş düğmesi aynı çifti geri getiriyor. Aynı çifte üst üste iki kez yenilirsen rakip biraz daha sakin oynuyor ve bu ekranda yazıyor.
 8. Camdan çıkışla, x3 ya da x4 ile, bajada ile ya da çok uzun bir ralliyle kazandığın sayı kısa bir tekrarla gösteriliyor. Maçta en çok iki kez, dokununca geçiliyor.
 9. Altın puan ve maç puanında servisi sen atacaksan telefon hafifçe kalp gibi atıyor.
-10. Kulüp turnuvasından itibaren camın arkasında seyirci var: güzel sayıda alkışlıyor, kritik sayıda susuyor.
 
 Önceki sürüm: Yirmi birinci deneme sürümü. son tur oynanış ayarlarının üstüne vuruş rehberi ve arcade katmanı eklendi. Aşağıdakiler önceki sürümlerden.
 
