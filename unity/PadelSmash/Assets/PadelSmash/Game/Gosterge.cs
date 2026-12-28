@@ -61,7 +61,7 @@ namespace PadelSmash.Game
         public bool HalkaGorunur { get; private set; }
         int inisPlan = -1, halkaPlan = -1, tikPlan = -1, sonKaydirma;
         // OnGUI için karede hesaplananlar.
-        bool hale, haleUzanma, oyunda; float sonucT; string sonucYazi; bool sonucTam; Vector3 sonucYer;
+        bool hale, haleUzanma, oyunda; float sonucT; bool temasBekle; string sonucYazi; bool sonucTam; Vector3 sonucYer;
         // Vuruş adı (2026-12-13, yasin "tüm vuruş tiplerini bir şekilde yapabilmek ve tutarlı"): oyuncunun her kaydırma vuruşunda
         // zamanlama yazısının üstünde ne çıktığı ("Bandeja", "Kesik drive"), jestin rengiyle (parmak izi ve rehberle aynı renk).
         // Oyuncu hangi kaydırmanın hangi vuruşu verdiğini her vuruşta görür; rehber tablosu ezber olmaz, maçta öğrenilir.
@@ -69,7 +69,7 @@ namespace PadelSmash.Game
         public void VurusBildir(Vurus v, bool kesik, Jest j)
         {
             if (v == Vurus.Servis || j == Jest.Yok) return;
-            adYazi = GameRoot.VurusAdi(v, kesik); adRenk = JestRenk(j); adT = SONUC_SN + .2f;
+            adYazi = GameRoot.VurusAdi(v, kesik); adRenk = JestRenk(j); adT = SONUC_SN;
         }
         // Jest rengi: tek tablo (Gosterge parmak izi, vuruş adı, MenuRehber). Anlam yalnız renkte değil: ad ve rehber satırı da var.
         public static Color JestRenk(Jest j)
@@ -185,10 +185,10 @@ namespace PadelSmash.Game
             {
                 sonKaydirma = m.sonKaydirmaNo;
                 string y = SonucYazi(m, out sonucTam);
-                if (y != null && !m.ayar.insanBot) { sonucYazi = y; sonucT = SONUC_SN; sonucYer = Kit.W(m.s[0].x, m.s[0].y, 2.3f); }
+                if (y != null && !m.ayar.insanBot) { sonucYazi = y; sonucT = SONUC_SN; if (!m.sonKaydirmaVurdu) adT = 0; sonucYer = Kit.W(m.s[0].x, m.s[0].y, 0); }
             }
-            if (sonucT > 0) sonucT -= Zaman.Dt;
-            if (adT > 0) adT -= Zaman.Dt;
+            temasBekle = oyunda && root.TemasSaati.Kim == 0 && !root.TemasSaati.Vardi;   // tur 5a: raket topa varmadan söz yok
+            if (!temasBekle) { if (sonucT > 0) sonucT -= Zaman.Dt; if (adT > 0) adT -= Zaman.Dt; }
             if (!oyunda) { sonucT = 0; adT = 0; hale = false; }
         }
 
@@ -209,7 +209,7 @@ namespace PadelSmash.Game
         }
 
         // ================= Ekran uzayı (IMGUI) =================
-        GUIStyle yaziSt, adSt; int stEkran = -1;
+        GUIStyle yaziSt; int stEkran = -1;
         void OnGUI()
         {
             GUI.depth = 1;   // GameRoot'un skor şeridi ve mesajının arkasında
@@ -220,7 +220,6 @@ namespace PadelSmash.Game
             {
                 stEkran = ekran; yaziSt = new GUIStyle(); yaziSt.fontSize = Mathf.Max(11, Mathf.RoundToInt(19 * u)); yaziSt.fontStyle = FontStyle.Bold;
                 yaziSt.alignment = TextAnchor.MiddleCenter; yaziSt.normal.textColor = Color.white; yaziSt.clipping = TextClipping.Overflow; yaziSt.wordWrap = false;
-                adSt = new GUIStyle(yaziSt); adSt.fontSize = Mathf.Max(13, Mathf.RoundToInt(23 * u));
             }
             Vector3 sp = cam.WorldToScreenPoint(top.Yer); float px = sp.x, py = Screen.height - sp.y;
 
@@ -241,31 +240,34 @@ namespace PadelSmash.Game
                 GUI.color = new Color(1, 1, 1, .92f * al); GUI.DrawTexture(new Rect(x - w / 2, sinir - h, w, h), okTex); GUI.color = Color.white;
             }
 
-            // Sonuç yazısı: oyuncunun başının üstünde, gölgeli (her zeminde okunur). Hareketi azaltta da aynı (büyüme yok).
-            if (sonucT > 0 && sonucYazi != null)
-            {
-                Vector3 ys = cam.WorldToScreenPoint(sonucYer);
-                if (ys.z > 0)
-                {
-                    float a = Mathf.Clamp01(sonucT / .25f); Rect r = new Rect(ys.x - 120 * u, Screen.height - ys.y - 16 * u, 240 * u, 32 * u);
-                    Rect r2 = r; r2.x += 1.5f * u; r2.y += 1.5f * u;
-                    GUI.color = new Color(0, 0, 0, .75f * a); GUI.Label(r2, sonucYazi, yaziSt);
-                    GUI.color = A(sonucTam ? LIME : BEYAZ, a); GUI.Label(r, sonucYazi, yaziSt);
-                    GUI.color = Color.white;
-                }
-            }
-            AdCiz(u);
+            YaziCiz(u);
         }
 
-        // Vuruş adı: sonuç yazısının üstünde (oyuncunun başı + 2,3 m'nin 30 pt yukarısı), gölgeli, jest renginde.
-        void AdCiz(float u)
+        // Vuruş adı + zamanlama, TEK satır ve oyuncunun ayaklarının altında (tur 5a). Eskiden iki satır başın 2,3 m üstündeydi: vole ve
+        // baş üstü vuruşta tam raketle topun üstüne düşüyor, temas anını örtüyordu (r74 karesi 360). Ayak altı boş zemindir; alt kenarda
+        // koç ipucunun ve servis ipucunun üstünde kalır. Ölçü yalnız yazı ya da ekran değişince.
+        readonly GUIContent icerik = new GUIContent(); string olcAd, olcSonuc; int olcEkran; float adW, sonucW;
+        void YaziCiz(float u)
         {
-            if (adT <= 0 || adYazi == null || root.Mac == null) return;
-            var s0 = root.Mac.s[0]; Vector3 ys = cam.WorldToScreenPoint(Kit.W(s0.x, s0.y, 2.3f)); if (ys.z <= 0) return;
-            float a = Mathf.Clamp01(adT / .25f); Rect r = new Rect(ys.x - 140 * u, Screen.height - ys.y - 48 * u, 280 * u, 34 * u);
+            if (temasBekle) return;
+            bool ad = adT > 0 && adYazi != null, so = sonucT > 0 && sonucYazi != null; if (!ad && !so) return;
+            if (!ReferenceEquals(olcAd, adYazi) || !ReferenceEquals(olcSonuc, sonucYazi) || olcEkran != stEkran)
+            {
+                olcAd = adYazi; olcSonuc = sonucYazi; olcEkran = stEkran;
+                icerik.text = adYazi ?? ""; adW = yaziSt.CalcSize(icerik).x; icerik.text = sonucYazi ?? ""; sonucW = yaziSt.CalcSize(icerik).x;
+            }
+            Vector3 ys = cam.WorldToScreenPoint(sonucYer); if (ys.z <= 0) return;
+            Rect g = Screen.safeArea; float ara = ad && so ? 10 * u : 0, w = (ad ? adW : 0) + ara + (so ? sonucW : 0), h = 28 * u;
+            float y = Mathf.Min(Screen.height - ys.y + 14 * u, Screen.height - g.y - (root.KocAcik ? 214 : 92) * u - h);
+            float x = Mathf.Clamp(ys.x - w / 2, g.xMin + 10 * u, Mathf.Max(g.xMin + 10 * u, g.xMax - 10 * u - w));
+            if (ad) { GolgeliYazi(new Rect(x, y, adW, h), adYazi, adRenk, Mathf.Clamp01(adT / .25f), u); x += adW + ara; }
+            if (so) GolgeliYazi(new Rect(x, y, sonucW, h), sonucYazi, sonucTam ? LIME : BEYAZ, Mathf.Clamp01(sonucT / .25f), u);
+            GUI.color = Color.white;
+        }
+        void GolgeliYazi(Rect r, string yazi, Color c, float a, float u)
+        {
             Rect r2 = r; r2.x += 1.5f * u; r2.y += 1.5f * u;
-            GUI.color = new Color(0, 0, 0, .75f * a); GUI.Label(r2, adYazi, adSt);
-            GUI.color = A(adRenk, a); GUI.Label(r, adYazi, adSt); GUI.color = Color.white;
+            GUI.color = new Color(0, 0, 0, .75f * a); GUI.Label(r2, yazi, yaziSt); GUI.color = A(c, a); GUI.Label(r, yazi, yaziSt);
         }
 
         // ================= Dokular (Build'de bir kez) =================

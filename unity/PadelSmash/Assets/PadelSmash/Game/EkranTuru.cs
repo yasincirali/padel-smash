@@ -292,7 +292,7 @@ namespace PadelSmash.Game
             string vd = Path.Combine(dir, "video"); if (Directory.Exists(vd)) Directory.Delete(vd, true); Directory.CreateDirectory(vd);
             vdTex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
             vdCsv = new StringBuilder(VD_KARE * 220);
-            vdCsv.AppendLine("kare,t_sn,saat,faz,top_x,top_y,top_z,top_hiz,pencereK,his_olcek,son_vuran,son_vurus,oyuncu_x,oyuncu_y,top_px_x,top_px_y,cizilen_x,cizilen_y,cizilen_z,cizilen_px_x,cizilen_px_y,parmak,olaylar");
+            vdCsv.AppendLine("kare,t_sn,saat,faz,top_x,top_y,top_z,top_hiz,pencereK,his_olcek,son_vuran,son_vurus,oyuncu_x,oyuncu_y,top_px_x,top_px_y,cizilen_x,cizilen_y,cizilen_z,cizilen_px_x,cizilen_px_y,raket_top_m,temas,parmak,olaylar");
             GameRoot.TurOlay = VideoOlay; vdAcik = true;
             // Sabit adım maç kurulduktan hemen sonra: kayıt maçın ilk karesinden (servis hazırlığı) başlar.
             Time.captureFramerate = VD_FPS; Zaman.SabitKur(1f / VD_FPS);
@@ -348,6 +348,7 @@ namespace PadelSmash.Game
              .Append(F(tp.x, "0.0")).Append(v).Append(F(tp.y, "0.0")).Append(v)
              .Append(F(cz.x)).Append(v).Append(F(cz.z)).Append(v).Append(F(cz.y)).Append(v)   // çizilen: Unity (x, y yukarı, z) → Core (x, y=z, z=y)
              .Append(F(cp.x, "0.0")).Append(v).Append(F(cp.y, "0.0")).Append(v)
+             .Append(F(root.RaketTop(cz))).Append(v).Append(root.TemasSaati.Kim < 0 ? '-' : root.TemasSaati.TemasKare ? 'T' : root.TemasSaati.Vardi ? root.TemasSaati.Pay < 1 ? 'c' : '-' : 'g').Append(v)   // tur 5a: g giriş, T temas karesi, c top yetişiyor
              .Append(pDurum == 0 ? "-" : pJest).Append(v).Append(vdOlay.Length > 0 ? vdOlay.ToString() : "-").Append('\n');
             vdOlay.Length = 0;
             return true;

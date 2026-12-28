@@ -103,11 +103,12 @@ namespace PadelSmash.Game
         // ---- His turu API'si ----
         // perde: His'in zamanlama kalitesiyle verdiği ek (1 = yok). Hız kazancı ve perdeyi hafifçe değiştirir: yavaş drop kısık,
         // sert vuruş dolu (Birdie 27 Eki "vuruşun gücü sese biner").
-        public void Vurus(VT v, bool ters, float hiz, float perde, bool uzakMi)
+        // kazanc: sınıfın payı (zayıf vuruş kısık; tur 5a).
+        public void Vurus(VT v, bool ters, float hiz, float perde, bool uzakMi, float kazanc = 1f)
         {
             var im = Imza.Al(v, ters); float h = Mathf.Clamp01(hiz / 30f);
             int vi = Imza.Indeks(v, ters); if (vurus[vi] == null) vurus[vi] = ImzaSesi("vurus" + vi, Imza.AlIndeks(vi));
-            Cal(vurus[vi], im.ses * Mathf.Lerp(.72f, 1f, h), perde * (Mathf.Lerp(.97f, 1.03f, h) + Oynat(.025f)), uzakMi);
+            Cal(vurus[vi], im.ses * kazanc * Mathf.Lerp(.72f, 1f, h), perde * (Mathf.Lerp(.97f, 1.03f, h) + Oynat(.025f)), uzakMi);
         }
         public void Zemin(float hiz, bool uzakMi)
         {   // Hızlı sekme biraz daha tiz ve gür (kum daha çok savrulur).

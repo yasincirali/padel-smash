@@ -64,7 +64,7 @@ namespace PadelSmash.Game
         {
             // 1. Altı hareket
             ic.Add(Yazi("Tek parmak, altı hareket", 17, "pk-kalin"));
-            var not = Yazi("Her hareket bulunduğun yere göre başka bir vuruş olur. Maçta parmağının izi hareketin renginde çizilir, vuruşun adı oyuncunun üstünde yazar.", 15, "pk-soluk");
+            var not = Yazi("Her hareket bulunduğun yere göre başka bir vuruş olur. Maçta parmağının izi hareketin renginde çizilir, vuruşun adı oyuncunun ayaklarının altında yazar.", 15, "pk-soluk");
             not.style.whiteSpace = WhiteSpace.Normal; not.style.marginTop = 4; ic.Add(not);
             for (int i = 0; i < REH_JEST.Length; i++)
             {

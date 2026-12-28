@@ -1,9 +1,16 @@
-Yirmi birinci deneme sürümü: son tur oynanış ayarlarının üstüne vuruş rehberi ve arcade katmanı eklendi. Aşağıdakiler önceki sürümlerden.
+Yirmi ikinci deneme sürümü: vuruş anı yenilendi. Artık raket önce topa giriyor, ses ve titreşim tam değdiği anda geliyor, top raketten hızla çıkıyor.
 
 Bu sürümde ne denemeli:
+1. Topu tam zamanında, halkanın içinden kaydır: altın halka, çan ve kalın iz çıkar, top rakip yarıda ilk sektiği yerde altın halka bırakır.
+2. Aynı vuruşu bilerek geç ya da topun uzağından yap: ses kısık ve boğuk, titreşim yumuşak olmalı. İkisinin farkını elinde hissediyor musun?
+3. Vuruşun adı ve zamanlaması artık oyuncunun ayaklarının altında, raketi ve topu kapatmıyor.
+4. Geç kaldığın topta oyuncu gövdesini topa çeviriyor: hareket doğal duruyor mu?
+
+Önceki sürüm: Yirmi birinci deneme sürümü. son tur oynanış ayarlarının üstüne vuruş rehberi ve arcade katmanı eklendi. Aşağıdakiler önceki sürümlerden.
+
 1. Oyna sayfasında "Vuruşlar" kartı: altı hareket, hangi yerde hangi vuruş ve mükemmel vuruşun tarifi. Yardımlı, Yarı yardımlı ya da Pro seçimi de orada.
 2. Maçta sol üstte duraklatma: Devam, Vuruş rehberi ve Maçtan çık. Android geri tuşu da duraklatır.
-3. Kaydırırken parmağının izi çizilir, vuruşun adı oyuncunun üstünde yazar. Öğreticinin beşinci adımı mükemmel vuruş.
+3. Kaydırırken parmağının izi çizilir, vuruşun adı ekranda yazar. Öğreticinin beşinci adımı mükemmel vuruş.
 4. Koç ipuçları birer kez çıkar; altın puan, set, maç ve break puanı skorun altında yazar. Oyuncular başlarıyla topu izler.
 5. Art arda sayılar solda yazar, uzun rallide 10, 15 ve 20. vuruşta kısa yazı çıkar, güç vuruşunun izi altın renginde.
 6. Sayıyı kazanan zıplar. Maç sonunda Maç özeti, rekorlar ve galibiyet serisi var.
