@@ -176,6 +176,7 @@ namespace PadelSmash.Game
             Screen.SetResolution(768, 1024, FullScreenMode.Windowed); yield return Bekle(8);
             root.MenuAc(0); yield return Bekle(12); yield return MenuCek("47_menu_tablet");
             rap.AppendLine("menu " + (root.Menu != null ? root.Menu.Tani() : "YOK") + " yazi_tasma " + tasma + " sahne " + root.KameraTani());
+            yield return FilmBolumu(w0, h0);
             yield return VideoBolumu(w0, h0);
             rap.AppendLine("hata_sayisi " + hata);
             File.WriteAllText(Path.Combine(dir, "rapor.txt"), rap.ToString());
@@ -266,6 +267,35 @@ namespace PadelSmash.Game
         bool vdGosterge0; int vdSonVuran = -1; string vdSonVurus = "-";
         int vdVurus, vdOyuncuVurus, vdGlobo, vdSmac, vdArkaCam, vdCam, vdFileOnu, vdSayi, vdServis;
         static readonly CultureInfo IC = CultureInfo.InvariantCulture;
+
+        // Sahne filmi (tur 5b): maç sonu sahnesi galibiyet ve yenilgide, 30 fps sabit adımla, karta oturana kadar. Kareler
+        // <klasör>/film/f_0000.jpg; CI film.mp4 kodlar. Ödül ve kayıt tur ilerlemesine gider (Kaydet Tur'da susar), sonra sıfırlanır.
+        const int FILM_FPS = 30, FILM_KART = 45;
+        IEnumerator FilmBolumu(int w0, int h0)
+        {
+            if (Screen.width != w0 || Screen.height != h0) { Screen.SetResolution(w0, h0, FullScreenMode.Windowed); yield return Bekle(8); }
+            string fd = Path.Combine(dir, "film"); Directory.CreateDirectory(fd); int no = 0; float bas = Time.realtimeSinceStartup;
+            var tex = new Texture2D(Screen.width, Screen.height, TextureFormat.RGB24, false);
+            Time.captureFramerate = FILM_FPS; Zaman.SabitKur(1f / FILM_FPS);
+            for (int k = 0; k < 2; k++)
+            {
+                root.TurIlerleme(Ilerleme.Yukle(TUR_IL)); root.TemaKur(0); root.EgimKur(46f);
+                root.YeniMac(new MacAyar { tohum = 4242u + (uint)k, insanBot = true });
+                for (int i = 0; i < 90; i++) yield return null;   // ralli kurulsun
+                root.TurFilm(k == 0); int kart = 0; float enUzun = 0;
+                while (kart < FILM_KART && Time.realtimeSinceStartup - bas < 120)
+                {
+                    yield return new WaitForEndOfFrame();
+                    tex.ReadPixels(new Rect(0, 0, Screen.width, Screen.height), 0, 0); tex.Apply(false);
+                    File.WriteAllBytes(Path.Combine(fd, "f_" + no.ToString("0000") + ".jpg"), tex.EncodeToJPG(85)); no++;
+                    enUzun = Mathf.Max(enUzun, Time.unscaledDeltaTime);
+                    if (root.Durum == GameRoot.EkranDurum.Sonuc) kart++;
+                }
+                rap.AppendLine("film " + (k == 0 ? "kazan" : "kaybet") + " kare " + no + " kart " + kart + " son " + root.FilmTani + " en_uzun_ms " + (enUzun * 1000).ToString("0"));
+                yield return MenuCek(k == 0 ? "60_film_kart_kazan" : "61_film_kart_kaybet");
+            }
+            Time.captureFramerate = 0; Zaman.SabitKur(0); Destroy(tex); root.TurIlerleme(Ilerleme.Yukle(null));
+        }
 
         IEnumerator VideoBolumu(int w0, int h0)
         {

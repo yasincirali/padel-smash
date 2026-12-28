@@ -32,7 +32,7 @@ namespace PadelSmash.Game
             get
             {
                 return Durum == EkranDurum.Mac && !AcilisAcik && !Tur && !OgreticiAcik && mac != null && !mac.ayar.insanBot
-                    && mac.faz != Faz.Bitti && sonucT <= 0;
+                    && mac.faz != Faz.Bitti && sonucT <= 0 && !FilmAcik;
             }
         }
         public void MacDurdur(bool dur)

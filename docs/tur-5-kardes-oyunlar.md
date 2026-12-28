@@ -18,7 +18,7 @@ kendi yapısına (çiftler, cam, ortak) ve `docs/tasarim_rehberi.md`'ye göre ye
 | # | İş | Neden | Durum |
 |---|---|---|---|
 | 1 | Temas anı: raket → ses/titreşim → tutuş → tam hızlı çıkış; üç sınıf; yazı raketin üstünden kalkar | Maçta her vuruşta hissedilir | 5a |
-| 2 | Maç sonu sahnesi: kazanan çift birlikte sevinir; sonra kart | Maçın duygusu burada bitiyor, şimdi kesmeyle bitiyor | |
+| 2 | Maç sonu sahnesi: kazanan çift birlikte sevinir; sonra kart | Maçın duygusu burada bitiyor, şimdi kesmeyle bitiyor | 5b |
 | 3 | Sonuç kartı: yenilginin bir nedeni ve bir çaresi, rövanş ana yol | Birdie araştırmasının ilk sıraları | |
 | 4 | Menüye ve maça sinematik giriş: kort süzülmesi, rakip çiftin tanıtımı, oyun kamerasına iniş | Her maçta görülür; kısa ve atlanır | |
 | 5 | Anında tekrar: camdan çıkış, x3/x4, uzun ralli | Padelin en gösterişli anları | |
@@ -55,3 +55,15 @@ Değişen (`Core/VurusHis.cs`, tek saat `TemasAni`; Core maçı değişmedi):
 | Raket–top, geç vuruş (geometrik ızgara) | 1,82 → 1,23 m |
 
 Cihazda denenmedi.
+
+## 5b: maç sonu sahnesi
+
+Kurgu `Core/MacFilm.cs` (saf matematik), oynatma `Game/MacFilmi.cs`, kol pozları `Game/SporcuFilm.cs`.
+- Kazan (3,8 sn): son top ağırlaşarak biter → kesme → çift birbirine yürür, raketlerini tokuşturur, kollar havada zıplar → kamera
+  kesmeden kart pozuna kayar; çift kartın arkasında kalır.
+- Kaybet (3,5 sn): son top → rakip çift sevinir → bizim çift başı önde → kart.
+- Dokununca kart gelir. Uygulama arka plana giderse ödül hemen yazılır. Hareketi azalt: kesmeler kalır, yaklaşma ve zıplama yok.
+- Sevinç klibi yok (Blender ister): kollar mevcut klibin üstüne iki kemikli IK ile yazılır, bilek en çok 45° döner.
+
+`core_test -- film`: dört ekran oranı, 42 960 kare; çift her karede ekranda, telefonda üst %10 yazıya boş, kamera file düzleminden
+en az 1 m uzakta. Ekran turu `film.mp4` üretir. Cihazda denenmedi.
