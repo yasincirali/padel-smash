@@ -117,9 +117,11 @@ Aynı koşuda 37 yenilginin 37'sinde bir neden belirgin. Cihazda denenmedi.
 
 Ekran turunda (r78) serviste raket kafası temas anında topun 1,27 m uzağındaydı; top bacağın yanından kendi kendine kalkıyordu.
 Yalnız görünüm değişti (`Game/SporcuServis.cs`), topun yolu ve vuruş anı aynı:
-- klibin temas karesi raketin 0,92 m'ye çıktığı ana kayar (klibin ölçülen pozu 0,53 m, top 0,9 m);
-- servisçi raketi topa gelecek kadar geride durur, vuruşla öne yürür;
-- bekleyişte top sol avuçta durur, bırakılınca 0,2 sn'de düşüş yoluna oturur.
+- klibin temas karesi, raket hâlâ sağ yandayken topun yüksekliğine en çok yaklaştığı ana kayar (klibin ölçülen pozu 0,53 m, top 0,9 m);
+- servisçi raketi topa gelecek kadar geride durur, vuruşla öne yürür.
+
+Denenip bırakılan (r87): topun bekleyişte sol avuçta durması. Oyun kamerası arkadan ve yukarıdan baktığı için top başın arkasında
+kalıyor, oyuncu serviste topu göremiyordu.
 
 ## Gerçek sesler: arama notu (2026-12-28)
 
