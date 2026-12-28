@@ -26,9 +26,9 @@ namespace PadelSmash.Core
     {
         public const float KES = .7f, AGIR = .4f;                 // son topun geniş planı (gerçek sn) ve o sıradaki oyun hızı
         public const float KAZAN_SN = KES + 3.1f, RAKIP_SN = 1.35f, KAYBET_SN = KES + RAKIP_SN + 1.45f;
-        public const float TOKUS_AN = .85f, TOKUS_Y = 2.3f;       // kesmeden sonra raketlerin değdiği an (sn) ve yükseklik (m): başların üstünde
-        public const float TOKUS_ARA = 1.05f, TOKUS_AYRIK = .13f; // o an çiftin arası; raket merkezinin buluşma noktasından payı (iç içe geçmesinler)
-        const float YON_SOL = 25, YON_SAG = -65;                  // tokuşta eşine dönüş: yüzler kameradan kaçmaz (r76: 38/−72 yüzleri kapatıyordu)
+        public const float TOKUS_AN = .85f, TOKUS_Y = 1.27f, TOKUS_ON = .62f; // raketlerin değdiği an (sn), yükseklik ve çiftin önü (m): göğüs hizasında, yüzleri örtmez
+        public const float TOKUS_ARA = 1.2f, TOKUS_AYRIK = .13f; // o an çiftin arası; raket merkezinin buluşma noktasından payı (iç içe geçmesinler)
+        const float YON_SOL = 20, YON_SAG = -50;                  // tokuşta eşine dönüş. r76'da raketler yüzlerin, r80'de kollar eşin yüzünün önünden geçiyordu
         public const float ARA_ACIK = 1.8f, ARA = 1.2f;           // çiftin arası: başta, buluşunca (m)
         const float FILE_PAY = 1f, BOY = 3.1f, D2R = (float)(Math.PI / 180);
 
@@ -78,9 +78,9 @@ namespace PadelSmash.Core
             }
             o.x = cx + yan * f * ara / 2; o.z = cz; return o;
         }
-        // Sporcunun raketinin tokuşta geldiği yer (dünya): çiftin ortası, başların üstü, biraz file tarafı; iki raketin çerçevesi değer.
+        // Sporcunun raketinin tokuşta geldiği yer (dünya): çiftin ortası, göğüs hizası, önleri; iki raketin çerçevesi değer.
         public static void Tokus(FilmPlan p, bool solda, float cx, float cz, out float x, out float y, out float z)
-        { int f = Yari(p); x = cx + f * (.05f + (solda ? -TOKUS_AYRIK : TOKUS_AYRIK)); y = TOKUS_Y; z = cz + .16f * f; }
+        { int f = Yari(p); x = cx + f * (solda ? -TOKUS_AYRIK : TOKUS_AYRIK); y = TOKUS_Y; z = cz + TOKUS_ON * f; }
 
         // Kamera: çiftin önünde, göğüs yüksekliğinde. oran: ekran en/boy. Dar ekranda en, geniş ekranda (tablet) boy belirler.
         public static FilmKamera Kamera(FilmPlan p, float t, float cx, float cz, float oran, bool azalt)

@@ -48,8 +48,8 @@ namespace PadelSmash.Test
             {
                 var s = MacFilm.Sporcu(FilmPlan.Cift, MacFilm.TOKUS_AN, i == 0, 0, -7, false); float x, y, z; MacFilm.Tokus(FilmPlan.Cift, i == 0, 0, -7, out x, out y, out z);
                 double a = s.yon * Math.PI / 180, ox = s.x + .2 * Math.Cos(a), oz = s.z - .2 * Math.Sin(a), d = Math.Sqrt((x - ox) * (x - ox) + (y - 1.33) * (y - 1.33) + (z - oz) * (z - oz));
-                h += T.Dogru(s.tokus > .95f && d < 1.09 && d > .55, "tokuş erimi " + i + ": " + d.ToString("0.00") + " m");
-                h += T.Dogru(y - .17f > 2.1f, "raket başların üstünde");
+                h += T.Dogru(s.tokus > .95f && d < 1.05 && d > .6, "tokuş erimi " + i + ": " + d.ToString("0.00") + " m");
+                h += T.Dogru(y + .17f < 1.6f, "raketler yüzlerin altında");
             }
             return h;
         }
