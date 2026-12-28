@@ -118,3 +118,21 @@ vuruş/sn ≈ 1,25 sn). Lob vuruşların %28'i. Savunmada (rakip filede) lob/chi
 
 K20 erkek: lob %76–81, bandeja %44–48, düz smaç %30–33, bajada %14–17, sayı 13,5–14,8 sn, 0,80 vuruş/sn. .54/.24 seçildi:
 hepsini biraz yaklaştırıyor, smacı korumak için .48'e inilmedi. 15/15 yeşil. Cihazda denenmedi.
+
+## Tur 5h (2026-12-28): usta YZ lobu alçak atar (tempo)
+
+Sayıyı uzatan lobun havada kalışı. Tablo açısını (1,02 rad) herkese indirmek tempoyu yükseltti ama iki şeyi bozdu: cam çıkışı
+alçaldığı için bajada %17 → %4, yalnız dokunan aceminin Yardımlı rallisi 11,1 → 10,5 vuruş (kilit 11). Bu yüzden açı YZ becerisine
+bağlandı: `beceri ≤ .6` tablo açısı aynen (oyuncunun kendi lobu ve alt basamaklar değişmez), `≥ .8` LOB_USTA. Bajada eşiği aynı
+geçişle BAJADA_M_USTA kadar kolaylaşır.
+
+| güçlü YZ (.85), 16 maç | vuruş/sayı | sayı sn | tempo | lob | bandeja | smaç | bajada |
+|---|---|---|---|---|---|---|---|
+| önce (1,02) | 11,6 | 16,4 | 0,71 | %86 | %52 | %29 | %17 |
+| .95 / .03 | 10,1 | 13,4 | 0,76 | %86 | %53 | %30 | %14 |
+| **.93 / .05** | **10,6** | **13,4** | **0,79** | %84 | %53 | %30 | %17 |
+| .91 / .06 | 9,8 | 12,3 | 0,80 | %85 | %57 | %31 | %15 |
+| K20 erkek | 10–11 | 13,5–14,8 | 0,80 | %76–81 | %44–48 | %30–33 | %14–17 |
+
+Eşit YZ .6: değişmedi (8,7 vuruş, 12,5 sn, 0,70). Akıllı oyuncu / .85 240 maçta %45 ve %52 (başa baş kalıyor). `gercek` artık güçlü
+YZ temposunu (≥ 0,75) ve bajadasını (%8–30) da kilitler. Cihazda denenmedi.

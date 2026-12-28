@@ -84,12 +84,13 @@ namespace PadelSmash.Core
                                out float vx, out float vy, out float vz, out float wx, out float wy, out float wz)
         { return Coz(tur, x0, y0, z0, tx, ty, guc, spinUst, 0, out vx, out vy, out vz, out wx, out wy, out wz); }
 
+        // aciUst: NaN değilse açısı sabit vuruşun (lob) tablo açısı yerine geçer (tur 5h, LobAcisi).
         // payEk: file üstü ek pay (m). Kötü zamanlanmış vuruş (2026-12-10 denge) "kalkar": aynı türde ama fileyi bol payla geçen,
         // yavaş ve yüksek top; rakibin file önündeki oyuncusuna hazır vole/smaç. Rastgele fileye gömmek yerine zayıf top cezası.
         public static bool Coz(Vurus tur, float x0, float y0, float z0, float tx, float ty, float guc, float spinUst, float payEk,
-                               out float vx, out float vy, out float vz, out float wx, out float wy, out float wz)
+                               out float vx, out float vy, out float vz, out float wx, out float wy, out float wz, float aciUst = float.NaN)
         {
-            bool ok = CozIc(tur, x0, y0, z0, tx, ty, guc, spinUst, payEk, out vx, out vy, out vz, out wx, out wy, out wz);
+            bool ok = CozIc(tur, x0, y0, z0, tx, ty, guc, spinUst, payEk, aciUst, out vx, out vy, out vz, out wx, out wy, out wz);
             if (T[(int)tur].yan == 0) return ok;
             // Yan dönüş (víbora) düzeltmesi (2026-12-12, tur-2 ölçümü): çözücü düşey düzlemde uçurur, yan dönüşün Magnus sapmasını
             // görmez; canlı top köşe hedefinden 0,65 m ortaya düşüyordu (oyuncunun kaydırma yönü ve YZ'nin köşesi kayıyordu).
@@ -103,7 +104,7 @@ namespace PadelSmash.Core
                     if (u.temas[k].yuzey == Yuzey.Zemin)
                     {
                         float ex = u.temas[k].x - tx, ey = u.temas[k].y - ty;
-                        return CozIc(tur, x0, y0, z0, tx - ex, ty - ey, guc, spinUst, payEk, out vx, out vy, out vz, out wx, out wy, out wz) && ok;
+                        return CozIc(tur, x0, y0, z0, tx - ex, ty - ey, guc, spinUst, payEk, aciUst, out vx, out vy, out vz, out wx, out wy, out wz) && ok;
                     }
                     else if (u.temas[k].yuzey != Yuzey.Bant) return ok;   // duvar/file önce geldi: düzeltme yok
             }
@@ -111,10 +112,10 @@ namespace PadelSmash.Core
         }
         static readonly Top yanTop = new Top();
 
-        static bool CozIc(Vurus tur, float x0, float y0, float z0, float tx, float ty, float guc, float spinUst, float payEk,
+        static bool CozIc(Vurus tur, float x0, float y0, float z0, float tx, float ty, float guc, float spinUst, float payEk, float aciUst,
                           out float vx, out float vy, out float vz, out float wx, out float wy, out float wz)
         {
-            var t = T[(int)tur]; if (!float.IsNaN(spinUst)) t.spin = spinUst; t.pay += payEk;
+            var t = T[(int)tur]; if (!float.IsNaN(spinUst)) t.spin = spinUst; if (!float.IsNaN(aciUst)) t.aci = aciUst; t.pay += payEk;
             float dx = tx - x0, dy = ty - y0, D = (float)Math.Sqrt(dx * dx + dy * dy); if (D < .5f) { D = .5f; dy = y0 < 0 ? .5f : -.5f; dx = 0; }
             float ux = dx / D, uy = dy / D;
             // File bu atışın yolunda mı ve ne kadar uzakta (y = 0 düzlemi)?
