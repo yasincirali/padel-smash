@@ -4,8 +4,8 @@
 // VurusImza tablosu. Yalnız sunum: topun yörüngesine dokunulmaz; tek etkisi ZamanOlcegi'dir (vuruş duraklaması), GameRoot onu
 // simülasyon dt'siyle çarpar. Duraklama Core'un zamanını durdurur, fiziği değiştirmez (aynı adımlar, sonra).
 // Kurallar (yasin): performans/takılma yok, karede bellek ayırma yok, her şey kodda. Build tüm klipleri, havuzları, dokuları
-// hazırlar ve alanlarda tutar (UnloadUnusedAssets düşürmesin); temas anında yalnız havuzdaki nesne açılır, rengi kendi
-// malzemesine yazılır (2026-12-28: MaterialPropertyBlock ile Sprites/Default hiç çizilmiyordu, ekran turunda halka, toz, iz yoktu). Havuzlar sabit dizi, en eski parça üstüne yazılır (aynı anda yaşayan parça sayısı küçük).
+// hazırlar ve alanlarda tutar (UnloadUnusedAssets düşürmesin); temas anında yalnız havuzdaki nesne açılır, MaterialPropertyBlock
+// ile renk atanır. Havuzlar sabit dizi, en eski parça üstüne yazılır (aynı anda yaşayan parça sayısı küçük).
 // Hareketi azalt (PlayerPrefs padel_hareket_azalt = 1): vuruş duraklaması, kamera sarsıntısı, genişleyen halkalar ve ışınlar yok;
 // parlamalar küçük, ez-uzat yarım. Ses ve titreşim aynen kalır (Birdie 10 Kas: hareketi azalt görsel hareket içindir).
 // Titreşim temas başına en çok bir çağrı: bir karede gelen istekler toplanır, en güçlüsü Guncelle'de bir kez çalınır
@@ -23,7 +23,10 @@ namespace PadelSmash.Game
         const float RAKIP_DURAK = .5f;            // rakip/ortak vuruşunda duraklama oranı (okunur ama oyuncunun ritmini bölmez)
         const float RAKIP_GORSEL = .72f;          // rakip/ortak vuruş halkası oranı (kendi vuruşun öne çıksın)
         const float SARS_SN = .18f;               // kamera sarsıntısı süresi
-        const float HALKA_SN = .22f, PARLAMA_SN = .09f;
+        const float HALKA_SN = .28f, PARLAMA_SN = .09f;
+        // Boylar oyun kamerasına göre (2026-12-28): kamera kortun 40 m uzağında, 1 m ekran eninin ~%7'si. Eskiden halka 0,5 m'ye açılıp
+        // karesel sönüyor, sekme izi 0,2 m kalıyordu; ekran turunda (r74–r84) ikisi de hiç seçilmiyordu. Halka boştur, vuranı örtmez.
+        const float HALKA_BAS = .45f, HALKA_K = 2.5f, HALKA_CIFT_K = 3.2f;
         const float TOZ_SN = .5f, IZ_SN = 1.4f;   // zemin tozu ve sekme izi ömrü
         const float CAM_SN = .35f, TEL_SN = .4f;
         // Zayıf vuruş (tur 5a): kısık ve pes (boğuk), yumuşak titreşim, küçük halka; parlama ve tutuş yok.
@@ -53,15 +56,17 @@ namespace PadelSmash.Game
         enum Kip : byte { Bos, Halka, Parlama, Toz, Iz, CamDalga, Tel, Isin }
         class Parca
         {
-            public Transform t; public Renderer r; public Material m; public Kip kip; public float yas, sure, gecikme, b0, b1, a0; public Color renk; public Vector3 yer, yon;
+            public Transform t; public Renderer r; public Kip kip; public float yas, sure, gecikme, b0, b1, a0; public Color renk; public Vector3 yer, yon;
         }
         Parca[] halkaH, radyalH, telH, isinH; int halkaI, radyalI, telI, isinI;
         Material halkaM, radyalM, telM, isinM; Texture2D halkaTex, radyalTex, telTex, isinTex;
+        MaterialPropertyBlock mpb; static readonly int RENK = Shader.PropertyToID("_Color");
 
         public static His Build(Transform kok, Sfx sfx, Camera cam, TopView top = null)
         {
             var g = new GameObject("his"); g.transform.SetParent(kok, false); var h = g.AddComponent<His>();
             h.sfx = sfx; h.cam = cam; h.top = top != null ? top : kok.GetComponentInChildren<TopView>();
+            h.mpb = new MaterialPropertyBlock();
             h.halkaTex = HalkaTex(); h.radyalTex = Kit.RadialTex(); h.telTex = Kit.TelTex(); h.isinTex = IsinTex();
             h.halkaM = Kit.Clear(Color.white, h.halkaTex); h.radyalM = Kit.Clear(Color.white, h.radyalTex);
             h.telM = Kit.Clear(Color.white, h.telTex); h.telM.mainTextureScale = new Vector2(5, 5); h.isinM = Kit.Clear(Color.white, h.isinTex);
@@ -76,9 +81,9 @@ namespace PadelSmash.Game
             var dizi = new Parca[n];
             for (int i = 0; i < n; i++)
             {
-                var pm = i == 0 ? m : new Material(m); var g = Kit.Prim(PrimitiveType.Quad, ad, transform, Vector3.zero, Vector3.one, pm);
+                var g = Kit.Prim(PrimitiveType.Quad, ad, transform, Vector3.zero, Vector3.one, m);
                 var r = g.GetComponent<Renderer>(); r.enabled = false; r.receiveShadows = false;
-                dizi[i] = new Parca { t = g.transform, r = r, m = pm };
+                dizi[i] = new Parca { t = g.transform, r = r };
             }
             return dizi;
         }
@@ -138,8 +143,8 @@ namespace PadelSmash.Game
             float k = (insan ? 1f : RAKIP_GORSEL) * (bek.duvar ? 1.15f : 1f) * (zayif ? ZAYIF_HALKA : 1f);
             if (!azalt)
             {
-                Halka(yer, tam ? ALTIN : im.renk, .15f, (tam ? Mathf.Max(im.halka, .62f) : im.halka) * 1.5f * k, tam ? 1f : .9f, tam ? HALKA_SN * 1.25f : HALKA_SN, 0);
-                if (im.cift && !zayif) Halka(yer, im.renk, .1f, im.halka * 2f * k, .6f, HALKA_SN * 1.3f, .05f);
+                Halka(yer, tam ? ALTIN : im.renk, HALKA_BAS * k, (tam ? Mathf.Max(im.halka, .62f) : im.halka) * HALKA_K * k, tam ? 1f : .9f, tam ? HALKA_SN * 1.25f : HALKA_SN, 0);
+                if (im.cift && !zayif) Halka(yer, im.renk, HALKA_BAS * k, im.halka * HALKA_CIFT_K * k, .6f, HALKA_SN * 1.3f, .05f);
                 if (tam) Isinlar(yer, bek.cikis);
             }
             if (!zayif && (im.durakMs > 0 || insan)) Parlama(yer, tam ? ALTIN : im.renk, im.halka * (azalt ? .5f : .7f) * k, im.durakMs > 0 ? .7f : .45f);
@@ -158,12 +163,12 @@ namespace PadelSmash.Game
             sfx.Zemin(hiz, uzak);
             var z = new Vector3(yer.x, .008f, yer.z);
             // Kum savrulur: açık kum rengi yumuşak leke genişleyip söner; altında çimin fırçalandığı koyu iz daha uzun kalır.
-            if (!azalt) Duz(radyalH, ref radyalI, Kip.Toz, z, Tema.Aktif.Toz, .2f + .15f * h, .35f + .75f * h, .18f + .3f * h, TOZ_SN, Vector3.up);
-            Duz(radyalH, ref radyalI, Kip.Iz, z + Vector3.up * .001f, Tema.Aktif.Iz, .14f + .1f * h, .16f + .12f * h, .18f + .22f * h, IZ_SN, Vector3.up);
+            if (!azalt) Duz(radyalH, ref radyalI, Kip.Toz, z, Tema.Aktif.Toz, .45f + .2f * h, .8f + .8f * h, .35f + .3f * h, TOZ_SN, Vector3.up);
+            Duz(radyalH, ref radyalI, Kip.Iz, z + Vector3.up * .001f, Tema.Aktif.Iz, .32f + .12f * h, .38f + .16f * h, .3f + .25f * h, IZ_SN, Vector3.up);
             if (top != null) top.Darbe(Vector3.up, Mathf.Clamp01(hiz / 25f) * EZ_ZEMIN);
             if (mukemmelTop)
             {   // mükemmel vuruşun ödülü rakip yarıda da okunur: ilk sekmede bir kez yerde altın halka (hareketi azalt: genişlemez)
-                mukemmelTop = false; Duz(halkaH, ref halkaI, Kip.CamDalga, z + Vector3.up * .012f, ALTIN, azalt ? .8f : .2f, azalt ? .8f : 1.1f, .95f, .45f, Vector3.up);
+                mukemmelTop = false; Duz(halkaH, ref halkaI, Kip.CamDalga, z + Vector3.up * .012f, ALTIN, azalt ? 1.1f : .5f, azalt ? 1.1f : 1.7f, .95f, .5f, Vector3.up);
             }
             if (!uzak && hiz > ZEMIN_HAP_HIZ) HapIste(Hap.Yumusak, .25f + .4f * h, Hap.Yok, 0);
         }
@@ -176,7 +181,7 @@ namespace PadelSmash.Game
             bool uzak = yer.z > 0; float h = Mathf.Clamp01(hiz / 20f);
             sfx.Cam(hiz, uzak);
             var p = yer + normal * .015f;
-            if (!azalt) Duz(halkaH, ref halkaI, Kip.CamDalga, p, CAM_RENK, .12f, .7f + .5f * h, .55f + .3f * h, CAM_SN, normal);
+            if (!azalt) Duz(halkaH, ref halkaI, Kip.CamDalga, p, CAM_RENK, .4f, 1.3f + .7f * h, .55f + .3f * h, CAM_SN, normal);
             Duz(radyalH, ref radyalI, Kip.Parlama, p, Color.white, 1f + .6f * h, 1.2f + .8f * h, .22f + .2f * h, .12f, normal);
             if (top != null) top.Darbe(normal, Mathf.Clamp01(hiz / 25f) * EZ_CAM);
             if (!uzak && hiz > CAM_HAP_HIZ) HapIste(Hap.Hafif, .3f + .35f * h, Hap.Yok, 0);
@@ -338,7 +343,7 @@ namespace PadelSmash.Game
                 float s = Mathf.Lerp(p.b0, p.b1, cikis), a;
                 switch (p.kip)
                 {
-                    case Kip.Halka: case Kip.CamDalga: a = p.a0 * (1f - u) * (1f - u); break;
+                    case Kip.Halka: case Kip.CamDalga: a = p.a0 * (1f - u); break;
                     case Kip.Parlama: a = p.a0 * (1f - u); break;
                     case Kip.Toz: a = p.a0 * (1f - u) * Mathf.Min(1f, u * 8f); break;
                     case Kip.Iz: a = p.a0 * (1f - u * u); s = p.b0 + (p.b1 - p.b0) * Mathf.Min(1f, u * 6f); break;
@@ -353,7 +358,7 @@ namespace PadelSmash.Game
                 }
                 if (p.kip == Kip.Halka || (p.kip == Kip.Parlama && p.yon == Vector3.zero)) p.t.rotation = bb;   // kameraya dönük olanlar
                 if (p.kip != Kip.Isin) p.t.localScale = new Vector3(s, s, 1);
-                var c = p.renk; c.a = a; p.m.color = c;
+                var c = p.renk; c.a = a; mpb.SetColor(RENK, c); p.r.SetPropertyBlock(mpb);
             }
         }
 
@@ -366,7 +371,7 @@ namespace PadelSmash.Game
             p.kip = kip; p.yer = yer; p.renk = renk; p.b0 = b0; p.b1 = b1; p.a0 = a0; p.sure = sure; p.yas = 0; p.gecikme = gecikme; p.yon = yon;
             p.t.localPosition = yer; p.t.localScale = new Vector3(b0, b0, 1);
             p.r.enabled = gecikme <= 0;
-            var c = renk; c.a = gecikme > 0 ? 0 : a0; p.m.color = c;
+            var c = renk; c.a = gecikme > 0 ? 0 : a0; mpb.SetColor(RENK, c); p.r.SetPropertyBlock(mpb);
         }
 
         // Kameraya dönük genişleyen halka (vuruş).
@@ -424,13 +429,13 @@ namespace PadelSmash.Game
 
         // ================= Dokular =================
         static Texture2D HalkaTex(int n = 64)
-        {   // yumuşak kenarlı ince halka (yarıçap 0,8, kalınlık ~0,12)
+        {   // yumuşak kenarlı ince halka (yarıçap 0,82, kalınlık ~0,15)
             var t = new Texture2D(n, n, TextureFormat.RGBA32, true); t.wrapMode = TextureWrapMode.Clamp;
             var px = new Color32[n * n];
             for (int y = 0; y < n; y++) for (int x = 0; x < n; x++)
             {
                 float d = Mathf.Sqrt((x - n / 2f + .5f) * (x - n / 2f + .5f) + (y - n / 2f + .5f) * (y - n / 2f + .5f)) / (n / 2f);
-                float a = Mathf.Clamp01(1f - Mathf.Abs(d - .8f) / .12f); a *= a;
+                float a = Mathf.Clamp01(1f - Mathf.Abs(d - .82f) / .15f); a *= Mathf.Sqrt(a);
                 px[y * n + x] = new Color32(255, 255, 255, (byte)(a * 255));
             }
             t.SetPixels32(px); t.Apply(true, true); return t;
