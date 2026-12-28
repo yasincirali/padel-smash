@@ -27,7 +27,7 @@ kendi yapısına (çiftler, cam, ortak) ve `docs/tasarim_rehberi.md`'ye göre ye
 | 8 | Yenilgi serisinde açıkça söylenen kolaylık | Gizli yardım yok | 5d |
 | 9 | Gerçek kayıt sesler (lisansı açık depoya uygun) | Sentez vuruş sesi en zayıf kanal | aranıyor (aşağıda) |
 | 10 | Tempo 0,71 → 0,80 vuruş/sn | `core_test -- gercek` ile ölçülerek | |
-| 11 | Kort kenarı seyircisi | Atmosfer; kare hızı izin verirse | |
+| 11 | Kort kenarı seyircisi | Atmosfer; kare hızı izin verirse | 5f |
 
 Padele uymayan: tenisin nefes/dayanıklılık düzeni (çiftlerde koşu paylaşılır), Birdie'nin feint'leri (cam zaten aldatmanın yeri),
 Birdie'nin tek rakipli tanıtım düzeni (padelde iki çift var).
@@ -105,6 +105,23 @@ Aynı koşuda 37 yenilginin 37'sinde bir neden belirgin. Cihazda denenmedi.
   hafif kalp atışı (en çok dört). Hareketi azalt: tekrar ve ağırlaşma yok.
 - Tekrar kamerası topun gittiği doğrunun arkasında ve yüksekte durur. İlk hâli (r77) omuz hizasındaydı: ekran vuranın kafasıyla doluyor,
   top göğe bakarken kaçıyordu. `core_test -- tekrar`: top karelerin %97'sinde ekranda, temas çevresinde vuranla birlikte %100.
+
+## 5f: seyirci
+
+- Uzak camın arkasında iki sıra küçük figür; sayısı basamakla artar (mahalle kortunda yok, büyük finalde 28). Yakın camın arkası yalnız
+  maç sonu sahnesinde dolar. Sayıda zıplarlar, gerçek alkış kaydı çalar (uzun ralli ve gösterişli sayıda daha uzun).
+- Maçta hafif mırıltı; altın, set ve maç puanında kort susar. Kayıtların hepsi CC0 (`tool/ses/README.md`).
+- Figürler renk başına tek ağ (en çok 6 çizim + basamak), gölgesiz.
+
+## 5g: servis teması
+
+Ekran turunda (r78) serviste raket kafası temas anında topun 1,27 m uzağındaydı; top bacağın yanından kendi kendine kalkıyordu.
+Yalnız görünüm değişti (`Game/SporcuServis.cs`), topun yolu ve vuruş anı aynı:
+- klibin temas karesi, raket hâlâ sağ yandayken topun yüksekliğine en çok yaklaştığı ana kayar (klibin ölçülen pozu 0,53 m, top 0,9 m);
+- servisçi raketi topa gelecek kadar geride durur, vuruşla öne yürür.
+
+Denenip bırakılan (r87): topun bekleyişte sol avuçta durması. Oyun kamerası arkadan ve yukarıdan baktığı için top başın arkasında
+kalıyor, oyuncu serviste topu göremiyordu.
 
 ## Gerçek sesler: arama notu (2026-12-28)
 

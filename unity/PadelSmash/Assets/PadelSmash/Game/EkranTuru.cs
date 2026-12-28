@@ -158,8 +158,8 @@ namespace PadelSmash.Game
             float[] egim = { 54f, 46f, 38f };
             for (int e = 0; e < egim.Length; e++) { root.EgimKur(egim[e]); yield return RalliKare("20_egim_" + egim[e].ToString("0")); }
             root.EgimKur(54f);
-            for (int t = 0; t < Tema.Sayi; t++) { root.TemaKur(t); yield return RalliKare("30_tema_" + t); rap.AppendLine("tema " + t + " " + Tema.Ad(t)); }
-            root.TemaKur(0);
+            for (int t = 0; t < Tema.Sayi; t++) { root.TurSeyirci(t + 2); root.TemaKur(t); yield return RalliKare("30_tema_" + t); rap.AppendLine("tema " + t + " " + Tema.Ad(t)); }
+            root.TurSeyirci(-1); root.TemaKur(0);
             SporcuView.TemasSifirla();
             yield return GecikmeOlc();
             yield return OgreticiTur();
@@ -299,7 +299,7 @@ namespace PadelSmash.Game
                 root.TurIlerleme(Ilerleme.Yukle(TUR_IL)); root.TemaKur(0); root.EgimKur(46f);
                 root.YeniMac(new MacAyar { tohum = 4242u + (uint)k, insanBot = true });
                 for (int i = 0; i < 90; i++) yield return null;   // ralli kurulsun
-                root.TurFilm(k == 0); int kart = 0; float enUzun = 0;
+                root.TurSeyirci(k == 0 ? 6 : -1); root.TurFilm(k == 0); int kart = 0; float enUzun = 0;
                 while (kart < FILM_KART && Time.realtimeSinceStartup - bas < 260)
                 {
                     yield return new WaitForEndOfFrame();

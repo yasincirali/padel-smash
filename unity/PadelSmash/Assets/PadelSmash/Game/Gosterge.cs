@@ -85,6 +85,7 @@ namespace PadelSmash.Game
             }
         }
 
+        public void YaziSil() { sonucT = adT = 0; temasBekle = false; sonKaydirma = 0; }   // yeni maç: Core'un sayacı sıfırlanır; eskisi kalırsa maç "Geç" yazısıyla açılıyordu
         public static Gosterge Build(Transform kok, GameRoot root, Camera cam, TopView top, His his)
         {
             var g = new GameObject("gosterge"); g.transform.SetParent(kok, false); var v = g.AddComponent<Gosterge>();
@@ -185,7 +186,7 @@ namespace PadelSmash.Game
             {
                 sonKaydirma = m.sonKaydirmaNo;
                 string y = SonucYazi(m, out sonucTam);
-                if (y != null && !m.ayar.insanBot) { sonucYazi = y; sonucT = SONUC_SN; if (!m.sonKaydirmaVurdu) adT = 0; sonucYer = Kit.W(m.s[0].x, m.s[0].y, 0); }
+                if (y != null && !m.ayar.insanBot) { sonucYazi = y; sonucT = SONUC_SN; if (!m.sonKaydirmaVurdu) adT = 0; sonucYer = root.SporcuYer(0); }
             }
             temasBekle = oyunda && root.TemasSaati.Kim == 0 && !root.TemasSaati.Vardi;   // tur 5a: raket topa varmadan söz yok
             if (!temasBekle) { if (sonucT > 0) sonucT -= Zaman.Dt; if (adT > 0) adT -= Zaman.Dt; }

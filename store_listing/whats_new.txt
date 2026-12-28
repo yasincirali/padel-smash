@@ -1,4 +1,12 @@
-Yirmi ikinci deneme sürümü: vuruş anı yenilendi. Artık raket önce topa giriyor, ses ve titreşim tam değdiği anda geliyor, top raketten hızla çıkıyor.
+Yirmi üçüncü deneme sürümü: tribün ve servis. Kulüp turnuvasından itibaren kortun arkasında seyirci oturuyor, gerçek kayıttan alkış geliyor. Servis atan oyuncunun raketi artık topa değiyor.
+
+Bu sürümde ne denemeli:
+1. Birkaç servis at: top yere bırakılıp sekiyor, raket altından gelip topa değiyor. Oyuncu servis çizgisinin gerisinde duruyor ve vuruşla öne yürüyor.
+2. Güzel bir sayı kazan: seyirci alkışlıyor. Altın puan ve maç puanında susuyor.
+3. Maçı kazanınca çiftin arkasında tribün görünüyor.
+4. Oyun akıcı mı? Seyirci varken takılma olursa söyle.
+
+Önceki sürüm: Yirmi ikinci deneme sürümü: vuruş anı yenilendi. Artık raket önce topa giriyor, ses ve titreşim tam değdiği anda geliyor, top raketten hızla çıkıyor.
 
 Bu sürümde ne denemeli:
 1. Topu tam zamanında, halkanın içinden kaydır: altın halka, çan ve kalın iz çıkar, top rakip yarıda ilk sektiği yerde altın halka bırakır.
