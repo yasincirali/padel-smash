@@ -302,6 +302,7 @@ namespace PadelSmash.Game
                 if (Time.realtimeSinceStartup - bas > VD_DUVAR) { rap.AppendLine("video duvar sınırı " + VD_DUVAR + " sn"); break; }
                 yield return new WaitForEndOfFrame();
                 if (!VideoKareYaz(vd)) break;
+                if (vdKare == 90 || vdKare == 157 || vdKare == 180 || vdKare == 298 || vdKare == 341 || vdKare == 366) rap.AppendLine("HISTANI kare " + vdKare + " " + root.HisTani());
                 dtTop += Time.deltaTime; udtTop += Time.unscaledDeltaTime; vdKare++;
                 if (root.Durum != GameRoot.EkranDurum.Mac || root.Mac.faz == Faz.Bitti)
                 {   // maç bittiyse (14 sn'de beklenmez) yeni maçla sürer

@@ -350,6 +350,14 @@ namespace PadelSmash.Game
             }
         }
 
+        public string Tani()
+        {
+            var b = new System.Text.StringBuilder(); b.Append("his aktif " + gameObject.activeInHierarchy + " kok " + transform.position + " " + transform.lossyScale + " azalt " + azalt + " cam " + (cam != null ? cam.transform.position + " mask " + cam.cullingMask : "yok"));
+            foreach (var h in new[] { halkaH, radyalH, telH, isinH }) foreach (var p in h) if (p.kip != Kip.Bos)
+                b.Append("\n  " + p.kip + " en " + p.r.enabled + " gor " + p.r.isVisible + " akt " + p.t.gameObject.activeInHierarchy + " yer " + p.t.position.ToString("0.00") + " boy " + p.t.lossyScale.ToString("0.00") + " u " + (p.yas / p.sure).ToString("0.00") + " renk " + p.m.color + " sh " + p.r.sharedMaterial.shader.name + " tex " + p.r.sharedMaterial.mainTexture + " q " + p.r.sharedMaterial.renderQueue + " mesh " + p.t.GetComponent<MeshFilter>().sharedMesh);
+            return b.ToString();
+        }
+
         // ================= Parça üretimi =================
 
         Parca Al(Parca[] h, ref int i) { var p = h[i]; i = (i + 1) % h.Length; return p; }

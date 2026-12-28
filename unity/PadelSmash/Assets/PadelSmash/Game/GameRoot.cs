@@ -313,6 +313,7 @@ namespace PadelSmash.Game
         public float RaketTop(Vector3 topYer) { var v = temasAni.Kim >= 0 ? sporcuV[temasAni.Kim] : null; return v != null ? v.RaketUzakligi(topYer) : -1; }
         public Vector3 TopCizilen { get { return topV != null ? topV.CizilenYer : Vector3.zero; } }
         public Vector3 EkranNokta(Vector3 dunya) { return cam.WorldToScreenPoint(dunya); }
+        public string HisTani() { return his.Tani(); }
         public float HisZamanOlcegi { get { return his != null ? his.ZamanOlcegi : 1f; } }
         public static System.Action<Olgu> TurOlay;
 
