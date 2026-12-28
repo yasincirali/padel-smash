@@ -100,7 +100,7 @@ namespace PadelSmash.Game
         {
             if (Durum != EkranDurum.Mac || FilmAcik) return;
             tekrarAcik = true; tkKapaniyor = false; tkGercek = 0; tkGosterilen++; his.TemasBirak(); temasAni.Bitir(); mesajT = 0; basili = false; iz.Clear(); izBitT = -1; if (gosterge.gameObject.activeSelf) gosterge.gameObject.SetActive(false);
-            int k; float u; TekrarBul(tkTemas, out k, out u); Vector3 h = tkKok[0, k]; float x, y, z; TekrarKurgu.Kamera(h.x, h.z, out x, out y, out z); tkKam = new Vector3(x, y, z);
+            int k; float u; TekrarBul(tkTemas, out k, out u); Vector3 h = tkKok[0, k]; TekrarBul(tkTemas + TekrarKurgu.YOL, out k, out u); float x, y, z; TekrarKurgu.Kamera(h.x, h.z, tkTop[k].x, tkTop[k].y, out x, out y, out z); tkKam = new Vector3(x, y, z);
             TekrarBul(tkSimdi, out k, out u); tkBak = TekrarBakis(k, u); TekrarCiz(0);
         }
         void TekrarBitir()
@@ -120,9 +120,9 @@ namespace PadelSmash.Game
             u = 1;
         }
         Vector3 TekrarBakis(int k, float u)
-        {   // temasa kadar vuran ile top arası, sonra top; bakış yüksekliği sınırlı ki yüksek topta kort kaybolmasın
-            Vector3 t = Vector3.Lerp(tkTop[k], tkTop[(k + 1) % TK_N], u), top = new Vector3(t.x, Mathf.Clamp(t.z, .4f, 3.2f), t.y); Vector3 h = tkKok[0, k] + Vector3.up * 1.5f;
-            float w = Mathf.Clamp01((tkSimdi - tkTemas + .1f) / .35f); return Vector3.Lerp(Vector3.Lerp(top, h, .6f), Vector3.Lerp(top, h, .12f), w);
+        {
+            int b = (k + 1) % TK_N; Vector3 t = Vector3.Lerp(tkTop[k], tkTop[b], u), h = Vector3.Lerp(tkKok[0, k], tkKok[0, b], u); float x, y, z;
+            TekrarKurgu.Bakis(h.x, h.z, t.x, t.z, t.y, tkSimdi - tkTemas, out x, out y, out z); return new Vector3(x, y, z);
         }
         void TekrarCiz(float dt)
         {
@@ -130,12 +130,12 @@ namespace PadelSmash.Game
             for (int i = 0; i < 4; i++) sporcuV[i].PozOku(tkPoz[i], k * tkBoy[i], b * tkBoy[i], u, Vector3.Lerp(tkKok[i, k], tkKok[i, b], u), Vector3.Lerp(tkKalca[i, k], tkKalca[i, b], u));
             Vector3 t = Vector3.Lerp(tkTop[k], tkTop[b], u), v = tkTopV[k], w = tkDonus[k]; tkCiz.x = tkCiz.onX = t.x; tkCiz.y = tkCiz.onY = t.y; tkCiz.z = tkCiz.onZ = t.z; tkCiz.vx = v.x; tkCiz.vy = v.y; tkCiz.vz = v.z;
             tkCiz.wx = w.x; tkCiz.wy = w.y; tkCiz.wz = w.z; tkCiz.disarda = tkDisari[k]; tkCiz.zamanK = TekrarKurgu.Hiz(tkSimdi - tkTemas); topV.Ciz(tkCiz);
-            tkBak = Vector3.Lerp(TekrarBakis(k, u), tkBak, Mathf.Exp(-dt * 7f));
-            kamera.MenuPoz(tkKam, tkBak, 50f, true, true);
+            tkBak = Vector3.Lerp(TekrarBakis(k, u), tkBak, Mathf.Exp(-dt * TekrarKurgu.BAKIS_HIZ));
+            kamera.MenuPoz(tkKam, tkBak, TekrarKurgu.FOV, true, true);
         }
         void TekrarYazi(float u) { Rect g = Screen.safeArea; Hap(Screen.height - g.yMax + 44 * u, tkYazi, hHap, u); }
 
-        // Ekran turu: son 2 saniyeyi koşulsuz tekrar oynatır.
-        public void TurTekrar() { tkTemas = mac.saat - .9f; tkSimdi = Mathf.Max(tkSaat[(tkSon - tkDolu + 1 + TK_N) % TK_N] + .02f, tkTemas - 1f); tkBit = tkSaat[tkSon] - .01f; tkYazi = "Tekrar"; TekrarBasla(); }
+        // Ekran turu: son saniyeleri koşulsuz tekrar oynatır. once: vuruş kaç oyun sn önceydi.
+        public void TurTekrar(float once) { tkTemas = mac.saat - once; tkSimdi = Mathf.Max(tkSaat[(tkSon - tkDolu + 1 + TK_N) % TK_N] + .02f, tkTemas - 1f); tkBit = tkSaat[tkSon] - .01f; tkYazi = "Tekrar"; TekrarBasla(); }
     }
 }
