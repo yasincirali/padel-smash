@@ -56,6 +56,10 @@ Değişen (`Core/VurusHis.cs`, tek saat `TemasAni`; Core maçı değişmedi):
 
 Cihazda denenmedi.
 
+Ekran turunda görülen eski hata (r74, r75): vuruş halkası, parlama, zemin tozu, sekme izi ve cam dalgası hiç çizilmiyordu.
+Renk MaterialPropertyBlock ile veriliyordu; Sprites/Default'ta böyle çizilen parça görünmüyor. Her parça kendi malzemesine yazar.
+Telefonda da görünmüyor muydu bilinmiyor (denenmedi).
+
 ## 5b: maç sonu sahnesi
 
 Kurgu `Core/MacFilm.cs` (saf matematik), oynatma `Game/MacFilmi.cs`, kol pozları `Game/SporcuFilm.cs`.
