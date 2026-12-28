@@ -100,11 +100,11 @@ namespace PadelSmash.Game
         // Çifti çizer. t: planın zamanı. Kartta (SahneGuncelle) da aynı işlev sürer: poz kesilmez.
         void FilmCift(float dt, float t, float kollarW)
         {
-            int f = MacFilm.Yari(filmPlan), b = f > 0 ? 0 : 2; bool azalt = Ayar.HareketAzalt; float tx, ty, tz; MacFilm.Tokus(filmPlan, filmCx, filmCz, out tx, out ty, out tz);
+            int f = MacFilm.Yari(filmPlan), b = f > 0 ? 0 : 2; bool azalt = Ayar.HareketAzalt; float tx, ty, tz;
             bool ilkSolda = (fx0[b] - fx0[b + 1]) * f <= 0;   // kendi yönünde solda biten solda kalır (kesmede yer değiştirmesinler)
             for (int j = 0; j < 2; j++)
             {
-                bool solda = (j == 0) == ilkSolda; var p = MacFilm.Sporcu(filmPlan, t, solda, filmCx, filmCz, azalt); p.kollar *= kollarW;
+                bool solda = (j == 0) == ilkSolda; var p = MacFilm.Sporcu(filmPlan, t, solda, filmCx, filmCz, azalt); p.kollar *= kollarW; MacFilm.Tokus(filmPlan, solda, filmCx, filmCz, out tx, out ty, out tz);
                 var s = mac.s[b + j]; s.x = s.tx = p.x; s.y = s.ty = p.z; s.vx = s.vy = 0; s.sw = 0; s.split = 0;
                 sporcuV[b + j].Ciz(mac, b + j, dt, dt);
                 sporcuV[b + j].FilmPoz(p, filmPlan == FilmPlan.Cift ? Mathf.Clamp01((t - .25f) / .45f) : 1, new Vector3(tx, ty, tz), t + j * .37f);
