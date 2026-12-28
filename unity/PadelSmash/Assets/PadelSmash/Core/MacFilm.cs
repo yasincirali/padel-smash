@@ -26,7 +26,9 @@ namespace PadelSmash.Core
     {
         public const float KES = .7f, AGIR = .4f;                 // son topun geniş planı (gerçek sn) ve o sıradaki oyun hızı
         public const float KAZAN_SN = KES + 3.1f, RAKIP_SN = 1.35f, KAYBET_SN = KES + RAKIP_SN + 1.45f;
-        public const float TOKUS_AN = .85f, TOKUS_Y = 2.0f;       // kesmeden sonra raketlerin değdiği an (sn) ve yükseklik (m)
+        public const float TOKUS_AN = .85f, TOKUS_Y = 2.3f;       // kesmeden sonra raketlerin değdiği an (sn) ve yükseklik (m): başların üstünde
+        public const float TOKUS_ARA = 1.05f, TOKUS_AYRIK = .13f; // o an çiftin arası; raket merkezinin buluşma noktasından payı (iç içe geçmesinler)
+        const float YON_SOL = 25, YON_SAG = -65;                  // tokuşta eşine dönüş: yüzler kameradan kaçmaz (r76: 38/−72 yüzleri kapatıyordu)
         public const float ARA_ACIK = 1.8f, ARA = 1.2f;           // çiftin arası: başta, buluşunca (m)
         const float FILE_PAY = 1f, BOY = 3.1f, D2R = (float)(Math.PI / 180);
 
@@ -61,9 +63,9 @@ namespace PadelSmash.Core
             switch (p)
             {
                 case FilmPlan.Cift:
-                    ara = azalt ? ARA : Ara2(ARA_ACIK, ARA, Yumus(t / .7f));
-                    o.tokus = Bant(t, .45f, TOKUS_AN, 1.1f, 1.4f);
-                    o.yon = Ara2(0, solda ? 38 : -72, Bant(t, .2f, .7f, 1.15f, 1.55f)) + Ara2(0, solda ? 12 : -12, Yumus((t - 1.15f) / .4f));
+                    ara = azalt ? TOKUS_ARA : Ara2(ARA_ACIK, TOKUS_ARA, Yumus(t / .75f)); ara = Ara2(ara, ARA, Yumus((t - 1.15f) / .4f));
+                    o.tokus = Bant(t, .45f, TOKUS_AN, 1.05f, 1.4f);
+                    o.yon = Ara2(0, solda ? YON_SOL : YON_SAG, Bant(t, .2f, .7f, 1.15f, 1.55f)) + Ara2(0, solda ? 12 : -12, Yumus((t - 1.15f) / .4f));
                     o.kollar = Yumus((t - (solda ? 1.3f : 1.4f)) / .3f) * (1 - Yumus((t - 2.75f) / .35f));
                     if (!azalt) o.zipla = Zip(t, solda ? 1.55f : 1.65f, .46f, .26f) + Zip(t, solda ? 2.1f : 2.2f, .42f, .2f);
                     break;
@@ -76,8 +78,9 @@ namespace PadelSmash.Core
             }
             o.x = cx + yan * f * ara / 2; o.z = cz; return o;
         }
-        // Raketlerin buluştuğu nokta (dünya): ikisinin ortası, biraz file tarafında.
-        public static void Tokus(FilmPlan p, float cx, float cz, out float x, out float y, out float z) { x = cx; y = TOKUS_Y; z = cz + .16f * Yari(p); }
+        // Sporcunun raketinin tokuşta geldiği yer (dünya): çiftin ortası, başların üstü, biraz file tarafı; iki raketin çerçevesi değer.
+        public static void Tokus(FilmPlan p, bool solda, float cx, float cz, out float x, out float y, out float z)
+        { int f = Yari(p); x = cx + f * (.05f + (solda ? -TOKUS_AYRIK : TOKUS_AYRIK)); y = TOKUS_Y; z = cz + .16f * f; }
 
         // Kamera: çiftin önünde, göğüs yüksekliğinde. oran: ekran en/boy. Dar ekranda en, geniş ekranda (tablet) boy belirler.
         public static FilmKamera Kamera(FilmPlan p, float t, float cx, float cz, float oran, bool azalt)
@@ -85,9 +88,9 @@ namespace PadelSmash.Core
             int f = Yari(p); float en0, en1, az0, az1, yuk, boy = BOY, sure;
             switch (p)
             {
-                case FilmPlan.Rakip: en0 = 2.6f; en1 = 2.35f; az0 = 10; az1 = 5; yuk = 1.15f; sure = RAKIP_SN; break;
-                case FilmPlan.Teselli: en0 = 2.5f; en1 = 2.25f; az0 = -12; az1 = -7; yuk = 1.75f; sure = 1.45f; boy = 2.4f; break;
-                default: en0 = 2.9f; en1 = 2.35f; az0 = -16; az1 = 7; yuk = 1.05f; sure = 3.1f; break;
+                case FilmPlan.Rakip: en0 = 2.75f; en1 = 2.6f; az0 = 10; az1 = 5; yuk = 1.15f; sure = RAKIP_SN; break;
+                case FilmPlan.Teselli: en0 = 2.75f; en1 = 2.55f; az0 = -12; az1 = -7; yuk = 1.75f; sure = 1.45f; boy = 2.4f; break;
+                default: en0 = 2.9f; en1 = 2.6f; az0 = -16; az1 = 7; yuk = 1.05f; sure = 3.1f; break;
             }
             float u = azalt ? 1 : Yumus(t / sure), az = Ara2(az0, az1, azalt ? .5f : u) * D2R, en = Ara2(en0, en1, u);
             float d = Math.Min(5.6f, (Math.Abs(cz) - FILE_PAY) / (float)Math.Cos(az));

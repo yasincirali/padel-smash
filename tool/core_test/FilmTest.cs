@@ -25,8 +25,8 @@ namespace PadelSmash.Test
                     for (int i = 0; i < 2; i++)
                     {
                         var s = MacFilm.Sporcu(p, pt, i == 0, cx, cz, azalt); float ex, ey, ex2, ey2;
-                        float tepe = (s.kollar > .5f ? 2.85f : s.tokus > .5f ? 2.5f : 2.1f) + s.zipla;
-                        bool a = MacFilm.Izdus(k, oran, s.x + (s.x > cx ? .42f : -.42f), 0, s.z, out ex, out ey), b = MacFilm.Izdus(k, oran, s.x, tepe, s.z, out ex2, out ey2);
+                        float tepe = (s.kollar > .5f ? 2.85f : s.tokus > .5f ? 2.55f : 2.1f) + s.zipla;
+                        bool a = MacFilm.Izdus(k, oran, s.x + (s.x > cx ? 1 : -1) * (s.kollar > .5f ? .58f : .42f), 0, s.z, out ex, out ey), b = MacFilm.Izdus(k, oran, s.x, tepe, s.z, out ex2, out ey2);
                         float disari = pt < .35f && p == FilmPlan.Cift ? .06f : 0;   // çift ekrana yürürken kenar bir an taşabilir
                         if (!a || !b || ex < -disari || ex > 1 + disari || ey < .02f || ey2 > .985f) tasan++;
                         if (ey2 > .9f && oran < .7f) yazi++;
@@ -46,9 +46,10 @@ namespace PadelSmash.Test
             // Raketler tokuşurken her iki sağ omuz buluşma noktasına kol + raket boyunda (0,62 + 0,5 m) erişir.
             for (int i = 0; i < 2; i++)
             {
-                var s = MacFilm.Sporcu(FilmPlan.Cift, MacFilm.TOKUS_AN, i == 0, 0, -7, false); float x, y, z; MacFilm.Tokus(FilmPlan.Cift, 0, -7, out x, out y, out z);
+                var s = MacFilm.Sporcu(FilmPlan.Cift, MacFilm.TOKUS_AN, i == 0, 0, -7, false); float x, y, z; MacFilm.Tokus(FilmPlan.Cift, i == 0, 0, -7, out x, out y, out z);
                 double a = s.yon * Math.PI / 180, ox = s.x + .2 * Math.Cos(a), oz = s.z - .2 * Math.Sin(a), d = Math.Sqrt((x - ox) * (x - ox) + (y - 1.33) * (y - 1.33) + (z - oz) * (z - oz));
-                h += T.Dogru(s.tokus > .95f && d < 1.05 && d > .55, "tokuş erimi " + i + ": " + d.ToString("0.00") + " m");
+                h += T.Dogru(s.tokus > .95f && d < 1.09 && d > .55, "tokuş erimi " + i + ": " + d.ToString("0.00") + " m");
+                h += T.Dogru(y - .17f > 2.1f, "raket başların üstünde");
             }
             return h;
         }
