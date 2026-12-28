@@ -10,6 +10,7 @@ Bu sürümde ne denemeli:
 7. Kaybedince kart sayıların en çok nereden gittiğini ve ne deneyeceğini söylüyor. Rövanş düğmesi aynı çifti geri getiriyor. Aynı çifte üst üste iki kez yenilirsen rakip biraz daha sakin oynuyor ve bu ekranda yazıyor.
 8. Camdan çıkışla, x3 ya da x4 ile, bajada ile ya da çok uzun bir ralliyle kazandığın sayı kısa bir tekrarla gösteriliyor. Maçta en çok iki kez, dokununca geçiliyor.
 9. Altın puan ve maç puanında servisi sen atacaksan telefon hafifçe kalp gibi atıyor.
+10. Kulüp turnuvasından itibaren camın arkasında seyirci var: güzel sayıda alkışlıyor, kritik sayıda susuyor.
 
 Önceki sürüm: Yirmi birinci deneme sürümü. son tur oynanış ayarlarının üstüne vuruş rehberi ve arcade katmanı eklendi. Aşağıdakiler önceki sürümlerden.
 

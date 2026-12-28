@@ -276,6 +276,8 @@ namespace PadelSmash.Game
         }
 
         // Kalp atışı (tur 5e, kritik sayı öncesi): iki hafif darbe, ses ve görsel yok. Titreşim anahtarı kapalıysa hiç gelmez.
+        public void Alkis(int boy, float duzey) { sfx.Alkis(boy, duzey); }
+        public void Mirilti(float d) { sfx.Mirilti(d); }
         public void Kalp() { HapIste(Hap.Yumusak, .5f, Hap.Yumusak, 170); }
         // Raket tokuşturma (tur 5b, maç sonu sahnesi): iki raketin hafif tıkı + kısa titreşim. Görseli sahnenin kendisi.
         public void Tokus() { sfx.Vurus(VT.Blok, false, 9f, 1.12f, false, .9f); HapIste(Hap.Orta, .6f, Hap.Yok, 0); }

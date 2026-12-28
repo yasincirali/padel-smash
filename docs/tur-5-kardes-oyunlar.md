@@ -27,7 +27,7 @@ kendi yapısına (çiftler, cam, ortak) ve `docs/tasarim_rehberi.md`'ye göre ye
 | 8 | Yenilgi serisinde açıkça söylenen kolaylık | Gizli yardım yok | 5d |
 | 9 | Gerçek kayıt sesler (lisansı açık depoya uygun) | Sentez vuruş sesi en zayıf kanal | aranıyor (aşağıda) |
 | 10 | Tempo 0,71 → 0,80 vuruş/sn | `core_test -- gercek` ile ölçülerek | |
-| 11 | Kort kenarı seyircisi | Atmosfer; kare hızı izin verirse | |
+| 11 | Kort kenarı seyircisi | Atmosfer; kare hızı izin verirse | 5f |
 
 Padele uymayan: tenisin nefes/dayanıklılık düzeni (çiftlerde koşu paylaşılır), Birdie'nin feint'leri (cam zaten aldatmanın yeri),
 Birdie'nin tek rakipli tanıtım düzeni (padelde iki çift var).
@@ -99,6 +99,13 @@ Aynı koşuda 37 yenilginin 37'sinde bir neden belirgin. Cihazda denenmedi.
   geçer; vuruş anı ağırlaşır. Görünen pozlar kaydedilir, benzetim yeniden koşmaz (`Game/Tekrar.cs`).
 - Kritik sayı (altın, maç ve set puanı): sayı bitince zaman ,55 sn ağırlaşır. Altın ve maç puanında servisi oyuncu beklerken elde
   hafif kalp atışı (en çok dört). Hareketi azalt: tekrar ve ağırlaşma yok.
+
+## 5f: seyirci
+
+- Uzak camın arkasında iki sıra küçük figür; sayısı basamakla artar (mahalle kortunda yok, büyük finalde 28). Yakın camın arkası yalnız
+  maç sonu sahnesinde dolar. Sayıda zıplarlar, gerçek alkış kaydı çalar (uzun ralli ve gösterişli sayıda daha uzun).
+- Maçta hafif mırıltı; altın, set ve maç puanında kort susar. Kayıtların hepsi CC0 (`tool/ses/README.md`).
+- Figürler renk başına tek ağ (en çok 6 çizim + basamak), gölgesiz.
 
 ## Gerçek sesler: arama notu (2026-12-28)
 

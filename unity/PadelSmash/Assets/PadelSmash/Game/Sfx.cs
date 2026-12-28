@@ -49,7 +49,27 @@ namespace PadelSmash.Game
             s.vurus = new AudioClip[Imza.Sayi]; s.StartCoroutine(s.VurusUret());
             s.zemin = s.ZeminSesi(); s.cam = s.CamSesi(); s.file = s.FileSesi(); s.isabet = s.IsabetSesi();
             s.tel = new AudioClip[] { s.TelSesi(1), s.TelSesi(2) };
+            // Seyirci (tur 5f): GERÇEK kayıtlar (Resources/ses, hepsi CC0; kaynaklar tool/ses/README.md). Kendi iki kaynağından çalar ki
+            // vuruş seslerinin kanalını kesmesin; ikinci kaynak döngü (mırıltı).
+            s.alkisK = Kaynak(g); s.miriltiK = Kaynak(g); s.miriltiK.loop = true; s.miriltiK.volume = 0;
+            s.kibar = new[] { Ses("alkis_kibar_1"), Ses("alkis_kibar_2"), Ses("alkis_kibar_3"), Ses("alkis_kibar_4") }; s.orta = new[] { Ses("alkis_orta_1"), Ses("alkis_orta_2") }; s.buyuk = Ses("alkis_buyuk_1"); s.miriltiK.clip = Ses("mirilti");
             return s;
+        }
+
+        AudioSource alkisK, miriltiK; AudioClip[] kibar, orta; AudioClip buyuk; int alkisI; float miriltiH;
+        static AudioClip Ses(string ad) { return Resources.Load<AudioClip>("ses/" + ad); }
+        // boy: 0 kibar, 1 orta, 2 büyük (maç sonu).
+        public void Alkis(int boy, float duzey)
+        {
+            var c = boy == 2 ? buyuk : boy == 1 ? orta[alkisI++ % orta.Length] : kibar[alkisI++ % kibar.Length]; if (c == null) return;
+            alkisK.clip = c; alkisK.volume = duzey; alkisK.pitch = 1f + Oynat(.03f); alkisK.Play();
+        }
+        // Tribün mırıltısının hedef düzeyi; yumuşak izlenir (maç başında girer, kritik sayıda susar, menüde kapanır).
+        public void Mirilti(float hedef) { miriltiH = hedef; if (hedef > 0 && !miriltiK.isPlaying && miriltiK.clip != null) miriltiK.Play(); }
+        void Update()
+        {
+            if (miriltiK == null || !miriltiK.isPlaying) return;
+            miriltiK.volume = Mathf.MoveTowards(miriltiK.volume, miriltiH, Time.unscaledDeltaTime * .5f); if (miriltiK.volume <= 0 && miriltiH <= 0) miriltiK.Stop();
         }
 
         // Ses arabelleği (2026-12-11, girdi gecikmesi turu; Birdie Kalite.SesArabellek 2026-11-06 kararının karşılığı). Vuruş sesi

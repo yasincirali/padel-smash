@@ -113,11 +113,34 @@ namespace PadelSmash.Game
         {
             Tema.Sec(((i % Tema.Sayi) + Tema.Sayi) % Tema.Sayi);
             if (kortKok != null) Destroy(kortKok.gameObject); if (cevreKok != null) Destroy(cevreKok.gameObject);
-            kortKok = KortView.Build(transform); cevreKok = CevreView.Build(transform);
+            kortKok = KortView.Build(transform); cevreKok = CevreView.Build(transform); SeyirciKur();
             var t = Tema.Aktif;
             sun.color = t.IsikRenk; sun.intensity = t.IsikSiddet; sun.shadowStrength = t.GolgeGuc; sun.transform.rotation = Quaternion.Euler(t.IsikEuler);
             RenderSettings.ambientLight = t.Ortam; cam.backgroundColor = t.Arkaplan;
         }
+        // Seyirci (tur 5f): sayısı kariyer basamağından; kort değişince ve maç başında basamak değiştiyse yeniden kurulur.
+        SeyirciView seyirci; int seyirciBasamak = -1;
+        void SeyirciKur()
+        {
+            int b = ilerleme != null ? ilerleme.basamak : 0; if (seyirci != null && b == seyirciBasamak) return;
+            if (seyirci != null) Destroy(seyirci.gameObject); seyirciBasamak = b; seyirci = SeyirciView.Build(transform, b);
+        }
+        void SeyirciSayi(Olgu e)
+        {
+            if (seyirci == null || !seyirci.Var || OgreticiAcik) return;
+            bool uzun = e.a >= 10 || e.odul != Odul.Yok, benim = e.kim == 0; float d = .16f + .03f * seyirciBasamak;
+            if (mac.skor.MacBitti) { his.Alkis(benim ? 2 : 1, d * 2f); seyirci.Sevin(1f); }
+            else { his.Alkis(uzun ? 1 : 0, uzun ? d * 1.5f : benim ? d : d * .7f); seyirci.Sevin(uzun ? 1f : benim ? .7f : .4f); }
+        }
+        // Mırıltı yalnız maçta; altın, maç ve set puanında servis beklenirken ve ralli sürerken susar (kort sessizleşir).
+        void SeyirciGuncelle()
+        {
+            float h = Durum == EkranDurum.Mac && !OgreticiAcik && seyirci != null && seyirci.Var && !MacDurdu ? .05f + .015f * seyirciBasamak : 0f;
+            if (h > 0 && baskiSimdi >= 1 && baskiSimdi <= 6 && (mac.faz == Faz.ServisBekle || mac.faz == Faz.Ralli)) h *= .12f;
+            if (h != miriltiSon) { miriltiSon = h; his.Mirilti(h); }
+            if (seyirci != null) seyirci.YakinGoster(FilmAcik && (filmPlan == FilmPlan.Cift || filmPlan == FilmPlan.Teselli) || Durum == EkranDurum.Sonuc && sahneCift);
+        }
+        float miriltiSon = 0;
         // Kamera eğimi (2026-12-10, yasin: "açı tüm detayları, vuruşları görebileceğimiz gibi ve oynamayı zorlaştırmayan
         // şekilde olmalı"). 54° kortu doldurur ama sporcuya tepeden bakar, vuruş kolu ve raket gövdenin altında kalır; alçak
         // eğim vuruşu gösterir ama uzak yarı kısalır. Aday değerler ekran turunda çekilir, seçim yasin'in.
@@ -128,7 +151,7 @@ namespace PadelSmash.Game
         public void YeniMac(MacAyar ayar) { ozet.Sifirla(); denemeId = -1; denemeSet = null; MacKur(ayar); Durum = EkranDurum.Mac; sonucT = -1; SahneCik(); }
         void MacKur(MacAyar ayar)
         {
-            FilmKapat(); sahneCift = false; mac = new Mac(ayar); temasAni.Bitir(); if (his != null) his.TemasBirak();
+            FilmKapat(); sahneCift = false; SeyirciKur(); mac = new Mac(ayar); temasAni.Bitir(); if (his != null) his.TemasBirak();
             Color biz = Kit.Hex("#0b1630"), onlar = Kit.Hex("#e4572e");   // 2026-12-11 konsept: bizim takım lacivert forma (limon şerit), rakip mercan (kırık beyaz şerit)
             for (int i = 0; i < 4; i++)
             {
@@ -264,6 +287,7 @@ namespace PadelSmash.Game
             if (Screen.width != kadrajW || Screen.height != kadrajH) KadrajKur();
             if (kayitKare > 0 && --kayitKare == 0) PlayerPrefs.Save();
             float dt = Zaman.Dt;   // 2026-12-12: Kit.cs Zaman (video kaydında sabit 1/60), oyunda eskisiyle aynı
+            SeyirciGuncelle();
             if (sonucT > 0) { sonucT -= dt; if (sonucT <= 0) { sonucT = -1; MacSonu(); } }
             if (!duraklat && !MacDurdu && !AcilisAcik && Durum == EkranDurum.Mac)
             {
@@ -498,7 +522,7 @@ namespace PadelSmash.Game
                     case Ev.Tel: his.Tel(Kit.W(e.x, e.y, e.z), e.a); break;
                     case Ev.File: case Ev.Bant: his.File(Kit.W(e.x, e.y, e.z)); break;
                     case Ev.Sayi: ralliHedef = RALLI_KUTLA; his.Sayi(e.kim == 0); kamera.SayiBitti(e.kim); if (!OgreticiAcik) Mesaj(e.odul != Odul.Yok ? OdulYazi(e.odul) : NedenYazi(e.neden, e.kim == 0), e.odul != Odul.Yok ? 1.5f : 1.1f);
-                        TekrarSayi(e);
+                        TekrarSayi(e); SeyirciSayi(e);
                         if (mac.skor.MacBitti && !mac.ayar.insanBot && !OgreticiAcik && !FilmAcik) FilmBaslat(mac.skor.MacKazanan == 0);   // tur 5b: maç sonu sahnesi
                         break;
                     case Ev.ServisHata: ralliHedef = RALLI_KUTLA; Mesaj(e.neden == Neden.TopOyuncuya ? "Servis ortağa değdi" : "Servis hatası", .8f); break;
