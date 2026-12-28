@@ -290,6 +290,7 @@ namespace PadelSmash.Game
             // sporcu (Core Mac.SonVuran, kazanan çiftte) sayı arasının başında bir kez "jump" oynar; gerçek padelde de kazanan vuruştan
             // sonra kısa sevinç olur. Rakibin hatasıyla gelen sayıda sevinen yok (vuran kaybeden çiftte). Yerinde klip olduğu için
             // yürürken oynamaz (ayak kaymasın); oyun mantığına dokunmaz, yalnız görünüm.
+            if (!svArandi) ServisNokta();
             if (mac.sayiNo != sevincNo)
             {
                 sevincNo = mac.sayiNo;
@@ -314,10 +315,10 @@ namespace PadelSmash.Game
             Vurus kv = Vurus.Yok; bool kTers = false, kDuvar = false; float cx = 0, cy = 0, cz = 0, kaymaW = 0;   // kök kaydırması için temas
             if (s.sw > 0)
             {   // temas anı sw = 1; Core sw'yi 3,2/sn ile düşürür: takip klibin temas karesinden ileri oynar
-                KlipSec(s.vurus, s.ters, s.duvarCikisi, s.temasZ, out ad, out es, out esM); t = TemasT(ad) + (1 - s.sw) / 3.2f;
+                KlipSec(s.vurus, s.ters, s.duvarCikisi, s.temasZ, out ad, out es, out esM); t = TemasS(ad) + (1 - s.sw) / 3.2f;
                 if (ani)
                 {   // girişte: aynı klipteyse eldeki andan, değilse temasın GirisSn gerisinden temas karesine; sonra temas karesinden akar
-                    float tm = TemasT(ad);
+                    float tm = TemasS(ad);
                     t = giris ? (ad == girisAd ? Mathf.Lerp(Mathf.Min(girisT, tm), tm, girisU) : Mathf.Max(0, tm - Ani.GirisSn * (1 - girisU))) : Mathf.Max(tm, t - Ani.KlipGeri);
                 }
                 altIzin = s.vurus != Vurus.Servis;   // servisin bacakları servisin kendisi
@@ -346,7 +347,7 @@ namespace PadelSmash.Game
                 if (mac.ServisDusuyor && i == mac.servisci)
                 {
                     KlipSec(Vurus.Servis, false, false, Mac.SERVIS_VURUS_Z, out ad, out es, out esM);
-                    t = Mathf.Max(0, TemasT(ad) - mac.ServisKalan);
+                    t = Mathf.Max(0, TemasS(ad) - mac.ServisKalan);
                 }
                 else if (hz != null && kalan <= tt)
                 {
@@ -409,9 +410,11 @@ namespace PadelSmash.Game
                 hedefK = (yat + new Vector3(0, yuk, 0)) * kaymaW;
             }
             else { DonIzle(0, false, 1, false, gdt); yon.localRotation = Quaternion.Euler(0, yonTaban + donus + nisan + temasDon, 0); }
+            Vector3 svH = Vector3.zero; if (kv == Vurus.Yok && ServisKaymasi(mac, s, i, kok0, out svH)) { hedefK = svH; svKayma = true; }   // tur 5g
+            else { if (kv != Vurus.Yok || kayma.sqrMagnitude < .0025f) svKayma = false; }
             if (giris) kayma = Vector3.Lerp(girisKayma, hedefK, girisU);
             else if ((vurusBasi || ani && Ani.TemasKare) && kv != Vurus.Yok) kayma = hedefK;
-            else if (gdt > 0) kayma += (hedefK - kayma) * (1 - Mathf.Exp(-gdt * KAYMA_HIZ));
+            else if (gdt > 0) kayma += svKayma ? Vector3.ClampMagnitude((hedefK - kayma) * (1 - Mathf.Exp(-gdt * SERVIS_KAYMA_HIZ)), SERVIS_KAYMA_V * gdt) : (hedefK - kayma) * (1 - Mathf.Exp(-gdt * KAYMA_HIZ));
             if (kayma.sqrMagnitude < 1e-8f && hedefK == Vector3.zero) kayma = Vector3.zero;
             transform.localPosition = kok0 + kayma;
             if (golge != null) golge.localPosition = new Vector3(0, .012f - kayma.y, 0);   // gölge yerde kalır (sıçramada gövde yükselir)

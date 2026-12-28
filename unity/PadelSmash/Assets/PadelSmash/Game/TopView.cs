@@ -157,6 +157,7 @@ namespace PadelSmash.Game
 
         public Vector3 CizilenYer { get { return govde != null ? govde.position : Vector3.zero; } }   // video kaydı (2026-12-12)
 
+        [System.NonSerialized] public Vector3 El; [System.NonSerialized] public float ElPay;   // servis bekleyişinde topu tutan avuç ve payı (GameRoot.ServisTopu)
         public void Ciz(Top t)
         {
             float dtGercek = Zaman.Dt, dt = dtGercek * ZamanOlcegi * Mathf.Clamp01(t.zamanK);
@@ -166,6 +167,7 @@ namespace PadelSmash.Game
             {
                 float p = Ani.Pay; ax = Ani.X + (ax - Ani.X) * p; ay = Ani.Y + (ay - Ani.Y) * p; az = Ani.Z + (az - Ani.Z) * p;
             }
+            if (ElPay > 0) { ax += (El.x - ax) * ElPay; ay += (El.z - ay) * ElPay; az += (El.y - Top.R * (OLCEK - 1f) - az) * ElPay; }   // tur 5g: servis topu elde
             yer = Kit.W(ax, ay, Mathf.Max(az, Top.R) + Top.R * (OLCEK - 1f));
             Vector3 hizV = Kit.W(t.vx, t.vy, t.vz); float hiz = hizV.magnitude;
 
