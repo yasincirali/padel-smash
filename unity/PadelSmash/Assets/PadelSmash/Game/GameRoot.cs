@@ -122,9 +122,10 @@ namespace PadelSmash.Game
         SeyirciView seyirci; int seyirciBasamak = -1;
         void SeyirciKur()
         {
-            int b = ilerleme != null ? ilerleme.basamak : 0; if (seyirci != null && b == seyirciBasamak) return;
+            int b = turSeyirci >= 0 ? turSeyirci : ilerleme != null ? ilerleme.basamak : 0; if (seyirci != null && b == seyirciBasamak) return;
             if (seyirci != null) Destroy(seyirci.gameObject); seyirciBasamak = b; seyirci = SeyirciView.Build(transform, b);
         }
+        int turSeyirci = -1; public void TurSeyirci(int b) { turSeyirci = b; SeyirciKur(); }   // ekran turu: basamaktan bağımsız seyirci
         void SeyirciSayi(Olgu e)
         {
             if (seyirci == null || !seyirci.Var || OgreticiAcik) return;
@@ -361,6 +362,8 @@ namespace PadelSmash.Game
         // Video kaydı (tur 5a): son vuranın çizilen raket kafası ile çizilen topun merkezi arası (m).
         public float RaketTop(Vector3 topYer) { var v = temasAni.Kim >= 0 ? sporcuV[temasAni.Kim] : null; return v != null ? v.RaketUzakligi(topYer) : -1; }
         public Vector3 TopCizilen { get { return topV != null ? topV.CizilenYer : Vector3.zero; } }
+        // Sporcunun çizilen yeri, yerde (vuruşta gövde topa göre kayar; yazılar çizilen ayağın altına gelsin).
+        public Vector3 SporcuYer(int i) { Vector3 p = sporcuV[i] != null ? sporcuV[i].transform.localPosition : Kit.W(mac.s[i].x, mac.s[i].y, 0); p.y = 0; return p; }
         public Vector3 EkranNokta(Vector3 dunya) { return cam.WorldToScreenPoint(dunya); }
         public float HisZamanOlcegi { get { return his != null ? his.ZamanOlcegi : 1f; } }
         public static System.Action<Olgu> TurOlay;
