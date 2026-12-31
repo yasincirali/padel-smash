@@ -389,7 +389,7 @@ namespace PadelSmash.Game
             sayacT = 0; sayacAcik = !az;
             // Kısa ekranda (SE) yenilginin nedeni ve çaresi özetin yerini tutar: ikisi birden kartı taşırıyor, sayılar düğmenin altında kesiliyordu.
             if (!(kisaEkran && !o.kazandi && o.kayip != Kayip.Yok)) OzetKur(ic, o);
-            if (o.gununIlki) { var g = Yazi("Günün ilk galibiyeti: +" + Ilerleme.PUAN_GUNUN_ILKI + " puan dahil", Ara, "pk-soluk"); g.style.marginTop = 8; ic.Add(g); }
+            if (o.gununIlki) { var g = Yazi((o.bekleyenIlk ? "Bekleyen galibiyet ödülü: +" : "Günün ilk galibiyeti: +") + Ilerleme.PUAN_GUNUN_ILKI + " puan dahil", Ara, "pk-soluk"); g.style.marginTop = 8; ic.Add(g); }
             // tur 3: seviye ödülü ve biten görevler (jeton sayacının dışında, kendi satırında; görev ödülü Bugün'de elle alınır)
             if (o.seviyeJeton > 0) { var r = Satir(ic); r.style.marginTop = 8; r.Add(Jeton(14)); var l = Yazi("Seviye ödülü: +" + o.seviyeJeton + " jeton", 15, "pk-kalin"); l.style.marginLeft = 8; r.Add(l); }
             if (o.gorevBitti > 0) { var r = Satir(ic); r.style.marginTop = 4; var on = Onay(13, false); on.style.marginRight = 8; on.style.marginTop = -3; r.Add(on); var l = Yazi(o.gorevBitti + " görev tamamlandı. Ödülü Oyna sayfasındaki Bugün kartında.", 13); l.style.flexShrink = 1; l.style.whiteSpace = WhiteSpace.Normal; r.Add(l); }

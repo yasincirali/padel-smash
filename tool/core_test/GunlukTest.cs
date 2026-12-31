@@ -16,8 +16,10 @@ namespace PadelSmash.Test
             var il = new Ilerleme(); var g = new Gunluk();
             h += T.Dogru(g.HediyeHazir(100) && g.HediyeAl(il, 100) == Gunluk.HEDIYE[0] && il.jeton == Gunluk.HEDIYE[0], "ilk hediye");
             h += T.Dogru(!g.HediyeHazir(100) && g.HediyeAl(il, 100) == 0, "aynı gün ikinci hediye yok");
-            h += T.Dogru(g.HediyeAl(il, 105) == Gunluk.HEDIYE[1], "gün kaçırınca sıfırlanmaz, sıradaki hediye");
-            for (int d = 106; d < 111; d++) g.HediyeAl(il, d);
+            h += T.Dogru(g.HediyeSayi(101) == 1 && g.HediyeAl(il, 101) == Gunluk.HEDIYE[1], "her gün gelen her gün bir hediye alır");
+            h += T.Dogru(g.HediyeSayi(103) == 2 && g.HediyeSayi(104) == 3 && g.HediyeSayi(140) == 3, "hediye en çok üç güne kadar bekler");
+            h += T.Dogru(g.HediyeAl(il, 105) == Gunluk.HEDIYE[2] + Gunluk.HEDIYE[3] + Gunluk.HEDIYE[4] && g.HediyeAl(il, 105) == 0, "bekleyen hediyeler tek dokunuşta, bir kez");
+            for (int d = 106; d < 108; d++) g.HediyeAl(il, d);
             h += T.Dogru(g.SiradakiHediye == 0, "7 gün sonra liste başa döner: " + g.SiradakiHediye);
 
             // ---- Görev seçimi ----
@@ -62,7 +64,7 @@ namespace PadelSmash.Test
             bool kayitAyni = gk.Kaydet() == gg.Kaydet(); for (int i = 0; i < Gunluk.GOREV_N; i++) kayitAyni &= gk.Durum(i) == gg.Durum(i) && gk.Alindi(i) == gg.Alindi(i);
             h += T.Dogru(kayitAyni, "kayıt gidiş-dönüş");
             h += T.Dogru(Gunluk.Yukle("bozuk|x").HediyeHazir(1) && Gunluk.Yukle(null).HazirGorevSayisi >= 0, "bozuk kayıt → yeni");
-            gk.GunuKur(gun + 1); h += T.Dogru(gk.Durum(0) == 0 && !gk.Alindi(0), "yeni gün görevleri sıfırlar");
+            gk.GunuKur(gun + 1); h += T.Dogru(gk.Durum(0) == 0 && !gk.Alindi(0), "biten görevin yeri yeni gün boşalır");
 
             // ---- Bekleyen ödül (2026-12-31, manifesto kural 2): bitmiş ve alınmamış görev gün değişince silinmez ----
             var bk = new Gunluk(); var ib = new Ilerleme(); int g0 = 7000; bk.MacEkle(oz, g0); bk.MacEkle(oz, g0);
@@ -73,11 +75,43 @@ namespace PadelSmash.Test
             var by = Gunluk.Yukle(bk.Kaydet()); by.GunuKur(g0 + 6);
             h += T.Dogru(by.BekleyenJeton == hak && by.BekleyenGorev == hakN, "bekleyen kayıtta ve sonraki günde durur");
             int jb = ib.jeton; h += T.Dogru(by.BekleyeniAl(ib) == hak && ib.jeton - jb == hak && by.BekleyeniAl(ib) == 0 && by.HazirOdulSayisi == 0, "bekleyen bir kez alınır");
-            h += T.Dogru(by.Kaydet().Split('|').Length == 6, "bekleyeni olmayanın kaydı eski biçimde");
             var al = new Gunluk(); al.MacEkle(oz, g0); al.MacEkle(oz, g0); for (int i = 0; i < Gunluk.GOREV_N; i++) al.GorevAl(i, new Ilerleme(), g0);
             al.GunuKur(g0 + 1); h += T.Dogru(al.BekleyenJeton == 0, "alınmış ödül yeniden beklemez");
             var bos = new Gunluk(); bos.GunuKur(g0); bos.GunuKur(g0 + 9); h += T.Dogru(bos.BekleyenJeton == 0, "oynamadan bekleyen ödül doğmaz");
             h += T.Dogru(Gunluk.Yukle("PG1|100|1|7000|0|0,0,0|bozuk").BekleyenJeton == 0 && !Gunluk.Yukle("PG1|100|1|7000|0|0,0,0|bozuk").HediyeHazir(100), "bozuk bekleyen alanı öteki kaydı bozmaz");
+
+            // ---- Süren görev ve kuyruk (2026-12-31) ----
+            var cok = new MacOzet { bandeja = 99, vibora = 99, smac = 99, kazanan = 99, voleKazanan = 99, duvarCikisi = 99, tamOrta = 99, enUzunRalli = 99 }; cok.Bitti(true);
+            var az = new MacOzet { bandeja = 1, vibora = 1, smac = 1, kazanan = 1, voleKazanan = 1, tamOrta = 1 };
+            // her gün gelip hepsini bitiren: görevler günün görevleri, kuyruk boş, kayıt eski biçimde
+            var hg = new Gunluk(); var hi = new Ilerleme(); int hepsi = 0;
+            for (int d = 0; d < 12; d++)
+            {
+                var taze = new Gunluk(); taze.GunuKur(8000 + d); hg.GunuKur(8000 + d); bool ayni = !hg.YeniGorevVar && hg.Kaydet().Split('|').Length == 6;
+                for (int i = 0; i < Gunluk.GOREV_N; i++) ayni &= hg.Gorev(i).tur == taze.Gorev(i).tur && hg.Durum(i) == 0; hg.MacEkle(cok, 8000 + d); hg.MacEkle(cok, 8000 + d); int al3 = 0; for (int i = 0; i < Gunluk.GOREV_N; i++) if (hg.GorevAl(i, hi, 8000 + d) > 0) al3++;
+                if (ayni && al3 == 3 && hg.Alindi(0) && hg.Alindi(1) && hg.Alindi(2)) hepsi++;
+            }
+            h += T.Dogru(hepsi == 12, "her gün gelen oyuncuda görevler eskisi gibi: " + hepsi + "/12");
+            // on gün sonra dönen: başlanmış görev ilerlemesiyle durur, en çok üç yeni görev daha sırayla gelir
+            int kaldi = 0, sayi6 = 0, benzersiz = 0, denenen = 0;
+            for (int d = 0; d < 60; d++)
+            {
+                var s1 = new Gunluk(); int g1 = 9000 + d * 20; s1.MacEkle(az, g1); int bas = -1; for (int i = 1; i < Gunluk.GOREV_N; i++) if (s1.Durum(i) > 0 && !s1.Tamam(i)) bas = i; if (bas < 0) continue; denenen++;
+                var tur = s1.Gorev(bas).tur; int du = s1.Durum(bas); s1.GunuKur(g1 + 10); s1 = Gunluk.Yukle(s1.Kaydet()); if (s1.Gorev(bas).tur == tur && s1.Durum(bas) == du && s1.YeniGorevVar) kaldi++;
+                int alN = 0; bool tek = true; for (int t = 0; t < 12; t++) { s1.MacEkle(cok, g1 + 10); for (int i = 0; i < Gunluk.GOREV_N; i++) { if (s1.GorevAl(i, hi, g1 + 10) > 0) alN++; for (int k = 0; k < i; k++) if (s1.Gorev(k).tur == s1.Gorev(i).tur) tek = false; } if (s1.Gorev(0).tur != GorevTur.MacKazan && s1.Gorev(0).tur != GorevTur.MacOyna) tek = false; s1 = Gunluk.Yukle(s1.Kaydet()); }
+                if (alN == 6) sayi6++; if (tek) benzersiz++;
+            }
+            h += T.Dogru(denenen > 20 && kaldi == denenen, "başlanmış görev ilerlemesiyle bekler: " + kaldi + "/" + denenen);
+            h += T.Dogru(sayi6 == denenen && benzersiz == denenen, "dönen oyuncu en çok altı görev bitirir, aynı görev iki kez görünmez: " + sayi6 + ", " + benzersiz + " / " + denenen);
+            // sevilmeyen görev en çok üç oyun günü yer tutar
+            int enUzun = 0; { var tk = new Gunluk(); int say = 0; GorevTur on = GorevTur.MacKazan; for (int d = 0; d < 40; d++) { tk.MacEkle(az, 9900 + d); var t = tk.Gorev(1).tur; say = d > 0 && t == on ? say + 1 : 1; on = t; enUzun = Math.Max(enUzun, say); } }
+            h += T.Dogru(enUzun <= 2 * Gunluk.BIRIK, "bitmeyen görev takılıp kalmaz: en çok " + enUzun + " gün");
+            h += T.Dogru(Gunluk.Yukle("PG1|1|1|7000|0|0,0,0|0,0|0,3,3,0,0,0,2").Gorev(1).tur != Gunluk.Yukle("PG1|1|1|7000|0|0,0,0|0,0|0,3,3,0,0,0,2").Gorev(2).tur, "bozuk görev alanı günün görevlerine düşer");
+            // günün ilk galibiyeti: maç başına bir, en çok üç; kayıttan sürer
+            var gi = new Ilerleme(); int her = 0; for (int d = 0; d < 5; d++) { if (gi.MacBitti(true, 300 + d).gununIlki) her++; if (gi.MacBitti(true, 300 + d).gununIlki) her += 100; }
+            h += T.Dogru(her == 5 && gi.Kaydet().Split('|').Length == 15, "her gün oynayan günde bir ilk galibiyet ödülü alır");
+            var gk1 = gi.MacBitti(false, 320); var ga = gi.MacBitti(true, 320); gi = Ilerleme.Yukle(gi.Kaydet()); var gb = gi.MacBitti(true, 320); var gc = gi.MacBitti(true, 321); var gd = gi.MacBitti(true, 321); var ge = gi.MacBitti(true, 321);
+            h += T.Dogru(!gk1.gununIlki && ga.gununIlki && !ga.bekleyenIlk && gb.gununIlki && gb.bekleyenIlk && gc.gununIlki && !gc.bekleyenIlk && gd.bekleyenIlk && !ge.gununIlki && gb.yetenekPuan == 4, "bekleyen galibiyet ödülü maç başına bir verilir");
 
             // ---- Seviye ödülü ----
             var sv = new Ilerleme(); int j1 = sv.jeton; var o = sv.MacBitti(true, 1); o = sv.MacBitti(true, 2);
