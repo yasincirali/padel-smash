@@ -1,4 +1,12 @@
-Yirmi üçüncü deneme sürümü: tribün ve servis. Kulüp turnuvasından itibaren kortun arkasında seyirci oturuyor, gerçek kayıttan alkış geliyor. Servis atan oyuncunun raketi artık topa değiyor.
+Yirmi dördüncü deneme sürümü: günlük ödüller seni bekliyor. Birkaç gün girmesen de hediyen ve ödüllerin en çok üç gün durur.
+
+Bu sürümde ne denemeli:
+1. Bir görevi bitir, ödülünü alma ve ertesi gün gir: Bugün sayfasında "Bekleyen ödül" satırı çıkmalı, tek düğmeyle alınmalı.
+2. İki ya da üç gün girme: hediyelerin hepsi tek dokunuşta gelir, ilk galibiyetlerin de bekleyen ödülü birer birer öder.
+3. Yarım kalan görev ertesi gün kaldığı yerden sürer. Kafanı karıştıran bir yer olursa yaz.
+4. Her gün giriyorsan farklı bir şey görmemelisin.
+
+Önceki sürüm: Yirmi üçüncü deneme sürümü: tribün ve servis. Kulüp turnuvasından itibaren kortun arkasında seyirci oturuyor, gerçek kayıttan alkış geliyor. Servis atan oyuncunun raketi artık topa değiyor.
 
 Bu sürümde ne denemeli:
 1. Birkaç servis at: top yere bırakılıp sekiyor, raket altından gelip topa değiyor. Oyuncu servis çizgisinin gerisinde duruyor ve vuruşla öne yürüyor.
