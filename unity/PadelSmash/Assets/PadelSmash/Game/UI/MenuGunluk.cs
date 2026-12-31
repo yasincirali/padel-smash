@@ -83,7 +83,7 @@ namespace PadelSmash.Game
             // Günlük hediye: yedi hücre (Gün 1–7), alınanlar ✓, sıradaki çerçeveli. Gün kaçırmak sıfırlamaz (yazı bunu söyler).
             ic.Add(Yazi("Günlük hediye", 17, "pk-kalin"));
             int adet = Mathf.Max(1, g.HediyeSayi(gun));   // 2026-12-31: bekleyen hediyeler (en çok üç) tek dokunuşta
-            var not = Yazi(adet > 1 ? "Bekleyen hediyelerin tek dokunuşta senin." : "Her gün bir hediye. Gelemediğin günün hediyesi seni bekler.", 15, "pk-soluk"); not.style.marginTop = 4; not.style.whiteSpace = WhiteSpace.Normal; ic.Add(not);
+            var not = Yazi(adet > 1 ? "Bekleyen hediyelerin tek dokunuşta senin." : "Her gün bir hediye. Gelemezsen hediyen üç güne kadar bekler.", 15, "pk-soluk"); not.style.marginTop = 4; not.style.whiteSpace = WhiteSpace.Normal; ic.Add(not);
             bool hazir = g.HediyeHazir(gun); int sira = g.SiradakiHediye;   // alınan bugünse sıra bir ilerlemiş durumda
             int bugunAlinan = hazir ? -1 : (sira + Gunluk.HEDIYE.Length - 1) % Gunluk.HEDIYE.Length;
             var serit = Satir(ic); serit.AddToClassList("pk-hediye-serit"); serit.style.marginTop = 8; serit.style.justifyContent = F > 1.15f ? Justify.FlexStart : Justify.SpaceBetween;
