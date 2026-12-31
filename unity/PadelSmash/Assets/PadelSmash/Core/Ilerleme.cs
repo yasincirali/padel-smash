@@ -17,7 +17,7 @@ namespace PadelSmash.Core
     // renk: "#rrggbb" ya da null (saç rengi görünümde; "yok" aksesuarı). anahtar: görünümün anahtarı (saç mesh adı, aksesuar türü).
     public struct Esya { public Slot slot; public int id; public string ad; public int fiyat; public int kilitSeviye; public string renk; public string anahtar; }
 
-    public struct MacOdul { public bool kazandi; public int xp, jeton, yetenekPuan, seviyeJeton, yeniSeviye, gorevBitti; public bool gununIlki, seviyeAtladi, basamakAtladi; public int galibiyetSerisi; public bool rekorRalli, rekorTamOrta, rekorSeri, rekorGalibiyet;
+    public struct MacOdul { public bool kazandi; public int xp, jeton, yetenekPuan, seviyeJeton, yeniSeviye, gorevBitti; public bool gununIlki, bekleyenIlk, seviyeAtladi, basamakAtladi; public int galibiyetSerisi; public bool rekorRalli, rekorTamOrta, rekorSeri, rekorGalibiyet;
         public int ozVurus, ozKazanan, ozTamOrta, ozRalli, ozSeri, ozBandeja, ozVibora, ozSmac;
         public Kayip kayip; public int kayipN, rakipNo, rakipG, rakipK; public bool rakipVar, kolaylik; }   // maç özeti (GameRoot doldurur)
 
@@ -32,6 +32,9 @@ namespace PadelSmash.Core
         readonly int[] giyili = new int[SLOT_N];
         int basIlerleme;                           // geçerli basamaktaki galibiyet
         int sonGalibiyetGun = int.MinValue;        // günün ilk galibiyeti için
+        int galStok;                               // o günden sonra hâlâ bekleyen galibiyet ödülü (0..BIRIK-1), 2026-12-31
+        // Günün ilk galibiyeti ödülü en çok Gunluk.BIRIK gün bekler; bekleyenler toplu değil, her galibiyette biri verilir.
+        int GalHak(int gun) { return gun == sonGalibiyetGun ? galStok : sonGalibiyetGun == int.MinValue ? 1 : (int)Math.Min(Gunluk.BIRIK, 1 + galStok + Math.Max(0L, (long)gun - sonGalibiyetGun - 1)); }
         // Rekorlar (2026-12-13, yasin: "arcade eğlenceli de olsun"): maç başına en uzun ralli, en çok tam orta vuruş, en uzun sayı
         // serisi; galibiyet serisi (şimdiki ve en iyi). Ödül vermez, yalnız maç sonunda "Yeni rekor" ve Oyna kartında seri yazar.
         // "Yeni rekor" yalnız var olan bir rekor (> 0) geçilince: ilk maçta her sayı rekor olurdu, gürültü.
@@ -242,7 +245,7 @@ namespace PadelSmash.Core
             {
                 galibiyet++; galSeri++;
                 if (galSeri > rekorGalSeri) { o.rekorGalibiyet = rekorGalSeri > 0 && galSeri > 1; rekorGalSeri = galSeri; }
-                o.gununIlki = gunNo != sonGalibiyetGun; sonGalibiyetGun = gunNo;
+                int hak = GalHak(gunNo); o.gununIlki = hak > 0; o.bekleyenIlk = hak > 0 && gunNo == sonGalibiyetGun; if (hak > 0) galStok = hak - 1; sonGalibiyetGun = gunNo;
                 o.xp = XP_GALIBIYET; o.jeton = JETON_GALIBIYET; o.yetenekPuan = PUAN_GALIBIYET + (o.gununIlki ? PUAN_GUNUN_ILKI : 0);
                 if (kariyer)
                 {
@@ -287,6 +290,7 @@ namespace PadelSmash.Core
             for (int i = 0; i < SLOT_N; i++) { if (i > 0) b.Append(','); b.Append(Yaz(giyili[i])); }
             int[] rk = { rekorRalli, rekorTamOrta, rekorSeri, galSeri, rekorGalSeri };
             b.Append('|'); for (int i = 0; i < rk.Length; i++) { if (i > 0) b.Append(','); b.Append(Yaz(rk[i])); }
+            if (galStok > 0) b.Append('|').Append(Yaz(galStok));   // 16. alan yalnız bekleyen varsa
             return b.ToString();
         }
 
@@ -296,7 +300,7 @@ namespace PadelSmash.Core
             {
                 if (string.IsNullOrEmpty(s)) return new Ilerleme();
                 var p = s.Split('|');
-                if ((p.Length != 14 && p.Length != 15) || p[0] != SURUM) return new Ilerleme();
+                if ((p.Length < 14 || p.Length > 16) || p[0] != SURUM) return new Ilerleme();
                 var r = new Ilerleme();
                 int v;
                 if (!Sayi(p[1], out v)) return new Ilerleme(); r.seviye = Sinir(v, 1, 9999);
@@ -319,7 +323,8 @@ namespace PadelSmash.Core
                     if (!Sayi(gs[i], out v)) return new Ilerleme();
                     r.giyili[i] = v >= 0 && v < KATALOG[i].Length && (r.sahip[i] & (1 << v)) != 0 ? v : 0;
                 }
-                if (p.Length == 15)
+                if (p.Length == 16) { if (!Sayi(p[15], out v) || v < 1 || v >= Gunluk.BIRIK) return new Ilerleme(); r.galStok = v; }
+                if (p.Length >= 15)
                 {   // rekorlar bozuksa yalnız rekorlar sıfır kalır (ilerleme silinmez)
                     var rs = p[14].Split(','); int[] rk = new int[5]; bool iyi = rs.Length == 5;
                     for (int i = 0; iyi && i < 5; i++) { if (!Sayi(rs[i], out v)) iyi = false; else rk[i] = Sinir(v, 0, 100000); }

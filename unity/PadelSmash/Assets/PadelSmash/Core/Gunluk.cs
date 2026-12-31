@@ -7,6 +7,10 @@
 //   · Bitirilmiş ama alınmamış ödül gün değişince silinmez (2026-12-31, üç oyunun manifestosu kural 2 ve 22; yasin 17 Ara
 //     "kaçırılınca giden ödül yok", 31 Ara "kazanma kaybetme satın alma hissi olumlu değişmeli"): bekleyen jetona eklenir ve
 //     oyuncu "Al"a basana kadar durur. Oynamadan yeni ödül doğmaz; ekonomiye giren yalnız zaten kazanılmış jetondur.
+//   · Kaçan gün (2026-12-31, yasin: "sen araştır best-practiceler nasılsa öyle olsun ... olumsuz değişmemeli"; üç oyunun ortak
+//     kuralı): hediye en çok BIRIK (3) güne kadar bekler, hepsi tek dokunuşta. Başlanmış görev kaldığı yerden sürer, bekleyen en çok
+//     bir günlük (3) yeni görev bitirdikçe gelir. Bir görev en çok BIRIK oyun gününde yer tutar: sevilmeyen görev takılıp kalmaz.
+//     Ekran kaçan günü saymaz. Her gün gelip görevlerini bitiren oyuncuda hiçbir şey değişmez.
 //   · Görevler padelin kendisini öğretir (bandeja, víbora, vole, camdan çıkış, tam zamanında vuruş): "oyunun gerçekliği" ayrışmamız.
 // Sayılar tahmin, yasin onaylamadı. Core saat okumaz: gün numarası çağırandan gelir (GameRoot.GunNo). Kare başı tahsisat yok.
 using System;
@@ -103,7 +107,7 @@ namespace PadelSmash.Core
 
     public sealed class Gunluk
     {
-        public const int GOREV_N = 3;
+        public const int GOREV_N = 3, BIRIK = 3;
         public static readonly int[] HEDIYE = { 40, 60, 80, 100, 120, 150, 250 };
         // Havuz: oyuncu metni kısa, emir kipinde, sayı içinde. Ödül zorluğa göre (tahmin; botmac yardımıyla sayılmadı).
         public static readonly GorevTanim[] HAVUZ =
@@ -121,37 +125,62 @@ namespace PadelSmash.Core
         };
         static GorevTanim G(GorevTur t, int h, int o, string ad) { return new GorevTanim { tur = t, hedef = h, odul = o, ad = ad }; }
 
-        int hediyeGun = int.MinValue, hediyeSira, gorevGun = int.MinValue, alindi, bekleyenJeton, bekleyenGorev;
+        int hediyeGun = int.MinValue, hediyeSira, gorevGun = int.MinValue, alindi, bekleyenJeton, bekleyenGorev, kuyruk;   // kuyruk: bekleyen yeni görev (0..GOREV_N)
         readonly int[] ilerleme = new int[GOREV_N];
-        readonly int[] secim = { 0, 1, 2 };
+        readonly int[] secim = { 0, 1, 2 }, yas = new int[GOREV_N];   // yas: görevin kaç oyun gününü gördüğü
 
         // ---- Hediye ----
         public bool HediyeHazir(int gun) { return gun != hediyeGun; }
         public int SiradakiHediye { get { return hediyeSira % HEDIYE.Length; } }   // 0..6, ekranda "Gün n"
+        static int GunSay(int eski, int yeni) { long f = (long)yeni - eski; return eski == int.MinValue || f < 1 ? 1 : f > BIRIK ? BIRIK : (int)f; }
+        public int HediyeSayi(int gun) { return HediyeHazir(gun) ? GunSay(hediyeGun, gun) : 0; }
+        public int HediyeToplam(int gun) { int t = 0; for (int i = 0; i < HediyeSayi(gun); i++) t += HEDIYE[(hediyeSira + i) % HEDIYE.Length]; return t; }
         public int HediyeAl(Ilerleme il, int gun)
         {
-            if (!HediyeHazir(gun) || il == null) return 0;
-            int j = HEDIYE[SiradakiHediye]; il.jeton += j; hediyeGun = gun; hediyeSira = (hediyeSira + 1) % (HEDIYE.Length * 1000);
+            int n = HediyeSayi(gun), j = HediyeToplam(gun); if (n == 0 || il == null) return 0;
+            il.jeton += j; hediyeGun = gun; hediyeSira = (hediyeSira + n) % (HEDIYE.Length * 1000);
             return j;
         }
 
         // ---- Görevler ----
-        // Gün değişince görevler yeniden seçilir, ilerleme sıfırlanır. Seçim: gün numarasından karışık tohum, havuzdan 3 farklı görev;
-        // MacKazan ya da MacOyna'dan biri hep içinde (her oyuncunun bitirebileceği bir görev olsun).
-        public void GunuKur(int gun)
+        // Seçim: gün numarasından karışık tohum, havuzdan 3 farklı görev; MacKazan ya da MacOyna'dan biri hep ilk sırada (her oyuncunun
+        // bitirebileceği bir görev olsun).
+        readonly int[] gunun = new int[GOREV_N];
+        void GununGorevleri(int gun)
         {
-            if (gun == gorevGun) return;
-            Beklet(); gorevGun = gun; alindi = 0; for (int i = 0; i < GOREV_N; i++) ilerleme[i] = 0;
             uint h = (uint)gun * 2654435761u ^ 0x9E3779B9u;
-            secim[0] = (int)(h % 2u);                                   // 0 MacKazan ya da 1 MacOyna
+            gunun[0] = (int)(h % 2u);                                   // 0 MacKazan ya da 1 MacOyna
             int n = 1;
             while (n < GOREV_N)
             {
                 h = h * 1664525u + 1013904223u; int c = 2 + (int)((h >> 8) % (uint)(HAVUZ.Length - 2));
-                bool var_ = false; for (int k = 0; k < n; k++) if (secim[k] == c) var_ = true;
-                if (!var_) secim[n++] = c;
+                bool var_ = false; for (int k = 0; k < n; k++) if (gunun[k] == c) var_ = true;
+                if (!var_) gunun[n++] = c;
             }
         }
+        // Yeni gün: biten görevlerin yeri boşalır (alınmamış ödül bekleyene geçer), başlanmış görev ilerlemesiyle kalır, hiç
+        // başlanmamış ya da BIRIK oyun gününü doldurmuş görev günün göreviyle değişir. Oynanamayan görevler kuyrukta bekler.
+        public void GunuKur(int gun)
+        {
+            if (gun == gorevGun) return;
+            bool ilk = gorevGun == int.MinValue; int acik = 0;
+            Beklet(); GununGorevleri(gun);
+            for (int i = 0; i < GOREV_N; i++)
+            {
+                if (!ilk && !Tamam(i)) { acik++; yas[i]++; if (ilerleme[i] > 0 && yas[i] < BIRIK) continue; }
+                secim[i] = -1; ilerleme[i] = yas[i] = 0;
+            }
+            kuyruk = ilk ? 0 : Math.Min(GOREV_N, acik + kuyruk + GOREV_N * GunSay(gorevGun, gun) - GOREV_N);
+            gorevGun = gun; alindi = 0; for (int i = 0; i < GOREV_N; i++) if (secim[i] < 0) Doldur(i, 0);
+        }
+        // Boş yeri günün göreviyle, o başka yerde varsa havuzdan sıradakiyle doldurur. İlk yer hep maç görevidir.
+        void Doldur(int i, int adim)
+        {
+            if (i == 0) { secim[0] = adim == 0 ? gunun[0] : 1 - secim[0]; return; }
+            int c = gunun[i] - 2 + adim * 3, m = HAVUZ.Length - 2;
+            for (int k = 0; k < m; k++) { int a = 2 + (c + k) % m; bool var_ = false; for (int s = 1; s < GOREV_N; s++) if (s != i && secim[s] == a) var_ = true; if (!var_ && (adim == 0 || a != secim[i])) { secim[i] = a; return; } }
+        }
+        public bool YeniGorevVar { get { return kuyruk > 0; } }   // bitirdikçe yenisi gelecek mi
         // Önceki günden kalan, bitmiş ve alınmamış ödüller. Gün değişmeden hemen önce çağrılır: secim hâlâ eski günün görevleridir.
         public const int BEKLEYEN_TAVAN = 1 << 20;   // yalnız bozuk kayda karşı; oyuncu bu sayıya ulaşamaz
         public int BekleyenJeton { get { return bekleyenJeton; } }
@@ -190,11 +219,14 @@ namespace PadelSmash.Core
         {
             GunuKur(gun);
             if (il == null || !Tamam(i) || Alindi(i)) return 0;
-            alindi |= 1 << i; int j = Gorev(i).odul; il.jeton += j; return j;
+            alindi |= 1 << i; int j = Gorev(i).odul; il.jeton += j;
+            if (kuyruk > 0) { GununGorevleri(gorevGun); Doldur(i, kuyruk); kuyruk--; ilerleme[i] = yas[i] = 0; alindi &= ~(1 << i); }   // bekleyen görev yerini alır
+            return j;
         }
 
-        // ---- Kayıt ----  "PG1|hediyeGun|hediyeSira|gorevGun|alindi|i0,i1,i2[|bekleyenJeton,bekleyenGorev]"; bozuk → yeni.
-        // Son alan 2026-12-31'de eklendi ve yalnız bekleyen varsa yazılır: bekleyeni olmayanın kaydı eski biçimde kalır.
+        // ---- Kayıt ----  "PG1|hediyeGun|hediyeSira|gorevGun|alindi|i0,i1,i2[|bekleyenJeton,bekleyenGorev[|s0,s1,s2,y0,y1,y2,kuyruk]]"; bozuk → yeni.
+        // Son iki alan 2026-12-31'de eklendi ve yalnız gerekince yazılır: görevleri günün görevleri olan ve bekleyeni olmayanın kaydı
+        // eski biçimde kalır.
         const string SURUM = "PG1";
         public string Kaydet()
         {
@@ -202,7 +234,14 @@ namespace PadelSmash.Core
             b.Append(SURUM).Append('|').Append(hediyeGun.ToString(c)).Append('|').Append(hediyeSira.ToString(c)).Append('|')
              .Append(gorevGun.ToString(c)).Append('|').Append(alindi.ToString(c)).Append('|');
             for (int i = 0; i < GOREV_N; i++) { if (i > 0) b.Append(','); b.Append(ilerleme[i].ToString(c)); }
-            if (bekleyenJeton > 0) b.Append('|').Append(bekleyenJeton.ToString(c)).Append(',').Append(bekleyenGorev.ToString(c));
+            bool sade = kuyruk == 0; if (gorevGun != int.MinValue) { GununGorevleri(gorevGun); for (int i = 0; i < GOREV_N; i++) sade &= secim[i] == gunun[i] && yas[i] == 0; }
+            if (bekleyenJeton > 0 || !sade) b.Append('|').Append(bekleyenJeton.ToString(c)).Append(',').Append(bekleyenGorev.ToString(c));
+            if (!sade)
+            {
+                b.Append('|'); for (int i = 0; i < GOREV_N; i++) b.Append(secim[i].ToString(c)).Append(',');
+                for (int i = 0; i < GOREV_N; i++) b.Append(yas[i].ToString(c)).Append(',');
+                b.Append(kuyruk.ToString(c));
+            }
             return b.ToString();
         }
         public static Gunluk Yukle(string s)
@@ -211,14 +250,20 @@ namespace PadelSmash.Core
             try
             {
                 if (string.IsNullOrEmpty(s)) return r;
-                var p = s.Split('|'); if (p.Length < 6 || p.Length > 7 || p[0] != SURUM) return r;
+                var p = s.Split('|'); if (p.Length < 6 || p.Length > 8 || p[0] != SURUM) return r;
                 int hg, hs, gg, al; if (!S(p[1], out hg) || !S(p[2], out hs) || !S(p[3], out gg) || !S(p[4], out al)) return new Gunluk();
                 var ii = p[5].Split(','); if (ii.Length != GOREV_N) return new Gunluk();
                 r.hediyeGun = hg; r.hediyeSira = Math.Max(0, hs);
                 if (gg != int.MinValue) r.GunuKur(gg);
                 r.alindi = al & ((1 << GOREV_N) - 1);
                 for (int i = 0; i < GOREV_N; i++) { int v; if (!S(ii[i], out v)) return new Gunluk(); r.ilerleme[i] = Math.Max(0, v); }
-                if (p.Length == 7)
+                if (p.Length == 8)
+                {
+                    var g = p[7].Split(','); var v = new int[2 * GOREV_N + 1]; bool iyi = g.Length == v.Length; for (int i = 0; iyi && i < v.Length; i++) iyi = S(g[i], out v[i]);
+                    for (int i = 0; iyi && i < GOREV_N; i++) { iyi = i == 0 ? v[0] == 0 || v[0] == 1 : v[i] >= 2 && v[i] < HAVUZ.Length; for (int k = 0; k < i; k++) if (v[k] == v[i]) iyi = false; }
+                    if (iyi) { for (int i = 0; i < GOREV_N; i++) { r.secim[i] = v[i]; r.yas[i] = Math.Max(0, Math.Min(BIRIK, v[GOREV_N + i])); } r.kuyruk = Math.Max(0, Math.Min(GOREV_N, v[2 * GOREV_N])); }
+                }
+                if (p.Length >= 7)
                 {
                     var bb = p[6].Split(','); int bj, bg; if (bb.Length != 2 || !S(bb[0], out bj) || !S(bb[1], out bg)) return r;
                     r.bekleyenJeton = Math.Max(0, Math.Min(BEKLEYEN_TAVAN, bj)); r.bekleyenGorev = Math.Max(0, Math.Min(BEKLEYEN_TAVAN, bg));

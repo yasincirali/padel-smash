@@ -82,13 +82,14 @@ namespace PadelSmash.Game
 
             // Günlük hediye: yedi hücre (Gün 1–7), alınanlar ✓, sıradaki çerçeveli. Gün kaçırmak sıfırlamaz (yazı bunu söyler).
             ic.Add(Yazi("Günlük hediye", 17, "pk-kalin"));
-            var not = Yazi("Her gün bir hediye. Gün kaçırırsan kaldığın yerden devam eder.", 15, "pk-soluk"); not.style.marginTop = 4; not.style.whiteSpace = WhiteSpace.Normal; ic.Add(not);
+            int adet = Mathf.Max(1, g.HediyeSayi(gun));   // 2026-12-31: bekleyen hediyeler (en çok üç) tek dokunuşta
+            var not = Yazi(adet > 1 ? "Bekleyen hediyelerin tek dokunuşta senin." : "Her gün bir hediye. Gelemezsen hediyen üç güne kadar bekler.", 15, "pk-soluk"); not.style.marginTop = 4; not.style.whiteSpace = WhiteSpace.Normal; ic.Add(not);
             bool hazir = g.HediyeHazir(gun); int sira = g.SiradakiHediye;   // alınan bugünse sıra bir ilerlemiş durumda
             int bugunAlinan = hazir ? -1 : (sira + Gunluk.HEDIYE.Length - 1) % Gunluk.HEDIYE.Length;
             var serit = Satir(ic); serit.AddToClassList("pk-hediye-serit"); serit.style.marginTop = 8; serit.style.justifyContent = F > 1.15f ? Justify.FlexStart : Justify.SpaceBetween;
             for (int i = 0; i < Gunluk.HEDIYE.Length; i++)
             {
-                bool alindi = hazir ? i < sira : i <= bugunAlinan, siradaki = hazir && i == sira;
+                bool siradaki = hazir && (i - sira + Gunluk.HEDIYE.Length) % Gunluk.HEDIYE.Length < adet, alindi = !siradaki && (hazir ? i < sira : i <= bugunAlinan);
                 var h = Sabit("pk-hediye", serit); if (siradaki) h.AddToClassList("pk-hediye--sira"); if (alindi) h.AddToClassList("pk-hediye--alindi");
                 h.Add(Yazi("Gün " + (i + 1), 11, "pk-soluk", "pk-orta"));
                 if (alindi) { var o = Onay(13, false); o.style.alignSelf = Align.Center; o.style.marginTop = 4; h.Add(o); }
@@ -96,12 +97,12 @@ namespace PadelSmash.Game
                 h.Add(Yazi(Gunluk.HEDIYE[i].ToString(), 13, "pk-rakam", "pk-orta"));
             }
             Bosluk(ic, 12);
-            if (hazir) { var d = Dugme("Hediyeyi al: +" + Gunluk.HEDIYE[sira] + " jeton", () => { if (root.HediyeAl() > 0) OdulAlindi(); }, true); ic.Add(d); }
+            if (hazir) { var d = Dugme((adet > 1 ? "Hediyeleri al: +" : "Hediyeyi al: +") + g.HediyeToplam(gun) + " jeton", () => { if (root.HediyeAl() > 0) OdulAlindi(); }, true); ic.Add(d); }
             else { var l = Yazi("Bugünkü hediye alındı. Yarın: +" + Gunluk.HEDIYE[sira] + " jeton", 15, "pk-soluk"); l.style.whiteSpace = WhiteSpace.Normal; ic.Add(l); }
 
             Sabit("pk-cizgi", ic).style.marginTop = 16;
             ic.Add(Yazi("Görevler", 17, "pk-kalin"));
-            var gn = Yazi("Her gün üç yeni görev. Maçta yaptıkların sayılır.", 15, "pk-soluk"); gn.style.marginTop = 4; gn.style.whiteSpace = WhiteSpace.Normal; ic.Add(gn);
+            var gn = Yazi(g.YeniGorevVar ? "Maçta yaptıkların sayılır. Ödülünü aldıkça yeni görev gelir." : "Her gün üç yeni görev. Maçta yaptıkların sayılır.", 15, "pk-soluk"); gn.style.marginTop = 4; gn.style.whiteSpace = WhiteSpace.Normal; ic.Add(gn);
             // Önceki günlerden kalan ödül (2026-12-31, manifesto kural 2): bitirilmiş görevin jetonu alınana kadar burada bekler. Bugünün
             // görevleriyle aynı satır kalıbı; tek düğme hepsini alır. Yazı neyin beklediğini söyler, geç kalındığını söylemez.
             if (g.BekleyenJeton > 0)
