@@ -19,7 +19,7 @@ namespace PadelSmash.Game
         {
             var g = root.Gunluk; int gun = root.Gun; int bitti = 0;
             for (int i = 0; i < Gunluk.GOREV_N; i++) if (g.Tamam(i)) bitti++;
-            bool hediye = g.HediyeHazir(gun); int hazir = g.HazirGorevSayisi + (hediye ? 1 : 0);
+            bool hediye = g.HediyeHazir(gun); int hazir = g.HazirOdulSayisi + (hediye ? 1 : 0);
             var kart = Y("pk-cam", alt); kart.AddToClassList("pk-kart"); if (yarim) { kart.AddToClassList("pk-kart--yarim"); kart.style.marginRight = 12; } kart.name = "Bugün";
             var sol = Sabit("pk-esnek", kart);
             if (yarim) { sol.Add(Yazi("Bugün", 17, "pk-kalin")); sol.Add(Yazi("Görev " + bitti + " / " + Gunluk.GOREV_N, 13, "pk-soluk")); }
@@ -27,7 +27,7 @@ namespace PadelSmash.Game
             if (yarim) { if (hazir > 0) sol.Add(Yazi(hazir + " ödül hazır", 13, "pk-kalin")); }
             else if (hazir > 0)
             {
-                var r = Satir(sol); r.style.marginTop = 4; r.Add(Jeton(14)); var l = Yazi(hediye && g.HazirGorevSayisi == 0 ? "Günlük hediye hazır" : hazir + " ödül alınmayı bekliyor", Ara, "pk-kalin"); l.style.marginLeft = 8; l.style.flexShrink = 1; r.Add(l);
+                var r = Satir(sol); r.style.marginTop = 4; r.Add(Jeton(14)); var l = Yazi(hediye && g.HazirOdulSayisi == 0 ? "Günlük hediye hazır" : hazir + " ödül alınmayı bekliyor", Ara, "pk-kalin"); l.style.marginLeft = 8; l.style.flexShrink = 1; r.Add(l);
             }
             else { var l = Yazi("Yarın yeni görevler", Ara, "pk-soluk"); l.style.marginTop = 4; sol.Add(l); }
             if (!yarim)
@@ -102,6 +102,16 @@ namespace PadelSmash.Game
             Sabit("pk-cizgi", ic).style.marginTop = 16;
             ic.Add(Yazi("Görevler", 17, "pk-kalin"));
             var gn = Yazi("Her gün üç yeni görev. Maçta yaptıkların sayılır.", 15, "pk-soluk"); gn.style.marginTop = 4; gn.style.whiteSpace = WhiteSpace.Normal; ic.Add(gn);
+            // Önceki günlerden kalan ödül (2026-12-31, manifesto kural 2): bitirilmiş görevin jetonu alınana kadar burada bekler. Bugünün
+            // görevleriyle aynı satır kalıbı; tek düğme hepsini alır. Yazı neyin beklediğini söyler, geç kalındığını söylemez.
+            if (g.BekleyenJeton > 0)
+            {
+                var br = Sabit("pk-gorev", ic); var bs = Sabit("pk-esnek", br);
+                var ba = Yazi("Bekleyen ödül", 17, "pk-kalin"); ba.style.whiteSpace = WhiteSpace.Normal; bs.Add(ba);
+                var bn = Yazi(g.BekleyenGorev + " görevi daha önce bitirdin.", 13, "pk-soluk"); bn.style.marginTop = 4; bn.style.whiteSpace = WhiteSpace.Normal; bs.Add(bn);
+                var bg = Sabit(null, br); bg.style.marginLeft = 12; bg.style.flexShrink = 0; bg.style.justifyContent = Justify.Center;
+                var bd = Ikincil("Al +" + Bin(g.BekleyenJeton), () => { if (root.BekleyeniAl() > 0) OdulAlindi(); }); bd.style.minWidth = 96; bg.Add(bd);
+            }
             for (int i = 0; i < Gunluk.GOREV_N; i++)
             {
                 var t = g.Gorev(i); int d = g.Durum(i); bool tamam = g.Tamam(i), alindi = g.Alindi(i); int n = i;

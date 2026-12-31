@@ -4,6 +4,9 @@
 //   · Hediye 7 günlük SABİT liste; gün kaçırınca sıfırlanmaz, sıradaki hediyeden devam eder (seri cezası yok, zaman baskısı yok).
 //   · Görevler günde 3, gün numarasından belirlenir: herkes aynı gün aynı görevleri görür, uygulamayı kapatıp açmak değiştirmez.
 //     Rastgele ödül yok; görev bitince jeton elle alınır (alma anı küçük bir sevinç, menüde sayaç akar).
+//   · Bitirilmiş ama alınmamış ödül gün değişince silinmez (2026-12-31, üç oyunun manifestosu kural 2 ve 22; yasin 17 Ara
+//     "kaçırılınca giden ödül yok", 31 Ara "kazanma kaybetme satın alma hissi olumlu değişmeli"): bekleyen jetona eklenir ve
+//     oyuncu "Al"a basana kadar durur. Oynamadan yeni ödül doğmaz; ekonomiye giren yalnız zaten kazanılmış jetondur.
 //   · Görevler padelin kendisini öğretir (bandeja, víbora, vole, camdan çıkış, tam zamanında vuruş): "oyunun gerçekliği" ayrışmamız.
 // Sayılar tahmin, yasin onaylamadı. Core saat okumaz: gün numarası çağırandan gelir (GameRoot.GunNo). Kare başı tahsisat yok.
 using System;
@@ -118,7 +121,7 @@ namespace PadelSmash.Core
         };
         static GorevTanim G(GorevTur t, int h, int o, string ad) { return new GorevTanim { tur = t, hedef = h, odul = o, ad = ad }; }
 
-        int hediyeGun = int.MinValue, hediyeSira, gorevGun = int.MinValue, alindi;
+        int hediyeGun = int.MinValue, hediyeSira, gorevGun = int.MinValue, alindi, bekleyenJeton, bekleyenGorev;
         readonly int[] ilerleme = new int[GOREV_N];
         readonly int[] secim = { 0, 1, 2 };
 
@@ -138,7 +141,7 @@ namespace PadelSmash.Core
         public void GunuKur(int gun)
         {
             if (gun == gorevGun) return;
-            gorevGun = gun; alindi = 0; for (int i = 0; i < GOREV_N; i++) ilerleme[i] = 0;
+            Beklet(); gorevGun = gun; alindi = 0; for (int i = 0; i < GOREV_N; i++) ilerleme[i] = 0;
             uint h = (uint)gun * 2654435761u ^ 0x9E3779B9u;
             secim[0] = (int)(h % 2u);                                   // 0 MacKazan ya da 1 MacOyna
             int n = 1;
@@ -149,11 +152,27 @@ namespace PadelSmash.Core
                 if (!var_) secim[n++] = c;
             }
         }
+        // Önceki günden kalan, bitmiş ve alınmamış ödüller. Gün değişmeden hemen önce çağrılır: secim hâlâ eski günün görevleridir.
+        public const int BEKLEYEN_TAVAN = 1 << 20;   // yalnız bozuk kayda karşı; oyuncu bu sayıya ulaşamaz
+        public int BekleyenJeton { get { return bekleyenJeton; } }
+        public int BekleyenGorev { get { return bekleyenGorev; } }
+        void Beklet()
+        {
+            if (gorevGun == int.MinValue) return;
+            for (int i = 0; i < GOREV_N; i++) if (Tamam(i) && !Alindi(i)) { bekleyenJeton = Math.Min(BEKLEYEN_TAVAN, bekleyenJeton + Gorev(i).odul); bekleyenGorev = Math.Min(BEKLEYEN_TAVAN, bekleyenGorev + 1); }
+        }
+        public int BekleyeniAl(Ilerleme il)
+        {
+            if (il == null || bekleyenJeton <= 0) return 0;
+            int j = bekleyenJeton; il.jeton += j; bekleyenJeton = bekleyenGorev = 0; return j;
+        }
         public GorevTanim Gorev(int i) { return HAVUZ[secim[Math.Max(0, Math.Min(GOREV_N - 1, i))]]; }
         public int Durum(int i) { return i >= 0 && i < GOREV_N ? Math.Min(ilerleme[i], Gorev(i).hedef) : 0; }
         public bool Tamam(int i) { return Durum(i) >= Gorev(i).hedef; }
         public bool Alindi(int i) { return i >= 0 && i < GOREV_N && (alindi & (1 << i)) != 0; }
         public int HazirGorevSayisi { get { int n = 0; for (int i = 0; i < GOREV_N; i++) if (Tamam(i) && !Alindi(i)) n++; return n; } }
+        // Menüdeki "n ödül hazır": bugünün bitmiş görevleri + bekleyenler (hepsi tek düğmeyle alındığı için bir sayılır).
+        public int HazirOdulSayisi { get { return HazirGorevSayisi + (bekleyenJeton > 0 ? 1 : 0); } }
 
         // Maç bitince: o maçın sayımları görevlere eklenir. Dönüş: bu maçla yeni tamamlanan görev sayısı.
         public int MacEkle(MacOzet oz, int gun)
@@ -174,7 +193,8 @@ namespace PadelSmash.Core
             alindi |= 1 << i; int j = Gorev(i).odul; il.jeton += j; return j;
         }
 
-        // ---- Kayıt ----  "PG1|hediyeGun|hediyeSira|gorevGun|alindi|i0,i1,i2"; bozuk → yeni (görev ilerlemesi kaybı küçük).
+        // ---- Kayıt ----  "PG1|hediyeGun|hediyeSira|gorevGun|alindi|i0,i1,i2[|bekleyenJeton,bekleyenGorev]"; bozuk → yeni.
+        // Son alan 2026-12-31'de eklendi ve yalnız bekleyen varsa yazılır: bekleyeni olmayanın kaydı eski biçimde kalır.
         const string SURUM = "PG1";
         public string Kaydet()
         {
@@ -182,6 +202,7 @@ namespace PadelSmash.Core
             b.Append(SURUM).Append('|').Append(hediyeGun.ToString(c)).Append('|').Append(hediyeSira.ToString(c)).Append('|')
              .Append(gorevGun.ToString(c)).Append('|').Append(alindi.ToString(c)).Append('|');
             for (int i = 0; i < GOREV_N; i++) { if (i > 0) b.Append(','); b.Append(ilerleme[i].ToString(c)); }
+            if (bekleyenJeton > 0) b.Append('|').Append(bekleyenJeton.ToString(c)).Append(',').Append(bekleyenGorev.ToString(c));
             return b.ToString();
         }
         public static Gunluk Yukle(string s)
@@ -190,13 +211,18 @@ namespace PadelSmash.Core
             try
             {
                 if (string.IsNullOrEmpty(s)) return r;
-                var p = s.Split('|'); if (p.Length != 6 || p[0] != SURUM) return r;
+                var p = s.Split('|'); if (p.Length < 6 || p.Length > 7 || p[0] != SURUM) return r;
                 int hg, hs, gg, al; if (!S(p[1], out hg) || !S(p[2], out hs) || !S(p[3], out gg) || !S(p[4], out al)) return new Gunluk();
                 var ii = p[5].Split(','); if (ii.Length != GOREV_N) return new Gunluk();
                 r.hediyeGun = hg; r.hediyeSira = Math.Max(0, hs);
                 if (gg != int.MinValue) r.GunuKur(gg);
                 r.alindi = al & ((1 << GOREV_N) - 1);
                 for (int i = 0; i < GOREV_N; i++) { int v; if (!S(ii[i], out v)) return new Gunluk(); r.ilerleme[i] = Math.Max(0, v); }
+                if (p.Length == 7)
+                {
+                    var bb = p[6].Split(','); int bj, bg; if (bb.Length != 2 || !S(bb[0], out bj) || !S(bb[1], out bg)) return r;
+                    r.bekleyenJeton = Math.Max(0, Math.Min(BEKLEYEN_TAVAN, bj)); r.bekleyenGorev = Math.Max(0, Math.Min(BEKLEYEN_TAVAN, bg));
+                }
                 return r;
             }
             catch (Exception) { return new Gunluk(); }
