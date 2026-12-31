@@ -40,6 +40,7 @@ namespace PadelSmash.Game
         public int Gun { get { return GunNo(); } }
         public int HediyeAl() { int j = gunluk.HediyeAl(ilerleme, GunNo()); if (j > 0) Kaydet(); return j; }
         public int GorevAl(int i) { int j = gunluk.GorevAl(i, ilerleme, GunNo()); if (j > 0) Kaydet(); return j; }
+        public int BekleyeniAl() { int j = gunluk.BekleyeniAl(ilerleme); if (j > 0) Kaydet(); return j; }   // önceki günlerden kalan görev ödülü (Core/Gunluk)
         public void TurGunluk(Gunluk g) { if (g != null) gunluk = g; if (menu != null) menu.Kirlet(); }
         public MenuKok Menu { get { return menu; } }
         const string KAYIT = "ps_ilerleme";

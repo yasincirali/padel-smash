@@ -64,6 +64,21 @@ namespace PadelSmash.Test
             h += T.Dogru(Gunluk.Yukle("bozuk|x").HediyeHazir(1) && Gunluk.Yukle(null).HazirGorevSayisi >= 0, "bozuk kayıt → yeni");
             gk.GunuKur(gun + 1); h += T.Dogru(gk.Durum(0) == 0 && !gk.Alindi(0), "yeni gün görevleri sıfırlar");
 
+            // ---- Bekleyen ödül (2026-12-31, manifesto kural 2): bitmiş ve alınmamış görev gün değişince silinmez ----
+            var bk = new Gunluk(); var ib = new Ilerleme(); int g0 = 7000; bk.MacEkle(oz, g0); bk.MacEkle(oz, g0);
+            int hak = 0, hakN = 0; for (int i = 0; i < Gunluk.GOREV_N; i++) if (bk.Tamam(i)) { hak += bk.Gorev(i).odul; hakN++; }
+            h += T.Dogru(hakN > 0 && bk.BekleyenJeton == 0 && bk.HazirOdulSayisi == hakN, "aynı gün bekleyen yok, ödül bugünün satırında (" + hakN + " görev)");
+            bk.GunuKur(g0 + 5);
+            h += T.Dogru(bk.BekleyenJeton == hak && bk.BekleyenGorev == hakN && bk.HazirGorevSayisi == 0 && bk.HazirOdulSayisi == 1, "beş gün sonra ödül duruyor: " + bk.BekleyenJeton + " jeton, " + bk.BekleyenGorev + " görev");
+            var by = Gunluk.Yukle(bk.Kaydet()); by.GunuKur(g0 + 6);
+            h += T.Dogru(by.BekleyenJeton == hak && by.BekleyenGorev == hakN, "bekleyen kayıtta ve sonraki günde durur");
+            int jb = ib.jeton; h += T.Dogru(by.BekleyeniAl(ib) == hak && ib.jeton - jb == hak && by.BekleyeniAl(ib) == 0 && by.HazirOdulSayisi == 0, "bekleyen bir kez alınır");
+            h += T.Dogru(by.Kaydet().Split('|').Length == 6, "bekleyeni olmayanın kaydı eski biçimde");
+            var al = new Gunluk(); al.MacEkle(oz, g0); al.MacEkle(oz, g0); for (int i = 0; i < Gunluk.GOREV_N; i++) al.GorevAl(i, new Ilerleme(), g0);
+            al.GunuKur(g0 + 1); h += T.Dogru(al.BekleyenJeton == 0, "alınmış ödül yeniden beklemez");
+            var bos = new Gunluk(); bos.GunuKur(g0); bos.GunuKur(g0 + 9); h += T.Dogru(bos.BekleyenJeton == 0, "oynamadan bekleyen ödül doğmaz");
+            h += T.Dogru(Gunluk.Yukle("PG1|100|1|7000|0|0,0,0|bozuk").BekleyenJeton == 0 && !Gunluk.Yukle("PG1|100|1|7000|0|0,0,0|bozuk").HediyeHazir(100), "bozuk bekleyen alanı öteki kaydı bozmaz");
+
             // ---- Seviye ödülü ----
             var sv = new Ilerleme(); int j1 = sv.jeton; var o = sv.MacBitti(true, 1); o = sv.MacBitti(true, 2);
             h += T.Dogru(o.seviyeAtladi && sv.seviye == 2 && o.seviyeJeton == Ilerleme.SeviyeOdul(2) && sv.jeton - j1 == 2 * Ilerleme.JETON_GALIBIYET + Ilerleme.SeviyeOdul(2), "seviye 2 jetonu");
